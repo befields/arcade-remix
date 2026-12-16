@@ -212,6 +212,36 @@
         "Tech tips"
       ],
       "public": true
+    },
+    {
+      "id": "exit-0",
+      "title": "$ exit 0",
+      "file": "exit-0.html",
+      "source": "sources/exit-0/dist/exit-0.html",
+      "kind": "Typing",
+      "topics": [
+        "Linux",
+        "Containers",
+        "OpenShift",
+        "Ansible"
+      ],
+      "blurb": "A 60-second command rush. Type real commands to build the longest train: every new one adds a carriage and the departure board tells you what it does. Clear a line's target for extra time, and crack the Express clue for double points.",
+      "learn": "Everyday Linux and RHEL commands plus the container, OpenShift and Ansible CLIs (podman, skopeo, oc, helm, ansible-navigator and more), and what each one does.",
+      "time": "1–2 min",
+      "players": "1P",
+      "controls": [
+        "keyboard",
+        "touch"
+      ],
+      "color": "#f0561d",
+      "build": "Open index.html. One-file build: node tools/build.mjs (writes dist/exit-0.html).",
+      "help": [
+        "More commands and sharper one-liners",
+        "New Express clues",
+        "Translations",
+        "Accessibility checks"
+      ],
+      "public": false
     }
   ]
 }
