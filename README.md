@@ -1,0 +1,26 @@
+# Red Hat Arcade Remix
+
+Free browser games about Red Hat and open source technology: Linux, containers, Kubernetes, security and automation. Every game is one offline HTML file, every fact is checked against the official docs, and every game is open for contributions.
+
+## Play
+Open the site, pick a game, press **Play**. Each game also works on its own: download it from `games/` and double-click it.
+
+## Contribute
+Each game lives in its own repository; the **Contribute** button for each game links there. This repository only holds the arcade page and the built game files.
+
+## Build the site
+```bash
+node tools/build.mjs --public   # what gets published: dist/index.html plus games/<id>.html
+node tools/build.mjs            # review build: every design and look, with a design switcher
+node tools/build.mjs --preview  # also includes games not yet public
+python3 -m http.server -d dist  # then open http://localhost:8000
+```
+- The site is the **Console Neon Glass** design: `designs/console/` (`body.html`, `style.css`, `app.js`, `v-neonglass.css`), on the shared core in `hub/core/` (play cabinet, Contribute panel, settings, keys).
+- `designs/shell.html`: the page shell. `hub/games.json`: the catalog. `hub/peeks/`: game screenshots.
+- Other designs kept for reference: `designs/{cabinets,bento,map,magazine}/`, the other Console variants, and the first design in `hub/hub.*` with its looks.
+- `brand/`: the official Red Hat logo and Red Hat fonts, unaltered (see `brand/SOURCES.md`).
+
+Keys: `←` `→` browse · `Enter` play · `C` contribute · `L` light or dark · `M` pause motion. A gamepad works too. Reduced-motion settings are respected.
+
+## Licences
+Site code: to be chosen before publishing. Red Hat fonts: SIL Open Font License 1.1 (`brand/fonts/OFL-LICENSE.txt`). The Red Hat logo is a trademark of Red Hat, Inc. and isn't covered by an open source licence.

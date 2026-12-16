@@ -1,0 +1,89 @@
+// Builds the Red Hat Arcade Remix into dist/:
+//   dist/index.html        the arcade: the chosen design, Console Neon Glass (one file: CSS, JS, fonts, logos and screenshots inlined)
+// Usage: node tools/build.mjs --public   only index.html + games, no design switcher (what gets published)
+//        node tools/build.mjs            review build: every design and look, with the switcher
+//   dist/games/<id>.html   each game's cleaned build, unchanged
+// Usage: node tools/build.mjs [--preview]   (--preview also includes games marked "public": false)
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, rmSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const preview = process.argv.includes('--preview');
+const rd = (p, enc = 'utf8') => readFileSync(join(root, p), enc);
+const b64 = (p) => readFileSync(join(root, p)).toString('base64');
+
+const cfg = JSON.parse(rd('hub/games.json'));
+const games = cfg.games.filter((g) => g.public || preview);
+
+const dist = join(root, 'dist');
+rmSync(dist, { recursive: true, force: true });
+mkdirSync(join(dist, 'games'), { recursive: true });
+
+for (const g of games) {
+  const src = join(root, g.source);
+  if (!existsSync(src)) throw new Error(`missing build for ${g.id}: ${g.source}`);
+  copyFileSync(src, join(dist, 'games', g.file));
+  g.peek = 'data:image/webp;base64,' + b64(`hub/peeks/${g.id}.webp`);
+  if (existsSync(join(root, `hub/peeks/${g.id}-play.webp`))) g.peek2 = 'data:image/webp;base64,' + b64(`hub/peeks/${g.id}-play.webp`);
+  delete g.source;
+  if (g.public) delete g.hold;
+}
+
+const fonts = [
+  ['Red Hat Display', 900, 'RedHatDisplay-Black'], ['Red Hat Display', 700, 'RedHatDisplay-Bold'],
+  ['Red Hat Text', 400, 'RedHatText-Regular'], ['Red Hat Text', 500, 'RedHatText-Medium'], ['Red Hat Text', 700, 'RedHatText-Bold'],
+  ['Red Hat Mono', 400, 'RedHatMono-Regular']
+].map(([fam, w, f]) => `@font-face{font-family:"${fam}";font-weight:${w === 400 ? '400 600' : w};font-style:normal;font-display:swap;src:url(data:font/otf;base64,${b64(`brand/fonts/${f}.otf`)}) format("opentype")}`).join('\n');
+
+const svgUri = (p) => 'data:image/svg+xml;base64,' + b64(p);
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const favicon = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0b0d14"/><circle cx="32" cy="34" r="16" fill="#ee0000"/><circle cx="32" cy="34" r="6" fill="#ffcc33"/></svg>').toString('base64');
+
+const pub = process.argv.includes('--public');
+const looks = !pub && !process.argv.includes('--no-looks');
+const MAIN = 'console-neonglass';
+const data = { site: cfg.site, games, looks };
+let out = rd('hub/hub.html');
+const fill = { TITLE: esc(cfg.site.title), DESC: esc(cfg.site.intro), TAGLINE: esc(cfg.site.tagline), INTRO: esc(cfg.site.intro),
+  FAVICON: favicon, LOGO_REVERSE: svgUri('brand/logo-redhat-reverse.svg'), LOGO_STANDARD: svgUri('brand/logo-redhat-standard.svg'),
+  FONTS: fonts, CSS: rd('hub/hub.css'), LOOKS: rd('hub/looks.css'), DATA: 'window.ARCADE=' + JSON.stringify(data).replace(/</g, '\\u003c') + ';', JS: rd('hub/hub.js') };
+for (const [k, v] of Object.entries(fill)) out = out.split(`/*${k}*/`).join(v);
+if (/\/\*[A-Z_]+\*\//.test(out)) throw new Error('a placeholder was not filled: ' + out.match(/\/\*[A-Z_]+\*\//)[0]);
+const urls = out.match(/https?:\/\/[^\s"'<)]+/g) || [];
+const allowed = urls.filter((u) => !u.startsWith('http://www.w3.org/') && !u.startsWith(cfg.site.repoBase));
+if (allowed.length) throw new Error('unexpected URLs in the arcade page: ' + [...new Set(allowed)].join(', '));
+// Review switcher on the original page too (only while choosing a design).
+// A variant reuses a base design and adds designs/<base>/v-<variant>.css on top (html gets data-variant).
+const DESIGNS = [['original', 'Original', 'original.html'], ['cabinets', 'Cabinet Row', 'cabinets.html'], ['console', 'Console', 'console.html'],
+  ['console-neon', 'Console Neon', 'console-neon.html', 'console', 'neon'], ['console-glass', 'Console Glass', 'console-glass.html', 'console', 'glass'],
+  ['console-neonglass', 'Console Neon Glass', 'console-neonglass.html', 'console', 'neonglass'], ['console-showcase', 'Console Showcase', 'console-showcase.html', 'console', 'showcase'],
+  ['bento', 'Bento', 'bento.html'], ['map', 'Mission Map', 'map.html'], ['magazine', 'Magazine', 'magazine.html']]
+  .map(([id, name, href, base = id, variant = null]) => ({ id, name, href, base, variant }))
+  .filter((d) => d.id === 'original' || (existsSync(join(root, 'designs', d.base, 'body.html')) && (!d.variant || existsSync(join(root, 'designs', d.base, `v-${d.variant}.css`)))));
+if (looks && DESIGNS.length > 1) {
+  const css = rd('hub/core/core.css').split('/* review switcher between designs */')[1];
+  const nav = DESIGNS.map((d) => `<a href="${d.href}"${d.id === 'original' ? ' aria-current="page"' : ''}>${d.name}</a>`).join('');
+  out = out.replace('</body>', `<style>:root{--ft:"Red Hat Text",system-ui,sans-serif;--fm:"Red Hat Mono",monospace}${css}</style><nav class="ax-designs" aria-label="Choose a design (review)"><span class="ax-designs-h">Design</span>${nav}</nav>\n</body>`);
+}
+if (!pub) writeFileSync(join(dist, 'original.html'), out);
+
+// The redesigns: designs/<id>/{body.html, style.css, app.js}, sharing hub/core.
+const shell = rd('designs/shell.html');
+for (const d of DESIGNS.filter((x) => x.id !== 'original' && (!pub || x.id === MAIN))) {
+  const dd = { site: cfg.site, games, design: d.id, variant: d.variant, designs: looks ? DESIGNS.map(({ id, name, href }) => ({ id, name, href })) : null,
+    logo: { reverse: svgUri('brand/logo-redhat-reverse.svg'), standard: svgUri('brand/logo-redhat-standard.svg') } };
+  let page = shell;
+  const f = { TITLE: esc(cfg.site.title), DESC: esc(cfg.site.intro), FAVICON: favicon, FONTS: fonts, CORECSS: pub ? rd('hub/core/core.css').split('/* review switcher between designs */')[0] : rd('hub/core/core.css'),
+    CSS: rd(`designs/${d.base}/style.css`) + (d.variant ? '\n' + rd(`designs/${d.base}/v-${d.variant}.css`) : ''), BODY: rd(`designs/${d.base}/body.html`), DATA: 'window.ARCADE=' + JSON.stringify(dd).replace(/</g, '\\u003c') + ';',
+    COREJS: rd('hub/core/core.js'), JS: rd(`designs/${d.base}/app.js`), LOGO_REVERSE: dd.logo.reverse, LOGO_STANDARD: dd.logo.standard, VARIANT: d.variant || '' };
+  for (const [k, v] of Object.entries(f)) page = page.split(`/*${k}*/`).join(v);
+  if (/\/\*[A-Z_]+\*\//.test(page)) throw new Error(`${d.id}: a placeholder was not filled: ` + page.match(/\/\*[A-Z_]+\*\//)[0]);
+  const bad = (page.match(/https?:\/\/[^\s"'<)\\]+/g) || []).filter((u) => !u.startsWith('http://www.w3.org/') && !u.startsWith(cfg.site.repoBase));
+  if (bad.length) throw new Error(`${d.id}: unexpected URLs: ` + [...new Set(bad)].join(', '));
+  if (!pub) writeFileSync(join(dist, d.href), page);
+  if (d.id === MAIN) writeFileSync(join(dist, 'index.html'), page);
+  console.log(`dist/${pub ? 'index.html' : d.href} ${(page.length / 1024).toFixed(0)} KB${d.id === MAIN && !pub ? ' (also index.html)' : ''}`);
+}
+writeFileSync(join(dist, '.nojekyll'), '');
+console.log(`${games.length} games${pub ? ', public build (no switcher, no other designs)' : ', review build'}${preview ? ' (preview: includes held games)' : ''}`);

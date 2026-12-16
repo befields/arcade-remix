@@ -1,0 +1,217 @@
+{
+  "site": {
+    "title": "Red Hat Arcade Remix",
+    "tagline": "Learn open source tech by playing it.",
+    "intro": "Free browser games about Linux, containers, Kubernetes and automation. Every game runs offline in one file, every fact is checked against the docs, and every game is open for your art, levels, questions and code.",
+    "repoBase": "https://github.com/befields/"
+  },
+  "games": [
+    {
+      "id": "gatekeeper",
+      "title": "Gatekeeper",
+      "file": "gatekeeper.html",
+      "source": "sources/gatekeeper/gatekeeper.html",
+      "kind": "Arcade",
+      "topics": [
+        "Security",
+        "Containers",
+        "OpenShift"
+      ],
+      "blurb": "Guard the gate to the cluster. Container images roll in as crates, rail cars and pods: let them through, send them back to be fixed, or block them before they reach production.",
+      "learn": "Image signing, CVEs, root and privileged containers, SBOMs, mirrored registries and runtime policies.",
+      "time": "3–10 min",
+      "players": "1P",
+      "controls": [
+        "keyboard",
+        "touch",
+        "gamepad"
+      ],
+      "color": "#ee0000",
+      "build": "Open gatekeeper.html. Tests: npm ci && npm test (headless Chrome).",
+      "help": [
+        "New cargo shapes and scenes",
+        "More rule levels for a world",
+        "Fact cards for more Red Hat products",
+        "Translations"
+      ],
+      "public": true
+    },
+    {
+      "id": "idempotent",
+      "title": "Idempotent",
+      "file": "idempotent.html",
+      "source": "sources/idempotent/idempotent.html",
+      "kind": "Puzzle",
+      "topics": [
+        "Ansible",
+        "Automation"
+      ],
+      "blurb": "Bring a fleet of servers to its desired state with a short Ansible play. Then run it again: if nothing changes, you win the gold.",
+      "learn": "Ansible modules, idempotence, handlers, inventories and job templates in Ansible Automation Platform.",
+      "time": "5–15 min",
+      "players": "1P",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch",
+        "gamepad"
+      ],
+      "color": "#5e40be",
+      "build": "node tools/build.mjs (src/ → idempotent.html). Tests: npm ci && npm test.",
+      "help": [
+        "New puzzles for a world",
+        "More simulated modules",
+        "Easy-mode wording",
+        "Music for a new world"
+      ],
+      "public": true
+    },
+    {
+      "id": "userland",
+      "title": "Userland",
+      "file": "userland.html",
+      "source": "sources/userland/userland.html",
+      "kind": "Adventure",
+      "topics": [
+        "Linux",
+        "RHEL"
+      ],
+      "blurb": "You are a freshly started process in someone's home directory. Real commands are your items: cat reads the stones, kill stops runaways, chmod +x makes a bridge run.",
+      "learn": "Shell basics, processes, permissions, systemd units, rpm and dnf.",
+      "time": "20+ min",
+      "players": "1P",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch",
+        "gamepad"
+      ],
+      "color": "#37a3a3",
+      "build": "node tools/build.mjs (Unity 6 WebGL, packed into userland.html).",
+      "help": [
+        "A new region of the file system",
+        "Puzzles for a command",
+        "3D props built from shapes",
+        "Hints and lessons"
+      ],
+      "public": true
+    },
+    {
+      "id": "operator-force",
+      "title": "Operator Force",
+      "file": "operator-force.html",
+      "source": "sources/operator-force/dist/operator-force.html",
+      "kind": "Shooter",
+      "topics": [
+        "OpenShift",
+        "Edge",
+        "Ansible"
+      ],
+      "blurb": "Take back hybrid infrastructure in a 3D arcade shooter. Six stages, five weapon kits named for Red Hat products, and a quick debrief quiz between stages. Two players on one keyboard.",
+      "learn": "What OpenShift, Edge Manager, Ansible, Advanced Cluster Security and Red Hat AI each do.",
+      "time": "3–15 min",
+      "players": "1–2P",
+      "controls": [
+        "keyboard",
+        "touch",
+        "gamepad"
+      ],
+      "color": "#f5921b",
+      "build": "npm install && npm run build (Vite, single file). Tests: npm run test:e2e.",
+      "help": [
+        "GLB models for enemies",
+        "Debrief questions",
+        "A new weapon kit",
+        "Accessibility options"
+      ],
+      "public": true
+    },
+    {
+      "id": "cluster-crossing",
+      "title": "Cluster Crossing",
+      "file": "cluster-crossing.html",
+      "source": "sources/cluster-crossing/index.html",
+      "kind": "Quiz",
+      "topics": [
+        "OpenShift",
+        "Linux",
+        "Containers"
+      ],
+      "blurb": "Hop across traffic and a data stream in 3D, then jump into the gate with the right answer.",
+      "learn": "Quick facts about Linux, containers, OpenShift and Ansible.",
+      "time": "3 min",
+      "players": "1P",
+      "controls": [
+        "keyboard",
+        "touch"
+      ],
+      "color": "#3d7317",
+      "build": "python3 web/build.py (needs esbuild) → index.html.",
+      "help": [
+        "More questions",
+        "New lane hazards",
+        "Music",
+        "Translations"
+      ],
+      "public": true
+    },
+    {
+      "id": "pod-hopper",
+      "title": "Pod Hopper",
+      "file": "pod-hopper.html",
+      "source": "sources/pod-hopper/index.html",
+      "kind": "Quiz",
+      "topics": [
+        "Open source",
+        "Linux",
+        "Kubernetes"
+      ],
+      "blurb": "A retro pixel crossing quiz with chiptune music. Arcade, Daily Five and Survival modes.",
+      "learn": "Upstream projects, Red Hat products and the commands behind them.",
+      "time": "3 min",
+      "players": "1P",
+      "controls": [
+        "keyboard",
+        "touch",
+        "gamepad"
+      ],
+      "color": "#0066cc",
+      "build": "One file: edit index.html. Checks: python3 main.py --self-test out.json.",
+      "help": [
+        "Questions (one line each)",
+        "Pixel art sprites",
+        "Chiptune tracks",
+        "New modes"
+      ],
+      "public": true
+    },
+    {
+      "id": "signed-and-sealed",
+      "title": "Signed & Sealed",
+      "file": "signed-and-sealed.html",
+      "source": "sources/signed-and-sealed/signed-and-sealed.html",
+      "kind": "Puzzle",
+      "topics": [
+        "Security",
+        "Supply chain"
+      ],
+      "blurb": "Hatbot collects every commit, opens the pipeline vault and walks the signed release out through the deploy gate. 25 rooms, each proven solvable.",
+      "learn": "Software supply-chain security: signing, provenance, scanning and policy.",
+      "time": "5–30 min",
+      "players": "1P",
+      "controls": [
+        "keyboard",
+        "touch",
+        "gamepad"
+      ],
+      "color": "#c9190b",
+      "build": "npm ci && npm run build (solver, typecheck, single file).",
+      "help": [
+        "New rooms (the solver checks them)",
+        "Music pack",
+        "Tech tips"
+      ],
+      "public": true
+    }
+  ]
+}
