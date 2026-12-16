@@ -3,8 +3,10 @@
 // Usage: node tools/build.mjs --public   only index.html + games, no design switcher (what gets published)
 //        node tools/build.mjs            review build: every design and look, with the switcher
 //   dist/games/<id>.html   each game's cleaned build, unchanged
+//   dist/feed/             hub.json and <id>.webp: the Presentation Hub's copy of the game list (Red Hat edition)
 // Usage: node tools/build.mjs [--preview]   (--preview also includes games marked "public": false)
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -115,4 +117,15 @@ for (const d of DESIGNS.filter((x) => x.id !== 'original' && (!pub || x.id === M
   console.log(`${opt("--out", "dist")}/${pub ? "index.html" : d.href} ${(page.length / 1024).toFixed(0)} KB${d.id === MAIN && !pub ? ' (also index.html)' : ''}`);
 }
 writeFileSync(join(dist, '.nojekyll'), '');
+// The feed the Presentation Hub copies in (its "npm run arcade"): each game's title, kind and a small screenshot
+// (480x270 WebP, metadata stripped). Red Hat edition only; the hub links to this arcade's home page.
+if (brandId === 'redhat') {
+  mkdirSync(join(dist, 'feed'), { recursive: true });
+  const list = games.map((g) => {
+    const shot = join(root, 'hub/peeks', `${g.id}.webp`);
+    execFileSync('magick', [shot, '-resize', '480x270^', '-gravity', 'center', '-extent', '480x270', '-strip', '-quality', '62', join(dist, 'feed', `${g.id}.webp`)]);
+    return { id: g.id, title: g.title, kind: g.kind };
+  });
+  writeFileSync(join(dist, 'feed', 'hub.json'), JSON.stringify({ version: 1, url: 'https://befields.github.io/arcade-remix/', games: list }, null, 2) + '\n');
+}
 console.log(`${BRAND.title}: ${games.length} games${pub ? ', public build (no switcher, no other designs)' : ', review build'}${preview ? ' (preview: includes held games)' : ''}`);
