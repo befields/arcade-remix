@@ -117,7 +117,7 @@ for (const d of DESIGNS.filter((x) => x.id !== 'original' && (!pub || x.id === M
   if (brandId === 'open' && hasOfficialLogo(page)) throw new Error(`${d.id}: the general arcade still shows the Red Hat logo`);
   // Content-Security-Policy: allow exactly this page's inline scripts by hash instead of 'unsafe-inline'
   // (never rewrite or strip HTML here: split it at the script elements and check each part)
-  const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+  const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi;
   const scripts = [...page.matchAll(SCRIPT)];
   let outside = '', at = 0;
   for (const m of scripts) { outside += page.slice(at, m.index); at = m.index + m[0].length; }
