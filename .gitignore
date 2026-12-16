@@ -1,7 +1,7 @@
+AUDIT.md
 dist/
+dist-open/
+node_modules/
+PLAN.md
 sources/
 work/
-node_modules/
-AUDIT.md
-PLAN.md
-dist-open/

@@ -11,7 +11,11 @@ No install, no sign-in, no tracking. Every game is one file that runs offline.
 
 ![Games: 9](https://img.shields.io/badge/games-9-ee0000?style=flat-square)
 ![Runs offline](https://img.shields.io/badge/runs-offline-151515?style=flat-square)
-![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-0066cc?style=flat-square)
+![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-0066cc?style=flat-square)<br>
+[![CI](https://github.com/befields/arcade-remix/actions/workflows/ci.yml/badge.svg)](https://github.com/befields/arcade-remix/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/befields/arcade-remix/actions/workflows/codeql.yml/badge.svg)](https://github.com/befields/arcade-remix/actions/workflows/codeql.yml)
+[![Security](https://github.com/befields/arcade-remix/actions/workflows/security.yml/badge.svg)](https://github.com/befields/arcade-remix/actions/workflows/security.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/befields/arcade-remix/badge)](https://scorecard.dev/viewer/?uri=github.com/befields/arcade-remix)
 
 [![The Red Hat Arcade Remix in dark mode: Operator Force selected, with its topics, a Play now button and a row of game screenshots](docs/screenshots/hero.webp)](https://befields.github.io/arcade-remix/)
 
@@ -134,7 +138,10 @@ node tools/build.mjs            # review build: every design and look, with a de
 node tools/build.mjs --preview  # also includes games not yet public
 node tools/build.mjs --public --brand open --out dist-open   # the general edition, Open Source Arcade Remix
 python3 -m http.server -d dist  # then open http://localhost:8000
+npm ci && npm test              # browse both editions and open a game in headless Chrome
 ```
+
+Every push and pull request runs on GitHub-hosted runners: **CI** clones every game from its repository, builds both editions, scans the result for private text and plays it in headless Chrome; **CodeQL** and **Security** (dependency review, npm audit, a gitleaks secret scan and an OWASP ZAP baseline scan of the published site) look for security problems; **OpenSSF Scorecard** checks the project's own practices. To report a security problem, see [`SECURITY.md`](SECURITY.md).
 
 - **Two editions.** `--brand redhat` (the default) is Red Hat Arcade Remix, with the official logo. `--brand open` is Open Source Arcade Remix: its own mark, neutral wording, and each game's general edition (`sourceOpen` in `hub/games.json`) with the general screenshots in `hub/peeks-open/`. A game with no general edition yet is left out of the general arcade, and the build fails if a Red Hat logo turns up in it.
 - **The design** is Console Neon Glass: `designs/console/` (`body.html`, `style.css`, `app.js`, `v-neonglass.css`), on the shared core in `hub/core/` (play cabinet, Contribute panel, settings, keys).
