@@ -16,7 +16,10 @@ const b64 = (p) => readFileSync(join(root, p)).toString('base64');
 const cfg = JSON.parse(rd('hub/games.json'));
 const games = cfg.games.filter((g) => g.public || preview);
 
-const dist = join(root, 'dist');
+const argv = process.argv, opt = (k, d) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : d);
+const brandId = opt('--brand', 'redhat');
+if (!['redhat', 'open'].includes(brandId)) throw new Error('--brand must be redhat or open');
+const dist = join(root, opt('--out', 'dist'));
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(join(dist, 'games'), { recursive: true });
 
@@ -42,6 +45,19 @@ const favicon = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://w
 
 const pub = process.argv.includes('--public');
 const looks = !pub && !process.argv.includes('--no-looks');
+// Branding: "redhat" uses the official Red Hat logo and name; "open" is the unbranded Open Source Arcade Remix.
+const FONTS_NOTE = 'Red Hat Display, Text and Mono fonts: SIL Open Font License 1.1.';
+const BRANDS = {
+  redhat: { title: 'Red Hat Arcade Remix',
+    mark: (u) => `<img class="logo logo-dark" src="${u.rev}" alt="Red Hat" width="104" height="25">\n    <img class="logo logo-light" src="${u.std}" alt="Red Hat" width="104" height="25">\n    <span class="name">Arcade Remix</span>`,
+    about: 'Red Hat Arcade Remix is a collection of learning games about Red Hat and open source technology. Each game runs in your browser, works offline, and stores scores only on your device.',
+    fine: 'Red Hat and the Red Hat logo are trademarks or registered trademarks of Red Hat, Inc. in the U.S. and other countries. ' + FONTS_NOTE },
+  open: { title: 'Open Source Arcade Remix',
+    mark: (u) => `<img class="logo-mark" src="${u.mark}" alt="" width="34" height="34">\n    <span class="name name-open">Open Source <b>Arcade Remix</b></span>`,
+    about: 'Open Source Arcade Remix is a collection of learning games about Linux, containers, Kubernetes and automation. Each game runs in your browser, works offline, and stores scores only on your device.',
+    fine: 'An independent project, not affiliated with or endorsed by Red Hat, Inc. Red Hat, RHEL, OpenShift and Ansible are trademarks of Red Hat, Inc.; other product names belong to their owners. ' + FONTS_NOTE }
+};
+const BRAND = BRANDS[brandId];
 const MAIN = 'console-neonglass';
 const data = { site: cfg.site, games, looks };
 let out = rd('hub/hub.html');
@@ -71,19 +87,21 @@ if (!pub) writeFileSync(join(dist, 'original.html'), out);
 // The redesigns: designs/<id>/{body.html, style.css, app.js}, sharing hub/core.
 const shell = rd('designs/shell.html');
 for (const d of DESIGNS.filter((x) => x.id !== 'original' && (!pub || x.id === MAIN))) {
-  const dd = { site: cfg.site, games, design: d.id, variant: d.variant, designs: looks ? DESIGNS.map(({ id, name, href }) => ({ id, name, href })) : null,
-    logo: { reverse: svgUri('brand/logo-redhat-reverse.svg'), standard: svgUri('brand/logo-redhat-standard.svg') } };
+  const dd = { site: { ...cfg.site, title: BRAND.title }, games, design: d.id, variant: d.variant, designs: looks ? DESIGNS.map(({ id, name, href }) => ({ id, name, href })) : null,
+    logo: brandId === 'redhat' ? { reverse: svgUri('brand/logo-redhat-reverse.svg'), standard: svgUri('brand/logo-redhat-standard.svg') } : { reverse: '', standard: '' } };
   let page = shell;
-  const f = { TITLE: esc(cfg.site.title), DESC: esc(cfg.site.intro), FAVICON: favicon, FONTS: fonts, CORECSS: pub ? rd('hub/core/core.css').split('/* review switcher between designs */')[0] : rd('hub/core/core.css'),
+  const f = { BRAND_TITLE: esc(BRAND.title), BRAND_ABOUT: esc(BRAND.about), BRAND_FINE: esc(BRAND.fine),
+    BRAND_MARK: BRAND.mark({ rev: dd.logo.reverse, std: dd.logo.standard, mark: svgUri('brand/open/mark.svg') }), TITLE: esc(BRAND.title), DESC: esc(cfg.site.intro), FAVICON: favicon, FONTS: fonts, CORECSS: pub ? rd('hub/core/core.css').split('/* review switcher between designs */')[0] : rd('hub/core/core.css'),
     CSS: rd(`designs/${d.base}/style.css`) + (d.variant ? '\n' + rd(`designs/${d.base}/v-${d.variant}.css`) : ''), BODY: rd(`designs/${d.base}/body.html`), DATA: 'window.ARCADE=' + JSON.stringify(dd).replace(/</g, '\\u003c') + ';',
     COREJS: rd('hub/core/core.js'), JS: rd(`designs/${d.base}/app.js`), LOGO_REVERSE: dd.logo.reverse, LOGO_STANDARD: dd.logo.standard, VARIANT: d.variant || '' };
   for (const [k, v] of Object.entries(f)) page = page.split(`/*${k}*/`).join(v);
+  for (const [k, v] of Object.entries(f)) page = page.split(`/*${k}*/`).join(v); // second pass: placeholders inside BODY
   if (/\/\*[A-Z_]+\*\//.test(page)) throw new Error(`${d.id}: a placeholder was not filled: ` + page.match(/\/\*[A-Z_]+\*\//)[0]);
   const bad = (page.match(/https?:\/\/[^\s"'<)\\]+/g) || []).filter((u) => !u.startsWith('http://www.w3.org/') && !u.startsWith(cfg.site.repoBase));
   if (bad.length) throw new Error(`${d.id}: unexpected URLs: ` + [...new Set(bad)].join(', '));
   if (!pub) writeFileSync(join(dist, d.href), page);
   if (d.id === MAIN) writeFileSync(join(dist, 'index.html'), page);
-  console.log(`dist/${pub ? 'index.html' : d.href} ${(page.length / 1024).toFixed(0)} KB${d.id === MAIN && !pub ? ' (also index.html)' : ''}`);
+  console.log(`${opt("--out", "dist")}/${pub ? "index.html" : d.href} ${(page.length / 1024).toFixed(0)} KB${d.id === MAIN && !pub ? ' (also index.html)' : ''}`);
 }
 writeFileSync(join(dist, '.nojekyll'), '');
-console.log(`${games.length} games${pub ? ', public build (no switcher, no other designs)' : ', review build'}${preview ? ' (preview: includes held games)' : ''}`);
+console.log(`${BRAND.title}: ${games.length} games${pub ? ', public build (no switcher, no other designs)' : ', review build'}${preview ? ' (preview: includes held games)' : ''}`);
