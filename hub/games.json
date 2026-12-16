@@ -258,7 +258,7 @@
       "title": "Command Quest",
       "file": "command-quest.html",
       "source": "sources/command-quest/command-quest.html",
-      "sourceOpen": "sources/command-quest/command-quest.html",
+      "sourceOpen": "sources/command-quest/command-quest-open.html",
       "kind": "Typing",
       "topics": [
         "Linux",
