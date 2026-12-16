@@ -1,0 +1,13 @@
+{
+  "name": "arcade-remix",
+  "private": true,
+  "description": "Red Hat Arcade Remix: free browser games about open source technology.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "node tools/build.mjs --public && node tools/build.mjs --public --brand open --out dist-open",
+    "test": "node tests/smoke.cjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "26.0.0"
+  }
+}

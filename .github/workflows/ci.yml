@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Weekly, so a change in any game repository that breaks the arcade build shows up here too
+    - cron: "7 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Check out every game from its repository
+        run: |
+          for repo in $(node -e "for (const g of require('./hub/games.json').games) console.log(g.source.split('/')[1])" | sort -u); do
+            git clone --quiet --depth 1 "https://github.com/befields/$repo.git" "sources/$repo"
+          done
+      - name: Build Command Quest (its built files aren't committed)
+        working-directory: sources/command-quest
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:fast
+      - name: Build both editions of the arcade
+        run: npm run build
+      - name: Check every game made it into both editions
+        run: |
+          n=$(node -e "console.log(require('./hub/games.json').games.filter(g => g.public).length)")
+          for d in dist dist-open; do
+            got=$(ls "$d/games" | wc -l)
+            [ "$got" -eq "$n" ] || { echo "::error::$d has $got games, expected $n"; exit 1; }
+          done
+          node -e "const f=require('./dist/feed/hub.json'); if (f.games.length !== $n) { console.error('feed has ' + f.games.length + ' games'); process.exit(1); }"
+      - name: Scan the built site for private or unwanted text
+        run: |
+          python3 tools/scan_built.py '(?i)claude|anthropic|co-authored-by|192\.168\.[0-9]|\.corp\.redhat|source\.redhat\.com|gitlab\.cee|\.lab\.eng\.' \
+            dist/index.html dist/games/*.html dist-open/index.html dist-open/games/*.html
+      - name: Keep the built site for the browser test
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: |
+            dist/
+            dist-open/
+          retention-days: 7
+
+  smoke:
+    name: Browser smoke test
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Get the built site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+      - name: Install test tools
+        run: npm ci --no-audit --no-fund
+      - name: Browse both editions and open a game in headless Chrome
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm test

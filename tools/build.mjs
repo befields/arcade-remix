@@ -7,6 +7,8 @@
 // Usage: node tools/build.mjs [--preview]   (--preview also includes games marked "public": false)
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+// ImageMagick 7 is `magick`; ImageMagick 6 (Ubuntu's package, as on CI runners) is `convert`.
+const MAGICK = (() => { try { execFileSync('magick', ['-version'], { stdio: 'ignore' }); return 'magick'; } catch { return 'convert'; } })();
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -123,7 +125,7 @@ if (brandId === 'redhat') {
   mkdirSync(join(dist, 'feed'), { recursive: true });
   const list = games.map((g) => {
     const shot = join(root, 'hub/peeks', `${g.id}.webp`);
-    execFileSync('magick', [shot, '-resize', '480x270^', '-gravity', 'center', '-extent', '480x270', '-strip', '-quality', '62', join(dist, 'feed', `${g.id}.webp`)]);
+    execFileSync(MAGICK, [shot, '-resize', '480x270^', '-gravity', 'center', '-extent', '480x270', '-strip', '-quality', '62', join(dist, 'feed', `${g.id}.webp`)]);
     return { id: g.id, title: g.title, kind: g.kind };
   });
   writeFileSync(join(dist, 'feed', 'hub.json'), JSON.stringify({ version: 1, url: 'https://befields.github.io/arcade-remix/', games: list }, null, 2) + '\n');

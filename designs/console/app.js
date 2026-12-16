@@ -86,9 +86,11 @@
   let playing = false, last = {}, lastMove = 0;
   A.onPlay((on) => { playing = on; });
   addEventListener('gamepadconnected', () => { $('#pad-hint').hidden = false; requestAnimationFrame(poll); });
-  addEventListener('gamepaddisconnected', () => { $('#pad-hint').hidden = ![...navigator.getGamepads()].some(Boolean); });
+  // getGamepads throws where a permissions policy blocks gamepads (some embeds, headless browsers)
+  const readPads = () => { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean); } catch { return []; } };
+  addEventListener('gamepaddisconnected', () => { $('#pad-hint').hidden = !readPads().length; });
   function poll(t) {
-    const pads = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean);
+    const pads = readPads();
     if (!pads.length) return;
     if (!playing && document.hasFocus() && document.body.dataset.view === 'games') {
       const p = pads[0], ax = p.axes[0] || 0;
