@@ -12,4 +12,4 @@ The arcade is a static site: one HTML page per edition plus each game as a singl
 
 ## How it's checked
 
-Every push and pull request runs CodeQL, a dependency review, `npm audit` where there are npm dependencies, a gitleaks secret scan of the full history and an OWASP ZAP baseline scan of the published site. CI also scans the built site for private or unwanted text. OpenSSF Scorecard runs weekly.
+Every push and pull request runs CodeQL, a dependency review and a gitleaks secret scan of the full history. An OWASP ZAP baseline scan of the published site runs on every push to main and weekly. Dependabot alerts on vulnerable dependencies and opens pull requests to fix them. CI also scans the built site for private or unwanted text. OpenSSF Scorecard runs weekly.
