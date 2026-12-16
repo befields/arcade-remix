@@ -44,7 +44,7 @@
       const canvas = document.getElementById('c');
       const inst = await createUnityInstance(canvas, {
         frameworkUrl, codeUrl, dataUrl, streamingAssetsUrl: 'StreamingAssets',
-        companyName: 'Benny Fields', productName: 'Userland', productVersion: '/*@VERSION@*/',
+        companyName: 'Benny Fields', productName: 'Userland', productVersion: '0.1.0',
         devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
         matchWebGLToCanvasSize: true,
       }, (p) => { bar.style.width = Math.round(p * 100) + '%'; });
