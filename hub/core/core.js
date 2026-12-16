@@ -138,8 +138,10 @@
       el('h3', { text: 'Build and test' }), el('code', { text: g.build }),
       el('h3', { text: 'House rules' }),
       el('ul', {}, ['One offline file, no network calls.', 'Facts checked against the official docs.', 'Original art, music and ideas only.', 'Keyboard, touch, light and dark, Pause motion.'].map((t) => el('li', { text: t }))),
-      el('a', { class: 'ax-btn ax-primary', href: repo, target: '_blank', rel: 'noopener' }, ['Open the repository']),
-      el('p', { class: 'ax-note', text: repo.replace('https://', '') })
+      ...(D.site.reposPublic
+        ? [el('a', { class: 'ax-btn ax-primary', href: repo, target: '_blank', rel: 'noopener' }, ['Open the repository']),
+          el('p', { class: 'ax-note', text: repo.replace('https://', '') })]
+        : [el('p', { class: 'ax-note', text: 'The source code for this game is coming soon.' })])
     );
     SH.hidden = false; sx.focus();
   }

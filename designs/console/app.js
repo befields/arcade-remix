@@ -69,6 +69,11 @@
     if (e.key === 'c' || e.key === 'C') { A.contribute(A.games[cur], tiles[cur]); return true; }
   });
 
+  /* while the game repositories are still private, say so instead of promising open repos */
+  if (!A.site.reposPublic) {
+    $('#view-contribute h2').textContent = 'Source code coming soon.';
+    $('#view-contribute .lede').textContent = 'Each game will get its own public repository. Until then, here is the help each game will welcome.';
+  }
   /* repo grid on the Contribute tab */
   $('#repo-grid').append(...A.games.map((g) => {
     const b = el('button', { type: 'button', class: 'repo', style: { '--c': g.color } }, [el('b', { text: g.title }), el('span', { text: g.help.slice(0, 2).join(' · ') }), el('i', { text: g.id })]);
