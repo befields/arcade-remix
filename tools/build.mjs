@@ -7,6 +7,7 @@
 // Usage: node tools/build.mjs [--preview]   (--preview also includes games marked "public": false)
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 // ImageMagick 7 is `magick`; ImageMagick 6 (Ubuntu's package, as on CI runners) is `convert`.
 const MAGICK = (() => { try { execFileSync('magick', ['-version'], { stdio: 'ignore' }); return 'magick'; } catch { return 'convert'; } })();
 import { join, dirname, resolve } from 'node:path';
@@ -114,6 +115,11 @@ for (const d of DESIGNS.filter((x) => x.id !== 'original' && (!pub || x.id === M
   const bad = (page.match(/https?:\/\/[^\s"'<)\\]+/g) || []).filter((u) => !u.startsWith('http://www.w3.org/') && !u.startsWith(cfg.site.repoBase));
   if (bad.length) throw new Error(`${d.id}: unexpected URLs: ` + [...new Set(bad)].join(', '));
   if (brandId === 'open' && hasOfficialLogo(page)) throw new Error(`${d.id}: the general arcade still shows the Red Hat logo`);
+  // Content-Security-Policy: allow exactly this page's inline scripts by hash instead of 'unsafe-inline'
+  if (/\son[a-z]+\s*=/i.test(page.replace(/<script[^>]*>[\s\S]*?<\/script>/g, '').replace(/<style>[\s\S]*?<\/style>/g, ''))) throw new Error(`${d.id}: inline event handlers would break the script hashes`);
+  const hashes = [...page.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
+  if (!page.includes("script-src 'unsafe-inline'")) throw new Error(`${d.id}: the CSP script-src placeholder is missing`);
+  page = page.replace("script-src 'unsafe-inline'", `script-src ${[...new Set(hashes)].join(' ')}`);
   if (!pub) writeFileSync(join(dist, d.href), page);
   if (d.id === MAIN) writeFileSync(join(dist, 'index.html'), page);
   console.log(`${opt("--out", "dist")}/${pub ? "index.html" : d.href} ${(page.length / 1024).toFixed(0)} KB${d.id === MAIN && !pub ? ' (also index.html)' : ''}`);
