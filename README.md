@@ -25,4 +25,4 @@ python3 -m http.server -d dist  # then open http://localhost:8000
 Keys: `←` `→` browse · `Enter` play · `C` contribute · `L` light or dark · `M` pause motion. A gamepad works too. Reduced-motion settings are respected.
 
 ## Licences
-Site code: to be chosen before publishing. Red Hat fonts: SIL Open Font License 1.1 (`brand/fonts/OFL-LICENSE.txt`). The Red Hat logo is a trademark of Red Hat, Inc. and isn't covered by an open source licence.
+The site code, designs, screenshots and text: Apache License 2.0 (`LICENSE`); to help, see `CONTRIBUTING.md`. Each game has its own repository and licence, and the files in `dist/games/` come from those. Red Hat fonts: SIL Open Font License 1.1 (`brand/fonts/OFL-LICENSE.txt`). The Red Hat logo is a trademark of Red Hat, Inc. and isn't covered by an open source licence. The Open Source Arcade Remix mark in `brand/open/` is original and under Apache 2.0.
