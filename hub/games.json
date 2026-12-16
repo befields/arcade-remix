@@ -226,6 +226,7 @@
       "title": "$ exit 0",
       "file": "exit-0.html",
       "source": "sources/exit-0/dist/exit-0.html",
+      "sourceOpen": "sources/exit-0/dist/exit-0-open.html",
       "kind": "Typing",
       "topics": [
         "Linux",
