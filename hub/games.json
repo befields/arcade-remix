@@ -11,6 +11,7 @@
       "title": "Gatekeeper",
       "file": "gatekeeper.html",
       "source": "sources/gatekeeper/gatekeeper.html",
+      "sourceOpen": "sources/gatekeeper/gatekeeper-open.html",
       "kind": "Arcade",
       "topics": [
         "Security",
@@ -41,6 +42,7 @@
       "title": "Idempotent",
       "file": "idempotent.html",
       "source": "sources/idempotent/idempotent.html",
+      "sourceOpen": "sources/idempotent/idempotent-open.html",
       "kind": "Puzzle",
       "topics": [
         "Ansible",
@@ -71,6 +73,7 @@
       "title": "Userland",
       "file": "userland.html",
       "source": "sources/userland/userland.html",
+      "sourceOpen": "sources/userland/userland.html",
       "kind": "Adventure",
       "topics": [
         "Linux",
@@ -101,6 +104,7 @@
       "title": "Operator Force",
       "file": "operator-force.html",
       "source": "sources/operator-force/dist/operator-force.html",
+      "sourceOpen": "sources/operator-force/dist/operator-force-open.html",
       "kind": "Shooter",
       "topics": [
         "OpenShift",
@@ -131,6 +135,7 @@
       "title": "Cluster Crossing",
       "file": "cluster-crossing.html",
       "source": "sources/cluster-crossing/index.html",
+      "sourceOpen": "sources/cluster-crossing/index.html",
       "kind": "Quiz",
       "topics": [
         "OpenShift",
@@ -160,6 +165,7 @@
       "title": "Pod Hopper",
       "file": "pod-hopper.html",
       "source": "sources/pod-hopper/index.html",
+      "sourceOpen": "sources/pod-hopper/index-open.html",
       "kind": "Quiz",
       "topics": [
         "Open source",
@@ -190,6 +196,7 @@
       "title": "Signed & Sealed",
       "file": "signed-and-sealed.html",
       "source": "sources/signed-and-sealed/signed-and-sealed.html",
+      "sourceOpen": "sources/signed-and-sealed/signed-and-sealed-open.html",
       "kind": "Puzzle",
       "topics": [
         "Security",

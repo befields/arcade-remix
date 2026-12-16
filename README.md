@@ -13,10 +13,12 @@ Each game lives in its own repository; the **Contribute** button for each game l
 node tools/build.mjs --public   # what gets published: dist/index.html plus games/<id>.html
 node tools/build.mjs            # review build: every design and look, with a design switcher
 node tools/build.mjs --preview  # also includes games not yet public
+node tools/build.mjs --public --brand open --out dist-open   # the general edition, Open Source Arcade Remix
 python3 -m http.server -d dist  # then open http://localhost:8000
 ```
+- Two editions from one codebase. `--brand redhat` (the default) is Red Hat Arcade Remix, with the official logo. `--brand open` is Open Source Arcade Remix: its own mark, neutral wording, and each game's general edition (`sourceOpen` in `hub/games.json`) with the general screenshots in `hub/peeks-open/`. A game with no general edition yet is left out of the general arcade, and the build fails if a Red Hat logo turns up in it.
 - The site is the **Console Neon Glass** design: `designs/console/` (`body.html`, `style.css`, `app.js`, `v-neonglass.css`), on the shared core in `hub/core/` (play cabinet, Contribute panel, settings, keys).
-- `designs/shell.html`: the page shell. `hub/games.json`: the catalog. `hub/peeks/`: game screenshots.
+- `designs/shell.html`: the page shell. `hub/games.json`: the catalog. `hub/peeks/`: game screenshots (`hub/peeks-open/`: the general editions').
 - Other designs kept for reference: `designs/{cabinets,bento,map,magazine}/`, the other Console variants, and the first design in `hub/hub.*` with its looks.
 - `brand/`: the official Red Hat logo and Red Hat fonts, unaltered (see `brand/SOURCES.md`).
 

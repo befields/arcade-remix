@@ -5,7 +5,7 @@
 //   dist/games/<id>.html   each game's cleaned build, unchanged
 // Usage: node tools/build.mjs [--preview]   (--preview also includes games marked "public": false)
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, rmSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -19,17 +19,26 @@ const games = cfg.games.filter((g) => g.public || preview);
 const argv = process.argv, opt = (k, d) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : d);
 const brandId = opt('--brand', 'redhat');
 if (!['redhat', 'open'].includes(brandId)) throw new Error('--brand must be redhat or open');
-const dist = join(root, opt('--out', 'dist'));
+const dist = resolve(root, opt('--out', 'dist'));
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(join(dist, 'games'), { recursive: true });
 
-for (const g of games) {
-  const src = join(root, g.source);
-  if (!existsSync(src)) throw new Error(`missing build for ${g.id}: ${g.source}`);
+// --brand open uses each game's general edition (sourceOpen in games.json). A game without one
+// is left out of the general arcade rather than shipped with a Red Hat logo.
+const official = ['brand/logo-redhat-reverse.svg', 'brand/logo-redhat-standard.svg'].map((f) => b64(f).slice(0, 200));
+const hasOfficialLogo = (s) => /alt=\\?["']Red Hat["']/.test(s) || official.some((o) => s.includes(o));
+for (const g of [...games]) {
+  const source = brandId === 'open' ? g.sourceOpen : g.source;
+  if (!source) { games.splice(games.indexOf(g), 1); console.log(`left out of the general arcade (no general edition yet): ${g.id}`); continue; }
+  const src = join(root, source);
+  if (!existsSync(src)) throw new Error(`missing build for ${g.id}: ${source}`);
+  if (brandId === 'open' && hasOfficialLogo(readFileSync(src, 'utf8'))) throw new Error(`${g.id}: ${source} still shows the Red Hat logo`);
   copyFileSync(src, join(dist, 'games', g.file));
-  g.peek = 'data:image/webp;base64,' + b64(`hub/peeks/${g.id}.webp`);
-  if (existsSync(join(root, `hub/peeks/${g.id}-play.webp`))) g.peek2 = 'data:image/webp;base64,' + b64(`hub/peeks/${g.id}-play.webp`);
-  delete g.source;
+  // Screenshots: the general arcade prefers hub/peeks-open/ (shots of the general editions, no logos).
+  const peek = (n) => [...(brandId === 'open' ? ['hub/peeks-open/'] : []), 'hub/peeks/'].map((d) => d + n).find((f) => existsSync(join(root, f)));
+  g.peek = 'data:image/webp;base64,' + b64(peek(`${g.id}.webp`));
+  if (peek(`${g.id}-play.webp`)) g.peek2 = 'data:image/webp;base64,' + b64(peek(`${g.id}-play.webp`));
+  delete g.source; delete g.sourceOpen;
   if (g.public) delete g.hold;
 }
 
@@ -82,11 +91,12 @@ if (looks && DESIGNS.length > 1) {
   const nav = DESIGNS.map((d) => `<a href="${d.href}"${d.id === 'original' ? ' aria-current="page"' : ''}>${d.name}</a>`).join('');
   out = out.replace('</body>', `<style>:root{--ft:"Red Hat Text",system-ui,sans-serif;--fm:"Red Hat Mono",monospace}${css}</style><nav class="ax-designs" aria-label="Choose a design (review)"><span class="ax-designs-h">Design</span>${nav}</nav>\n</body>`);
 }
-if (!pub) writeFileSync(join(dist, 'original.html'), out);
+if (!pub && brandId === 'redhat') writeFileSync(join(dist, 'original.html'), out); // the original design has only the Red Hat branding
 
 // The redesigns: designs/<id>/{body.html, style.css, app.js}, sharing hub/core.
 const shell = rd('designs/shell.html');
-for (const d of DESIGNS.filter((x) => x.id !== 'original' && (!pub || x.id === MAIN))) {
+// The general edition exists only for the Console designs (they carry the brand placeholders).
+for (const d of DESIGNS.filter((x) => x.id !== 'original' && (!pub || x.id === MAIN) && (brandId === 'redhat' || x.base === 'console'))) {
   const dd = { site: { ...cfg.site, title: BRAND.title }, games, design: d.id, variant: d.variant, designs: looks ? DESIGNS.map(({ id, name, href }) => ({ id, name, href })) : null,
     logo: brandId === 'redhat' ? { reverse: svgUri('brand/logo-redhat-reverse.svg'), standard: svgUri('brand/logo-redhat-standard.svg') } : { reverse: '', standard: '' } };
   let page = shell;
@@ -99,6 +109,7 @@ for (const d of DESIGNS.filter((x) => x.id !== 'original' && (!pub || x.id === M
   if (/\/\*[A-Z_]+\*\//.test(page)) throw new Error(`${d.id}: a placeholder was not filled: ` + page.match(/\/\*[A-Z_]+\*\//)[0]);
   const bad = (page.match(/https?:\/\/[^\s"'<)\\]+/g) || []).filter((u) => !u.startsWith('http://www.w3.org/') && !u.startsWith(cfg.site.repoBase));
   if (bad.length) throw new Error(`${d.id}: unexpected URLs: ` + [...new Set(bad)].join(', '));
+  if (brandId === 'open' && hasOfficialLogo(page)) throw new Error(`${d.id}: the general arcade still shows the Red Hat logo`);
   if (!pub) writeFileSync(join(dist, d.href), page);
   if (d.id === MAIN) writeFileSync(join(dist, 'index.html'), page);
   console.log(`${opt("--out", "dist")}/${pub ? "index.html" : d.href} ${(page.length / 1024).toFixed(0)} KB${d.id === MAIN && !pub ? ' (also index.html)' : ''}`);
