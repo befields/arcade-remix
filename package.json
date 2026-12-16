@@ -8,6 +8,6 @@
     "test": "node tests/smoke.cjs"
   },
   "devDependencies": {
-    "puppeteer-core": "26.0.0"
+    "puppeteer-core": "26.1.0"
   }
 }
