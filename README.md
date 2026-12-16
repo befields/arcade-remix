@@ -147,8 +147,8 @@ Every push and pull request runs on GitHub-hosted runners: **CI** clones every g
 - **The design** is Console Neon Glass: `designs/console/` (`body.html`, `style.css`, `app.js`, `v-neonglass.css`), on the shared core in `hub/core/` (play cabinet, Contribute panel, settings, keys).
 - `designs/shell.html`: the page shell. `hub/games.json`: the catalog. `hub/peeks/`: game screenshots (`hub/peeks-open/`: the general editions'). `docs/screenshots/`: the images in this README.
 - Other designs kept for reference: `designs/{cabinets,bento,map,magazine}/`, the other Console variants, and the first design in `hub/hub.*` with its looks.
-- `brand/`: the official Red Hat logo and Red Hat fonts, unaltered (see `brand/SOURCES.md`).
+- `brand/`: the official Red Hat logo, the Red Hat hat (the tab icon) and Red Hat fonts, unaltered (see `brand/SOURCES.md`).
 
 ## Licences
 
-The site code, designs, screenshots and text: Apache License 2.0 (`LICENSE`); to help, see `CONTRIBUTING.md`. Each game has its own repository and licence, and the files in `dist/games/` come from those. Red Hat fonts: SIL Open Font License 1.1 (`brand/fonts/OFL-LICENSE.txt`). The Red Hat logo is a trademark of Red Hat, Inc. and isn't covered by an open source licence. The Open Source Arcade Remix mark in `brand/open/` is original and under Apache 2.0.
+The site code, designs, screenshots and text: Apache License 2.0 (`LICENSE`); to help, see `CONTRIBUTING.md`. Each game has its own repository and licence, and the files in `dist/games/` come from those. Red Hat fonts: SIL Open Font License 1.1 (`brand/fonts/OFL-LICENSE.txt`). The Red Hat logo and hat are trademarks of Red Hat, Inc. and aren't covered by an open source licence. The Open Source Arcade Remix mark in `brand/open/` is original and under Apache 2.0.

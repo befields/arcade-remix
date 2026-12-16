@@ -30,7 +30,7 @@ mkdirSync(join(dist, 'games'), { recursive: true });
 
 // --brand open uses each game's general edition (sourceOpen in games.json). A game without one
 // is left out of the general arcade rather than shipped with a Red Hat logo.
-const official = ['brand/logo-redhat-reverse.svg', 'brand/logo-redhat-standard.svg'].map((f) => b64(f).slice(0, 200));
+const official = ['brand/logo-redhat-reverse.svg', 'brand/logo-redhat-standard.svg', 'brand/icon-hat.svg'].map((f) => b64(f).slice(0, 200));
 const hasOfficialLogo = (s) => /alt=\\?["']Red Hat["']/.test(s) || official.some((o) => s.includes(o));
 for (const g of [...games]) {
   const source = brandId === 'open' ? g.sourceOpen : g.source;
@@ -55,7 +55,13 @@ const fonts = [
 
 const svgUri = (p) => 'data:image/svg+xml;base64,' + b64(p);
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-const favicon = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0b0d14"/><circle cx="32" cy="34" r="16" fill="#ee0000"/><circle cx="32" cy="34" r="6" fill="#ffcc33"/></svg>').toString('base64');
+// Tab icons. Red Hat edition: the official hat (brand/icon-hat.svg, unaltered). General edition: its own mark.
+// PNG fallbacks are rendered from the same SVG: 32 px for browsers without SVG favicons, 180 px for home screens.
+const iconSvg = brandId === 'redhat' ? 'brand/icon-hat.svg' : 'brand/open/mark.svg';
+const favicon = svgUri(iconSvg);
+const png = (args) => 'data:image/png;base64,' + execFileSync(MAGICK, ['-background', 'none', '-density', '600', join(root, iconSvg), ...args, '-strip', 'png:-']).toString('base64');
+const faviconPng = png(['-resize', '32x32', '-gravity', 'center', '-extent', '32x32']);
+const touchIcon = png(['-resize', '132x132', '-background', '#ffffff', '-gravity', 'center', '-extent', '180x180']);
 
 const pub = process.argv.includes('--public');
 const looks = !pub && !process.argv.includes('--no-looks');
@@ -76,7 +82,7 @@ const MAIN = 'console-neonglass';
 const data = { site: cfg.site, games, looks };
 let out = rd('hub/hub.html');
 const fill = { TITLE: esc(cfg.site.title), DESC: esc(cfg.site.intro), TAGLINE: esc(cfg.site.tagline), INTRO: esc(cfg.site.intro),
-  FAVICON: favicon, LOGO_REVERSE: svgUri('brand/logo-redhat-reverse.svg'), LOGO_STANDARD: svgUri('brand/logo-redhat-standard.svg'),
+  FAVICON: favicon, FAVICON_PNG: faviconPng, TOUCH_ICON: touchIcon, LOGO_REVERSE: svgUri('brand/logo-redhat-reverse.svg'), LOGO_STANDARD: svgUri('brand/logo-redhat-standard.svg'),
   FONTS: fonts, CSS: rd('hub/hub.css'), LOOKS: rd('hub/looks.css'), DATA: 'window.ARCADE=' + JSON.stringify(data).replace(/</g, '\\u003c') + ';', JS: rd('hub/hub.js') };
 for (const [k, v] of Object.entries(fill)) out = out.split(`/*${k}*/`).join(v);
 if (/\/\*[A-Z_]+\*\//.test(out)) throw new Error('a placeholder was not filled: ' + out.match(/\/\*[A-Z_]+\*\//)[0]);
@@ -106,7 +112,7 @@ for (const d of DESIGNS.filter((x) => x.id !== 'original' && (!pub || x.id === M
     logo: brandId === 'redhat' ? { reverse: svgUri('brand/logo-redhat-reverse.svg'), standard: svgUri('brand/logo-redhat-standard.svg') } : { reverse: '', standard: '' } };
   let page = shell;
   const f = { BRAND_TITLE: esc(BRAND.title), BRAND_ABOUT: esc(BRAND.about), BRAND_FINE: esc(BRAND.fine),
-    BRAND_MARK: BRAND.mark({ rev: dd.logo.reverse, std: dd.logo.standard, mark: svgUri('brand/open/mark.svg') }), TITLE: esc(BRAND.title), DESC: esc(cfg.site.intro), FAVICON: favicon, FONTS: fonts, CORECSS: pub ? rd('hub/core/core.css').split('/* review switcher between designs */')[0] : rd('hub/core/core.css'),
+    BRAND_MARK: BRAND.mark({ rev: dd.logo.reverse, std: dd.logo.standard, mark: svgUri('brand/open/mark.svg') }), TITLE: esc(BRAND.title), DESC: esc(cfg.site.intro), FAVICON: favicon, FAVICON_PNG: faviconPng, TOUCH_ICON: touchIcon, FONTS: fonts, CORECSS: pub ? rd('hub/core/core.css').split('/* review switcher between designs */')[0] : rd('hub/core/core.css'),
     CSS: rd(`designs/${d.base}/style.css`) + (d.variant ? '\n' + rd(`designs/${d.base}/v-${d.variant}.css`) : ''), BODY: rd(`designs/${d.base}/body.html`), DATA: 'window.ARCADE=' + JSON.stringify(dd).replace(/</g, '\\u003c') + ';',
     COREJS: rd('hub/core/core.js'), JS: rd(`designs/${d.base}/app.js`), LOGO_REVERSE: dd.logo.reverse, LOGO_STANDARD: dd.logo.standard, VARIANT: d.variant || '' };
   for (const [k, v] of Object.entries(f)) page = page.split(`/*${k}*/`).join(v);
