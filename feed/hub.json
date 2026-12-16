@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "url": "https://befields.github.io/arcade-remix/",
+  "games": [
+    {
+      "id": "gatekeeper",
+      "title": "Gatekeeper",
+      "kind": "Arcade"
+    },
+    {
+      "id": "idempotent",
+      "title": "Idempotent",
+      "kind": "Puzzle"
+    },
+    {
+      "id": "userland",
+      "title": "Userland",
+      "kind": "Adventure"
+    },
+    {
+      "id": "operator-force",
+      "title": "Operator Force",
+      "kind": "Shooter"
+    },
+    {
+      "id": "cluster-crossing",
+      "title": "Cluster Crossing",
+      "kind": "Quiz"
+    },
+    {
+      "id": "pod-hopper",
+      "title": "Pod Hopper",
+      "kind": "Quiz"
+    },
+    {
+      "id": "signed-and-sealed",
+      "title": "Signed & Sealed",
+      "kind": "Puzzle"
+    },
+    {
+      "id": "exit-0",
+      "title": "$ exit 0",
+      "kind": "Typing"
+    },
+    {
+      "id": "command-quest",
+      "title": "Command Quest",
+      "kind": "Typing"
+    }
+  ]
+}
