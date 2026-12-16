@@ -250,8 +250,7 @@
         "Translations",
         "Accessibility checks"
       ],
-      "public": true,
-      "repoPrivate": true
+      "public": true
     },
     {
       "id": "command-quest",
@@ -282,8 +281,7 @@
         "Shell commands the simulator gets wrong",
         "Music and sound effects"
       ],
-      "public": true,
-      "repoPrivate": true
+      "public": true
     }
   ]
 }
