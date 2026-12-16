@@ -2,9 +2,9 @@
   "site": {
     "title": "Red Hat Arcade Remix",
     "tagline": "Learn open source tech by playing it.",
-    "intro": "Free browser games about Linux, containers, Kubernetes and automation. Every game runs offline in one file, and every fact is checked against the docs.",
+    "intro": "Free browser games about Linux, containers, Kubernetes and automation. Every game runs offline in one file, every fact is checked against the docs, and every game is open for your art, levels, questions and code.",
     "repoBase": "https://github.com/befields/",
-    "reposPublic": false
+    "reposPublic": true
   },
   "games": [
     {
@@ -249,7 +249,8 @@
         "Translations",
         "Accessibility checks"
       ],
-      "public": true
+      "public": true,
+      "repoPrivate": true
     }
   ]
 }
