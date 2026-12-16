@@ -116,8 +116,14 @@ for (const d of DESIGNS.filter((x) => x.id !== 'original' && (!pub || x.id === M
   if (bad.length) throw new Error(`${d.id}: unexpected URLs: ` + [...new Set(bad)].join(', '));
   if (brandId === 'open' && hasOfficialLogo(page)) throw new Error(`${d.id}: the general arcade still shows the Red Hat logo`);
   // Content-Security-Policy: allow exactly this page's inline scripts by hash instead of 'unsafe-inline'
-  if (/\son[a-z]+\s*=/i.test(page.replace(/<script[^>]*>[\s\S]*?<\/script>/g, '').replace(/<style>[\s\S]*?<\/style>/g, ''))) throw new Error(`${d.id}: inline event handlers would break the script hashes`);
-  const hashes = [...page.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
+  // (never rewrite or strip HTML here: split it at the script elements and check each part)
+  const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+  const scripts = [...page.matchAll(SCRIPT)];
+  let outside = '', at = 0;
+  for (const m of scripts) { outside += page.slice(at, m.index); at = m.index + m[0].length; }
+  outside += page.slice(at);
+  if (/<[a-z][^>]*\son[a-z]+\s*=/i.test(outside)) throw new Error(`${d.id}: inline event handlers would break the script hashes`);
+  const hashes = scripts.filter((m) => !/\ssrc\s*=/i.test(m[1])).map((m) => `'sha256-${createHash('sha256').update(m[2], 'utf8').digest('base64')}'`);
   if (!page.includes("script-src 'unsafe-inline'")) throw new Error(`${d.id}: the CSP script-src placeholder is missing`);
   page = page.replace("script-src 'unsafe-inline'", `script-src ${[...new Set(hashes)].join(' ')}`);
   if (!pub) writeFileSync(join(dist, d.href), page);
