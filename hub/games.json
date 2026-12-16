@@ -241,7 +241,7 @@
         "Translations",
         "Accessibility checks"
       ],
-      "public": false
+      "public": true
     }
   ]
 }
