@@ -281,7 +281,9 @@
         "Shell commands the simulator gets wrong",
         "Music and sound effects"
       ],
-      "public": true
+      "public": true,
+      "badge": "Early access",
+      "badgeNote": "World 1 is ready. More worlds are coming."
     }
   ]
 }

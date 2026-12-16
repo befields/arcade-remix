@@ -24,9 +24,10 @@
   /* rail */
   const rail = $('#rail');
   const tiles = A.games.map((g, i) => {
-    const t = el('li', { role: 'option', id: 'opt-' + g.id, tabindex: '-1', 'aria-selected': 'false', 'aria-label': `${g.title}, ${g.kind}`, style: { '--c': g.color } }, [
+    const t = el('li', { role: 'option', id: 'opt-' + g.id, tabindex: '-1', 'aria-selected': 'false', 'aria-label': `${g.title}, ${g.kind}${g.badge ? `, ${g.badge}` : ''}`, style: { '--c': g.color } }, [
       el('img', { src: g.peek, alt: '', width: 480, height: 270 }),
       el('span', { class: 't-name', text: g.title }),
+      g.badge ? el('span', { class: 't-badge', text: g.badge }) : null,
       A.plays[g.id] ? el('span', { class: 't-played', text: '×' + A.plays[g.id] }) : null
     ]);
     t.addEventListener('click', () => { if (cur === i) A.play(g); else focusTile(i); });
@@ -51,8 +52,8 @@
     $('#h-eyebrow').textContent = `${g.kind} · ${String(cur + 1).padStart(2, '0')} of ${String(tiles.length).padStart(2, '0')}`;
     $('#h-title').textContent = g.title;
     $('#h-shot').src = g.peek; $('#s-marq').textContent = g.title;
-    $('#h-chips').replaceChildren(...[g.time, g.players, ...g.topics].map((t) => el('li', { text: t })), el('li', { class: 'c-ctrl' }, [A.ctrls(g)]));
-    $('#h-blurb').textContent = g.blurb; $('#h-learn').textContent = g.learn;
+    $('#h-chips').replaceChildren(...(g.badge ? [el('li', { class: 'c-badge', text: g.badge })] : []), ...[g.time, g.players, ...g.topics].map((t) => el('li', { text: t })), el('li', { class: 'c-ctrl' }, [A.ctrls(g)]));
+    $('#h-blurb').replaceChildren(...(g.badgeNote ? [el('strong', { class: 'b-note', text: g.badgeNote }), ' '] : []), g.blurb); $('#h-learn').textContent = g.learn;
     $('#h-play').replaceChildren(svg(ICON.play), A.plays[g.id] ? 'Continue playing' : 'Play now');
     A.store.set('console', g.id); A.blip(440 + cur * 30, .04);
   }
