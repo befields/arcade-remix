@@ -1037,7 +1037,7 @@ const curModeOfTable = () => (state === 'scores' && G && !G.demo) ? G.mode : cur
 let gpPrev = {};
 function pollGamepad() {
   if (!navigator.getGamepads) return;
-  let pads; try { pads = navigator.getGamepads(); } catch (e) { return; }
+  let pads; try { pads = navigator.getGamepads(); } catch (e) { pads = []; } // blocked by a permissions policy (e.g. an embed without allow="gamepad")
   const st = {};
   for (const gp of pads) {
     if (!gp) continue;
@@ -1650,7 +1650,9 @@ else {
 }
 // unlock audio on first touch or click anywhere
 window.addEventListener('pointerdown', () => Snd.init(), { once: false });
-window.PodHopper = { selfTest: runSelfTest };
+// Read-only view of the game state, used by the browser tests.
+window.PodHopper = { selfTest: runSelfTest, inspect: () => ({ state, phase: G.phase, demo: G.demo, row: G.p.row, x: G.p.x, alive: G.p.alive, hop: !!G.p.hop,
+  score: G.score, lives: G.lives, answered: G.answered, mode: settings.mode, titlePage, music: settings.music, sfx: settings.sfx }) };
 })();
 </script>
 </body>
