@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Pod Hopper - an open source crossing quiz</title>
+<style>
+html,body{margin:0;height:100%;background:#05060d;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+body{display:flex;align-items:center;justify-content:center}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;outline:none;cursor:pointer}
+#touch{position:fixed;inset:0;pointer-events:none;display:none}
+#touch.on{display:block}
+.tb{position:absolute;pointer-events:auto;width:64px;height:64px;border-radius:14px;background:rgba(255,255,255,.10);border:2px solid rgba(255,255,255,.35);color:#fff;font:bold 24px monospace;display:flex;align-items:center;justify-content:center}
+.tb:active,.tb.down{background:rgba(127,224,255,.35)}
+#tu{left:84px;bottom:156px}#td{left:84px;bottom:12px}#tl{left:12px;bottom:84px}#tr{left:156px;bottom:84px}
+#tok{right:24px;bottom:56px;width:88px;height:88px;border-radius:50%;font-size:20px}
+#tp{right:16px;top:12px;width:48px;height:48px;font-size:16px}
+#selftest-result{display:none}
+#stage{position:relative;line-height:0}
+#stage canvas{width:100%;height:100%}
+#rhlogo{position:absolute;display:none;pointer-events:none;height:auto}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="640" height="376" tabindex="0"></canvas><img id="rhlogo" alt=""></div>
+<div id="touch">
+  <div class="tb" id="tu" data-a="up">&#9650;</div>
+  <div class="tb" id="td" data-a="down">&#9660;</div>
+  <div class="tb" id="tl" data-a="left">&#9664;</div>
+  <div class="tb" id="tr" data-a="right">&#9654;</div>
+  <div class="tb" id="tok" data-a="confirm">OK</div>
+  <div class="tb" id="tp" data-a="pause">II</div>
+</div>
+<pre id="selftest-result"></pre>
+<script>
+(function(){
+'use strict';
+
+/* =====================================================================
+   POD HOPPER - settings that event staff can change
+   ===================================================================== */
+const GAME_CONFIG = {
+  arcadeQuestions: 12,     // questions in an Arcade game
+  dailyQuestions: 5,       // questions in the Daily Five
+  startLives: 3,
+  maxLives: 5,
+  uploadUrl: '',           // online score upload is not available yet; leave empty (Upload stays hidden)
+  maxNameLength: 10,
+};
+
+/* =====================================================================
+   QUESTION BANK  (k = kind, q = question, a = right answer,
+   w = three wrong answers, f = short fact shown afterwards)
+   Answers must be 15 characters or fewer to fit on a gate.
+   ===================================================================== */
+const QUESTIONS = [
+ {k:'Know the tech', q:'Which tool automates IT tasks with simple YAML playbooks?', a:'Ansible', w:['Podman','Quarkus','Ceph'], f:'Ansible is agentless: it connects over SSH and runs tasks written in YAML playbooks.'},
+ {k:'Know the tech', q:'Which container engine runs containers without a background daemon?', a:'Podman', w:['Buildah','Skopeo','Ansible'], f:'Podman is daemonless and can run containers rootless, as a normal user.'},
+ {k:'Know the tech', q:"What is Red Hat's enterprise Kubernetes application platform?", a:'OpenShift', w:['Satellite','Fedora','Quay'], f:'OpenShift builds on Kubernetes and adds developer tools, security and operations.'},
+ {k:'Know the tech', q:'Which command installs packages on RHEL 9?', a:'dnf', w:['apt','pacman','zypper'], f:'DNF is the package manager on RHEL 8 and 9. Try: sudo dnf install httpd'},
+ {k:'Know the tech', q:'Which security feature labels every file and process to enforce access rules?', a:'SELinux', w:['sudo','firewalld','chmod'], f:'SELinux enforces mandatory access control. Check its mode with: getenforce'},
+ {k:'Know the tech', q:'Which command starts, stops and enables services on RHEL?', a:'systemctl', w:['journalctl','dnf','crontab'], f:'sudo systemctl enable --now httpd starts a service and enables it at boot.'},
+ {k:'Know the tech', q:'Which tool copies and inspects container images in registries without pulling them?', a:'Skopeo', w:['Buildah','Podman','kubectl'], f:'skopeo inspect and skopeo copy work directly with remote registries.'},
+ {k:'Know the tech', q:'Which tool builds OCI container images without a daemon?', a:'Buildah', w:['Skopeo','Cockpit','Leapp'], f:'Buildah builds images from a Containerfile, or step by step from a script.'},
+ {k:'Know the tech', q:'Which Kubernetes-native Java framework is known for fast startup and low memory?', a:'Quarkus', w:['Tekton','Ceph','Istio'], f:'Quarkus is tuned for containers and can compile apps to native executables.'},
+ {k:'Know the tech', q:'What is the smallest deployable unit in Kubernetes?', a:'Pod', w:['Node','Route','Cluster'], f:'A pod holds one or more containers that share network and storage.'},
+ {k:'Know the tech', q:'Which of these is the OpenShift command-line tool?', a:'oc', w:['helm','ostree','virsh'], f:'oc does everything kubectl does, plus extras like oc login and oc new-app.'},
+ {k:'Upstream match', q:'In which community Linux distro do many future RHEL features first appear?', a:'Fedora', w:['Debian','Alpine','Arch'], f:'Fedora innovations flow into CentOS Stream, the upstream of RHEL.'},
+ {k:'Know the tech', q:'Which freely shareable RHEL-based images are made for building containers?', a:'UBI', w:['ISO','RPM','OVA'], f:'Universal Base Images can be used and shared freely, even off Red Hat platforms.'},
+ {k:'Know the tech', q:'In Ansible, what lists the hosts you want to manage?', a:'Inventory', w:['Playbook','Module','Handler'], f:'An inventory can be a simple INI or YAML file, or built from a cloud.'},
+ {k:'Know the tech', q:'What bundles Ansible roles, modules and plugins for easy sharing?', a:'Collection', w:['Inventory','Facts','Vault'], f:'Install one with: ansible-galaxy collection install <name>'},
+ {k:'Know the tech', q:'Which OpenShift object exposes a service at an outside hostname?', a:'Route', w:['Pod','Secret','Node'], f:'A route gives a service an external hostname. Try: oc expose service myapp'},
+ {k:'Know the tech', q:'Which open source project provides block, file and object storage in one system?', a:'Ceph', w:['Kafka','Istio','Tekton'], f:'Ceph is software-defined storage behind Red Hat Ceph Storage.'},
+ {k:'Customer says', q:'"We patch 2,000 RHEL servers by hand every month!" Which product helps most?', a:'Satellite', w:['Quarkus','Quay','Tekton'], f:'Red Hat Satellite handles content, patching and provisioning at scale.'},
+ {k:'Know the tech', q:'Which Kubernetes object stores sensitive data such as passwords and tokens?', a:'Secret', w:['ConfigMap','Route','Pod'], f:'Secrets keep sensitive values out of your images and app code.'},
+ {k:'Know the tech', q:'Which Kubernetes object stores non-secret settings for your app?', a:'ConfigMap', w:['Secret','Operator','Ingress'], f:'ConfigMaps inject settings as variables or files, so one image fits every stage.'},
+ {k:'Know the tech', q:'What packages the know-how to install and run an app on Kubernetes?', a:'Operator', w:['Daemon','Pipeline','Playbook'], f:'Operators automate installs, upgrades and day-2 tasks. Find them in OperatorHub.'},
+ {k:'Name that output', q:'Which command printed this:  /home/student', a:'pwd', w:['cd','ls','whoami'], f:'pwd = print working directory. Use cd to move and ls to list files.'},
+ {k:'Know the tech', q:"Which command changes a file's permissions?", a:'chmod', w:['chown','mkdir','touch'], f:'chmod 755 script.sh gives the owner full access, others read and run.'},
+ {k:'Know the tech', q:'Which command reads the logs collected by systemd?', a:'journalctl', w:['systemctl','top','crontab'], f:'journalctl -u sshd -f follows the logs of one service live.'},
+ {k:'Customer says', q:'"We want to spot risks on our RHEL servers before they cause outages."', a:'Insights', w:['Leapp','Cockpit','Skopeo'], f:'Red Hat Insights comes with RHEL subscriptions and suggests fixes, even playbooks.'},
+ {k:'Know the tech', q:'Which web console lets you manage a RHEL server from your browser?', a:'Cockpit', w:['Skopeo','Quay','Tekton'], f:'Run: sudo systemctl enable --now cockpit.socket  then browse to port 9090.'},
+ {k:'Know the tech', q:'Which tool upgrades RHEL in place to the next major version?', a:'Leapp', w:['kpatch','tuned','Buildah'], f:'Leapp runs a pre-upgrade check first, then upgrades, for example RHEL 8 to 9.'},
+ {k:'Know the tech', q:'Which feature applies kernel security fixes without a reboot?', a:'kpatch', w:['Leapp','tuned','grubby'], f:'Kernel live patching keeps critical systems running while they get patched.'},
+ {k:'Upstream match', q:'Which upstream project runs virtual machines on Kubernetes, like pods?', a:'KubeVirt', w:['Knative','Istio','Tekton'], f:'KubeVirt is the upstream of OpenShift Virtualization.'},
+ {k:'Upstream match', q:'Which CI/CD project is the base of OpenShift Pipelines?', a:'Tekton', w:['Argo CD','Istio','Quarkus'], f:'Tekton pipelines run each step in a container, right on the cluster.'},
+ {k:'Upstream match', q:'Which project powers OpenShift GitOps, keeping clusters in sync with Git?', a:'Argo CD', w:['Tekton','Helm','Kafka'], f:'Argo CD keeps comparing the cluster with Git and fixes any drift.'},
+ {k:'Upstream match', q:'Which project is the base of OpenShift Service Mesh?', a:'Istio', w:['Ceph','Kafka','Quarkus'], f:'A service mesh adds traffic control, mTLS and observability between services.'},
+ {k:'Upstream match', q:'Which project powers OpenShift Serverless, scaling apps down to zero?', a:'Knative', w:['KubeVirt','Tekton','Ceph'], f:'Knative scales workloads up on demand and down to zero when idle.'},
+ {k:'Know the tech', q:'Which container runtime does OpenShift use underneath Kubernetes?', a:'CRI-O', w:['Podman','Buildah','KVM'], f:'CRI-O is a lightweight container runtime made just for Kubernetes.'},
+ {k:'Know the tech', q:'Which registry stores container images and scans them for vulnerabilities?', a:'Quay', w:['Ceph','Satellite','Skopeo'], f:'Red Hat Quay stores images and scans them for known vulnerabilities.'},
+ {k:'Know the tech', q:'What file format are Ansible playbooks written in?', a:'YAML', w:['XML','CSV','INI'], f:'YAML is easy to read: indentation shows structure, list items start with a dash.'},
+ {k:'Know the tech', q:'How does Ansible usually connect to the Linux hosts it manages?', a:'SSH', w:['FTP','Telnet','SMTP'], f:'No agent needed: Ansible pushes small modules over SSH, runs them, cleans up.'},
+ {k:'Know the tech', q:'Which Ansible feature keeps passwords and keys encrypted?', a:'Vault', w:['Inventory','Facts','Galaxy'], f:'Encrypt a file with: ansible-vault encrypt secrets.yml'},
+ {k:'Know the tech', q:'What do you call running containers as a normal user, without root?', a:'Rootless', w:['Privileged','Detached','Sidecar'], f:'Rootless Podman limits the damage if a container is ever compromised.'},
+ {k:'Know the tech', q:'Which Kubernetes object keeps a set number of pods running and rolls out updates?', a:'Deployment', w:['Secret','Route','Namespace'], f:'Change the image in a deployment and it rolls out new pods step by step.'},
+ {k:'Know the tech', q:'Which command searches for text inside files?', a:'grep', w:['cat','sort','touch'], f:'Example: grep -i error /var/log/messages'},
+ {k:'Know the tech', q:'Which command shows free disk space on mounted filesystems?', a:'df', w:['du','free','top'], f:'Use df -h for readable sizes; du shows the space used by folders.'},
+ {k:'Know the tech', q:'Which RHEL service manages firewall zones and rules?', a:'firewalld', w:['SELinux','sshd','chronyd'], f:'Example: sudo firewall-cmd --add-service=http --permanent'},
+ {k:'Know the tech', q:'Which service keeps the system clock in sync on RHEL?', a:'chronyd', w:['crond','sshd','tuned'], f:'chrony syncs time with NTP servers. Check it with: chronyc tracking'},
+ {k:'Know the tech', q:'Which RHEL tool applies performance profiles such as throughput-performance?', a:'tuned', w:['kpatch','chronyd','Leapp'], f:'List the profiles with: tuned-adm list'},
+ {k:'Know the tech', q:'Which open source project adds new knowledge and skills to AI models?', a:'InstructLab', w:['Tekton','Quarkus','Knative'], f:'InstructLab uses a taxonomy and synthetic data to tune language models.'},
+ {k:'Know the tech', q:'Which tool boots a container image as the operating system in RHEL image mode?', a:'bootc', w:['Leapp','kpatch','Skopeo'], f:'Image mode lets you build, test and ship your OS just like an app container.'},
+ {k:'Upstream match', q:'Which community project is the upstream of Ansible automation controller?', a:'AWX', w:['Galaxy','Vault','Molecule'], f:'AWX adds a web UI, REST API and scheduling on top of Ansible.'},
+ {k:'Know the tech', q:'What splits one Kubernetes cluster into isolated workspaces for teams?', a:'Namespace', w:['Pod','Node','Volume'], f:'In OpenShift a project is a namespace with extra access controls.'},
+ {k:'Know the tech', q:'Which event streaming platform moves huge flows of messages in real time?', a:'Kafka', w:['Ceph','Ansible','Cockpit'], f:'Red Hat runs Apache Kafka on OpenShift with Streams for Apache Kafka.'},
+ {k:'Know the tech', q:'Which Kubernetes package manager installs apps from charts?', a:'Helm', w:['dnf','Tekton','Quay'], f:'The OpenShift developer console can browse and install Helm charts.'},
+ {k:'Know the tech', q:'Which Red Hat AI assistant writes Ansible tasks from plain English?', a:'Lightspeed', w:['Insights','Galaxy','Cockpit'], f:'Ansible Lightspeed turns natural language prompts into playbook tasks.'},
+ {k:'Then and now', q:'Ansible Tower is now called automation...', a:'Controller', w:['Satellite','Insights','Navigator'], f:'In Ansible Automation Platform 2, Tower became automation controller.'},
+ {k:'Then and now', q:'CodeReady Workspaces is now called OpenShift...', a:'Dev Spaces', w:['Pipelines','GitOps','Local'], f:'OpenShift Dev Spaces gives every developer a ready workspace in the browser.'},
+ {k:'Then and now', q:'Red Hat Single Sign-On became the Red Hat build of which project?', a:'Keycloak', w:['Quarkus','Kafka','Ceph'], f:'Keycloak handles login, single sign-on and identity for your apps.'},
+ {k:'Upstream match', q:'Which upstream project is the core of Red Hat Satellite?', a:'Foreman', w:['Fedora','Cockpit','AWX'], f:'Satellite builds on Foreman with Katello, Pulp and Candlepin.'},
+ {k:'Upstream match', q:'OKD is the community distribution behind which product?', a:'OpenShift', w:['Satellite','Ansible','RHEL'], f:'OKD is the community Kubernetes distribution that OpenShift is built from.'},
+ {k:'Name that output', q:'Which command printed just one word:  Enforcing', a:'getenforce', w:['whoami','uname','hostname'], f:'getenforce shows the SELinux mode: Enforcing, Permissive or Disabled.'},
+ {k:'Name that output', q:'Which command printed:  Active: active (running)', a:'systemctl', w:['journalctl','uptime','dnf'], f:'systemctl status <service> shows whether a service is running.'},
+ {k:'Name that output', q:'Which command printed:  CONTAINER ID  IMAGE  COMMAND  CREATED  STATUS', a:'podman ps', w:['podman rmi','oc whoami','dnf list'], f:'podman ps lists running containers; add -a to see stopped ones too.'},
+ {k:'Odd one out', q:'Odd one out: which of these is NOT a container tool?', a:'Leapp', w:['Podman','Buildah','Skopeo'], f:'Leapp upgrades RHEL between major versions. The rest work with containers.'},
+ {k:'Odd one out', q:'Odd one out: which of these is NOT a Kubernetes object?', a:'Playbook', w:['Pod','Service','Secret'], f:'A playbook belongs to Ansible. Pods, services and secrets are Kubernetes objects.'},
+ {k:'Customer says', q:'"Our Java apps start too slowly and use too much memory in containers."', a:'Quarkus', w:['Satellite','Leapp','Ceph'], f:'Quarkus apps start in milliseconds and pack densely on Kubernetes.'},
+ {k:'Customer says', q:'"We want to run our VMs and containers side by side on one platform."', a:'OpenShift', w:['Satellite','Insights','Cockpit'], f:'OpenShift Virtualization runs VMs right next to containers.'},
+];
+
+/* =====================================================================
+   CORE CONSTANTS  (see MECHANICS.md)
+   ===================================================================== */
+const W = 640, H = 376, T = 32, HUD = 56;
+const GOAL_ROW = 0, MEDIAN_ROW = 4, START_ROW = 9;
+const isRiver = r => r >= 1 && r <= 3;
+const isRoad = r => r >= 5 && r <= 8;
+const rowY = r => HUD + r * T;
+const GATES = [32, 192, 352, 512];           // left edge of each gate, 96 px wide
+const GATE_W = 96;
+const gateAt = x => GATES.findIndex(g => x >= g + 4 && x <= g + GATE_W - 4);
+const MARGIN = 160, LOOP = W + 2 * MARGIN;
+const wrapX = x => ((x + MARGIN) % LOOP + LOOP) % LOOP - MARGIN;
+const MECH = {
+  hopTime: 0.12, holdRepeat: 0.22, crossTime: 30, levelEvery: 3, speedStep: 0.15, maxSpeedMult: 1.6,
+  hitHalf: 10, dieAnim: 1.2, revealOk: 2.6, revealWrong: 3.6, invAfterSpawn: 1.0, invAfterShield: 1.5,
+  diveCycle: 7, diveUp: 4, diveSink: 4.8, diveRise: 6.6,
+  pickupEvery: [7, 11], pickupLife: 9, clockBonus: 10, maxTimer: 45,
+  pts: { hop: 10, correct: 250, timeBonus: 10, streak: 50, token: 50, power: 25, lifeBonus: 500, perfect: 1000 },
+  extraLifeAt: 5000, virusLevel: 3, virusSpeed: 50,
+};
+const LANE_DEFS = [
+  { row: 1, kind: 'log',   dir:  1, speed: 44,  len: 3,   count: 4 },
+  { row: 2, kind: 'crate', dir: -1, speed: 54,  len: 3,   count: 4 },
+  { row: 3, kind: 'log',   dir:  1, speed: 30,  len: 4,   count: 3 },
+  { row: 5, kind: 'drone', dir:  1, speed: 118, len: 1,   count: 2 },
+  { row: 6, kind: 'truck', dir: -1, speed: 46,  len: 2.5, count: 3 },
+  { row: 7, kind: 'car',   dir:  1, speed: 72,  len: 1,   count: 3 },
+  { row: 8, kind: 'bug',   dir: -1, speed: 36,  len: 1,   count: 4 },
+];
+const MODES = [
+  { id: 'arcade',   name: 'ARCADE',      desc: () => GAME_CONFIG.arcadeQuestions + ' QUESTIONS - 3 LIVES' },
+  { id: 'daily',    name: 'DAILY FIVE',  desc: () => "TODAY'S " + GAME_CONFIG.dailyQuestions + " - SAME FOR EVERYONE" },
+  { id: 'survival', name: 'SURVIVAL',    desc: () => 'ENDLESS - ONE WRONG ANSWER ENDS IT' },
+];
+const DIRS = ['up', 'down', 'left', 'right'];
+
+const params = new URLSearchParams(location.search);
+const MODE_SELFTEST = params.has('selftest');
+const MODE_SHOT = params.has('shot');
+const HEADLESS = MODE_SELFTEST || MODE_SHOT;
+
+/* ---------- random ---------- */
+function makeRng(s) {
+  let a = s >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+let rnd = makeRng(HEADLESS ? 20261214 : (Date.now() ^ (Math.random() * 1e9)));
+const rr = (a, b) => a + rnd() * (b - a);
+const rint = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+function shuffle(a, r = rnd) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
+/* ---------- storage ---------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+const settings = Object.assign({ music: true, sfx: true, mode: 0 }, store.get('podhopper.settings', {}));
+const saveSettings = () => store.set('podhopper.settings', settings);
+function deviceId() { let d = store.get('podhopper.device', null); if (!d) { d = 'dev-' + Math.random().toString(36).slice(2, 10); store.set('podhopper.device', d); } return d; }
+const loadScores = () => store.get('podhopper.scores', []);
+const saveScores = s => store.set('podhopper.scores', s);
+function topScores(mode, n = 10) { return loadScores().filter(s => (s.mode || 'arcade') === mode).sort((a, b) => b.score - a.score).slice(0, n); }
+
+/* =====================================================================
+   PIXEL FONT 5x7 (original glyph set)
+   ===================================================================== */
+const FONT_SRC = {
+' ':'00000000000000','A':'0e1111111f1111','B':'1e11111e11111e','C':'0e11101010110e','D':'1c12111111121c','E':'1f10101e10101f',
+'F':'1f10101e101010','G':'0e11101711110f','H':'1111111f111111','I':'0e04040404040e','J':'0702020202120c','K':'11121418141211',
+'L':'1010101010101f','M':'111b1515111111','N':'11111915131111','O':'0e11111111110e','P':'1e11111e101010','Q':'0e11111115120d',
+'R':'1e11111e141211','S':'0f10100e01011e','T':'1f040404040404','U':'1111111111110e','V':'11111111110a04','W':'1111111515150a',
+'X':'11110a040a1111','Y':'1111110a040404','Z':'1f01020408101f',
+'0':'0e11131519110e','1':'040c040404040e','2':'0e11010204081f','3':'1f02040201110e','4':'02060a121f0202','5':'1f101e0101110e',
+'6':'0608101e11110e','7':'1f010204080808','8':'0e11110e11110e','9':'0e11110f01020c',
+'a':'00000e010f110f','b':'1010161911111e','c':'00000e1010110e','d':'01010d1311110f','e':'00000e111f100e','f':'0609081c080808',
+'g':'00000f11110f010e','h':'10101619111111','i':'04000c0404040e','j':'020006020202120c','k':'10101214181412','l':'0c04040404040e',
+'m':'00001a15151111','n':'00001619111111','o':'00000e1111110e','p':'00001e11111e1010','q':'00000f11110f0101','r':'00001619101010',
+'s':'00000e100e011e','t':'08081c08080906','u':'0000111111130d','v':'00001111110a04','w':'0000111115150a','x':'0000110a040a11',
+'y':'00001111110f010e','z':'00001f0204081f',
+'.':'00000000000c0c',',':'000000000c0408','!':'04040404040004','?':'0e110102040004',':':'000c0c000c0c00',';':'000c0c000c0408',
+"'":'0c040800000000','"':'0a0a0000000000','-':'0000001f000000','+':'0004041f040400','/':'00010204081000','(':'02040808080402',
+')':'08040202020408','%':'18190204081303','&':'0c12140815120d','=':'00001f001f0000','<':'02040810080402','>':'08040201020408',
+'_':'0000000000001f','*':'0004150e150400','#':'0a0a1f0a1f0a0a','@':'0e11010d15150e','[':'0e08080808080e',']':'0e02020202020e',
+'$':'040f140e051e04','~':'000a1f1f0e0400','^':'040e1504040404','|':'04040404150e04','{':'0004081f080400','}':'0004021f020400',
+'`':'070504041c1c00',
+};
+const GLYPHS = {};
+for (const ch in FONT_SRC) { const s = FONT_SRC[ch], g = []; for (let i = 0; i < s.length / 2; i++) g.push(parseInt(s.substr(i * 2, 2), 16)); GLYPHS[ch] = g; }
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+const tcache = new Map();
+function textCanvas(str, color, scale) {
+  const key = str + '\u0001' + color + '\u0001' + scale;
+  let c = tcache.get(key);
+  if (c) return c;
+  if (tcache.size > 700) tcache.clear();
+  c = mkCanvas(Math.max(1, str.length * 6 * scale), 8 * scale);
+  const x = c.getContext('2d');
+  x.fillStyle = color;
+  for (let i = 0; i < str.length; i++) {
+    const g = GLYPHS[str[i]] || GLYPHS['?'];
+    for (let r = 0; r < g.length; r++) { const b = g[r]; if (!b) continue; for (let col = 0; col < 5; col++) if (b & (16 >> col)) x.fillRect((i * 6 + col) * scale, r * scale, scale, scale); }
+  }
+  tcache.set(key, c);
+  return c;
+}
+const textW = (s, scale = 1) => String(s).length * 6 * scale - scale;
+function text(str, x, y, color = '#fff', scale = 1, align = 'left', shadow = '#000') {
+  str = String(str);
+  const w = textW(str, scale);
+  if (align === 'center') x = Math.round(x - w / 2); else if (align === 'right') x = Math.round(x - w);
+  x = Math.round(x); y = Math.round(y);
+  if (shadow) ctx.drawImage(textCanvas(str, shadow, scale), x + Math.max(1, scale >> 1), y + Math.max(1, scale >> 1));
+  ctx.drawImage(textCanvas(str, color, scale), x, y);
+  return w;
+}
+function gradText(str, x, y, scale, stops, outline) {
+  const key = 'G' + str + scale + stops.join();
+  let c = tcache.get(key);
+  if (!c) {
+    const base = textCanvas(str, '#fff', scale);
+    c = mkCanvas(base.width + 8, base.height + 8);
+    const g = c.getContext('2d');
+    // outline
+    const o = textCanvas(str, outline, scale);
+    for (const [dx, dy] of [[0,0],[2,0],[4,0],[0,2],[4,2],[0,4],[2,4],[4,4],[2,6],[4,6],[0,6]]) g.drawImage(o, dx, dy);
+    const inner = mkCanvas(base.width, base.height), ig = inner.getContext('2d');
+    ig.drawImage(base, 0, 0);
+    ig.globalCompositeOperation = 'source-in';
+    const gr = ig.createLinearGradient(0, 0, 0, base.height);
+    stops.forEach((s, i) => gr.addColorStop(i / (stops.length - 1), s));
+    ig.fillStyle = gr; ig.fillRect(0, 0, base.width, base.height);
+    g.drawImage(inner, 2, 2);
+    tcache.set(key, c);
+  }
+  ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y));
+}
+function wrapWords(str, maxChars) {
+  const words = String(str).split(' '), lines = [];
+  let cur = '';
+  for (const w of words) {
+    if (!cur.length) cur = w;
+    else if ((cur + ' ' + w).length <= maxChars) cur += ' ' + w;
+    else { lines.push(cur); cur = w; }
+  }
+  if (cur.length) lines.push(cur);
+  return lines;
+}
+
+/* =====================================================================
+   SPRITES (original pixel art)
+   ===================================================================== */
+const PAL = { X:'#ee0000', K:'#151515', k:'#140c1c', R:'#ee0000', H:'#ff5a4a', d:'#151515', s:'#f2c18d', e:'#140c1c', p:'#f29a8f', m:'#8a3a2a',
+  b:'#1f4fa8', B:'#3a7bea', g:'#2b2f45', w:'#ffffff', G:'#b03bd1', l:'#e48cff', h:'#5a2070', r:'#ff4040' };
+function sprite(rows) {
+  const h = rows.length, w = rows[0].length, c = mkCanvas(w, h), x = c.getContext('2d');
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const ch = rows[j][i]; if (PAL[ch]) { x.fillStyle = PAL[ch]; x.fillRect(i, j, 1, 1); } }
+  return c;
+}
+const HERO_TOP = [
+"................",
+".....kkkkkk.....",
+"....kRRRRRRk....",
+"....kRHRRRRk....",
+"...kkddddddkk...",
+"..kRRRRRRRRRRk..",
+"...kksssssskk...",
+"....ksessesk....",
+"....kpsssspk....",
+"....kssmmssk....",
+".....kkkkkk.....",
+];
+const SPR = {
+  hero: sprite(HERO_TOP.concat([
+"....kbBBBBbk....",
+"...ksbBBBBbsk...",
+"...kkbBBBBbkk...",
+"....kgk..kgk....",
+"....kkk..kkk....",
+  ])),
+  heroHop: sprite(HERO_TOP.concat([
+"....kbBBBBbk....",
+"..sskbBBBBbkss..",
+"...kkbBBBBbkk...",
+"...kgk....kgk...",
+"...kkk....kkk...",
+  ])),
+  bug: sprite([
+"....k.....k.....",
+".....k...k......",
+"...kkkkkkkk.kk..",
+"..kGGGGGGGGkhhk.",
+".kGlGGGkGGGkhrhk",
+".kGGGGGkGGGkhhhk",
+".kGlGGGkGGGkhrhk",
+"..kGGGGGGGGkhhk.",
+"...kkkkkkkk.kk..",
+".....k...k......",
+"....k.....k.....",
+  ]),
+  bug2: sprite([
+"...k.......k....",
+"....k.....k.....",
+"...kkkkkkkk.kk..",
+"..kGGGGGGGGkhhk.",
+".kGlGGGkGGGkhrhk",
+".kGGGGGkGGGkhhhk",
+".kGlGGGkGGGkhrhk",
+"..kGGGGGGGGkhhk.",
+"...kkkkkkkk.kk..",
+"....k.....k.....",
+"...k.......k....",
+  ]),
+};
+function drawSprite(spr, x, y, scale = 2, flip = false) {
+  const w = spr.width * scale, h = spr.height * scale;
+  x = Math.round(x); y = Math.round(y);
+  if (flip) { ctx.save(); ctx.translate(x + w, y); ctx.scale(-1, 1); ctx.drawImage(spr, 0, 0, w, h); ctx.restore(); }
+  else ctx.drawImage(spr, x, y, w, h);
+}
+function pcircle(cx, cy, r, color) {
+  ctx.fillStyle = color;
+  for (let dy = -r; dy <= r; dy++) { const dx = Math.floor(Math.sqrt(r * r - dy * dy) + 0.35); ctx.fillRect(Math.round(cx - dx), Math.round(cy + dy), dx * 2 + 1, 1); }
+}
+function pring(cx, cy, r, color) {
+  ctx.fillStyle = color;
+  const n = Math.max(12, Math.floor(r * 6));
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; ctx.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), 1, 1); }
+}
+function rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function panel(x, y, w, h, border = '#7fe0ff') {
+  rect(x, y, w, h, 'rgba(8,10,26,0.92)');
+  rect(x, y, w, 2, border); rect(x, y + h - 2, w, 2, border); rect(x, y, 2, h, border); rect(x + w - 2, y, 2, h, border);
+  rect(x + 4, y + 4, w - 8, 1, '#2b3560'); rect(x + 4, y + h - 5, w - 8, 1, '#2b3560');
+}
+
+/* =====================================================================
+   AUDIO: chiptune music + sound effects on separate channels
+   ===================================================================== */
+const NOTE_BASE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+function midi(n) { const m = /^([A-G])(#|b)?(-?\d)$/.exec(n); return NOTE_BASE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (+m[3] + 1) * 12; }
+const mfreq = m => 440 * Math.pow(2, (m - 69) / 12);
+function chord(name) {
+  const m = /^([A-G])(#?)(m?)$/.exec(name);
+  const root = NOTE_BASE[m[1]] + (m[2] ? 1 : 0);
+  return { bass: root + 36, arp: root + 60, tones: m[3] ? [0, 3, 7, 12] : [0, 4, 7, 12] };
+}
+function makeSong(bpm, chords, lead, drums, leadVol, arp) {
+  const L = lead.replace(/\|/g, ' ').trim().split(/\s+/);
+  const C = chords.split(' ').map(chord);
+  if (L.length !== C.length * 8) console.warn('song length mismatch', L.length, C.length);
+  return { bpm, chords: C, lead: L, len: L.length, drums, leadVol, arp };
+}
+const SONGS = {
+  title: makeSong(104, 'C G Am F C G F G',
+    'E5 - G5 - C6 - B5 G5 | D5 - G5 - B5 - A5 G5 | C5 - E5 - A5 - G5 E5 | F5 - A5 - C6 - - - |' +
+    'G5 - E5 - C5 - E5 G5 | B5 - A5 - G5 - D5 - | A5 - G5 - F5 - E5 F5 | D5 - - - G4 - B4 D5',
+    'k.h.k.h.', 0.09, true),
+  game: makeSong(140, 'Am F C G Am F G E F G Em Am F G C E',
+    'A4 . C5 E5 A5 - G5 E5 | F5 - E5 C5 A4 - C5 . | E5 . G5 E5 C5 D5 E5 G5 | D5 - - B4 G4 - B4 D5 |' +
+    'A4 C5 E5 A5 C6 - B5 A5 | A5 G5 F5 - C5 - F5 A5 | G5 - D5 - B4 D5 G5 B5 | G#5 - E5 - B4 - G#4 - |' +
+    'C6 - A5 - F5 - A5 C6 | B5 - G5 - D5 - G5 B5 | B5 A5 G5 - E5 - G5 B5 | A5 - E5 - C5 - E5 A5 |' +
+    'F5 G5 A5 - C6 - A5 F5 | G5 A5 B5 - D6 - B5 G5 | E5 G5 C6 - G5 E5 C5 E5 | G#5 - B5 - E6 - - .',
+    'khshkksh', 0.11, true),
+};
+const Snd = {
+  ctx: null, master: null, mus: null, fx: null, noise: null, pulse: null,
+  song: null, want: null, step: 0, nextT: 0, tempoMul: 1, quiet: false, musTarget: 0, fxTarget: 0,
+  init() {
+    if (MODE_SHOT) return;
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { this.ctx = new AC(); } catch (e) { return; }
+    const c = this.ctx;
+    this.master = c.createGain(); this.master.gain.value = 0.55;
+    const comp = c.createDynamicsCompressor(); this.master.connect(comp); comp.connect(c.destination);
+    this.mus = c.createGain(); this.fx = c.createGain();
+    this.mus.gain.value = 0; this.fx.gain.value = 0;
+    this.mus.connect(this.master); this.fx.connect(this.master);
+    const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    this.noise = b;
+    const N = 32, re = new Float32Array(N), im = new Float32Array(N);
+    for (let n = 1; n < N; n++) re[n] = (2 / (n * Math.PI)) * Math.sin(n * Math.PI * 0.25);
+    this.pulse = c.createPeriodicWave(re, im);
+    this.apply();
+    setInterval(() => this.schedule(), 25);
+    const w = this.want; this.want = null; this.play(w);
+  },
+  apply() {
+    this.musTarget = settings.music ? 0.42 : 0;
+    this.fxTarget = settings.sfx ? 0.8 : 0;
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (const [g, v] of [[this.mus, this.musTarget], [this.fx, this.fxTarget]]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(v, t, 0.03); }
+  },
+  play(name) {
+    if (this.want === name && this.song) return;
+    this.want = name;
+    if (!this.ctx) return;
+    this.song = name ? SONGS[name] : null;
+    this.step = 0; this.nextT = this.ctx.currentTime + 0.08;
+  },
+  schedule() {
+    const c = this.ctx; if (!c || !this.song || c.state !== 'running') return;
+    const s = this.song, d = 60 / (s.bpm * this.tempoMul) / 2;
+    if (this.nextT < c.currentTime - 0.2) this.nextT = c.currentTime + 0.05;
+    while (this.nextT < c.currentTime + 0.15) {
+      this.playStep(s, this.step, this.nextT, d);
+      this.nextT += d; this.step = (this.step + 1) % s.len;
+    }
+  },
+  playStep(s, i, t, d) {
+    const bar = Math.floor(i / 8), pos = i % 8, ch = s.chords[bar];
+    const tok = s.lead[i];
+    if (tok !== '-' && tok !== '.') {
+      let n = 1; while (n < 8 && s.lead[(i + n) % s.len] === '-') n++;
+      this.tone(mfreq(midi(tok)), t, d * n * 0.9, 'square', s.leadVol, this.mus);
+    }
+    this.tone(mfreq(ch.bass + (pos % 2 ? 12 : 0)), t, d * 0.8, 'triangle', 0.32, this.mus);
+    if (s.arp) for (let k = 0; k < 2; k++) this.tone(mfreq(ch.arp + ch.tones[(pos * 2 + k) % 4]), t + k * d / 2, d * 0.4, 'pulse', 0.045, this.mus);
+    const dr = s.drums[pos];
+    if (dr === 'k') this.kick(t, this.mus);
+    if (dr === 's') this.snare(t, this.mus);
+    if (dr === 'h' || dr === 's') this.hat(t + (dr === 's' ? d / 2 : 0), this.mus);
+  },
+  tone(f, t, dur, type, vol, dest, slide) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    if (type === 'pulse') o.setPeriodicWave(this.pulse); else o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol * 0.55), t + dur * 0.6);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.03);
+  },
+  noiseHit(t, dur, vol, ftype, freq, dest, freqEnd) {
+    const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.noise; f.type = ftype; f.frequency.setValueAtTime(freq, t);
+    if (freqEnd) f.frequency.exponentialRampToValueAtTime(freqEnd, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(dest); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+  },
+  kick(t, d) { this.tone(160, t, 0.13, 'sine', 0.7, d, 42); },
+  snare(t, d) { this.noiseHit(t, 0.13, 0.28, 'highpass', 1200, d); this.tone(210, t, 0.07, 'triangle', 0.15, d, 150); },
+  hat(t, d) { this.noiseHit(t, 0.035, 0.09, 'highpass', 7000, d); },
+  seq(notes, step, type, vol, start = 0, last = 1) {
+    const t0 = this.ctx.currentTime + 0.01 + start;
+    notes.forEach((n, i) => { if (n) this.tone(n, t0 + i * step, (i === notes.length - 1 ? last : 1) * step * 1.2, type, vol, this.fx); });
+  },
+  sfx(name) {
+    if (!this.ctx || this.quiet) return;
+    const t = this.ctx.currentTime + 0.005, fx = this.fx;
+    switch (name) {
+      case 'hop': this.tone(420, t, 0.07, 'square', 0.12, fx, 860); break;
+      case 'bump': this.tone(170, t, 0.1, 'square', 0.16, fx, 80); break;
+      case 'splash': this.noiseHit(t, 0.5, 0.4, 'bandpass', 2200, fx, 250); this.tone(700, t, 0.25, 'sine', 0.12, fx, 180); break;
+      case 'crash': this.noiseHit(t, 0.35, 0.5, 'lowpass', 3000, fx, 150); this.tone(240, t, 0.3, 'square', 0.15, fx, 50); break;
+      case 'time': this.seq([440, 349, 262], 0.14, 'square', 0.14, 0, 3); break;
+      case 'token': this.tone(988, t, 0.06, 'square', 0.12, fx); this.tone(1319, t + 0.06, 0.2, 'square', 0.12, fx); break;
+      case 'power': this.seq([523, 659, 784, 1047, 1319], 0.05, 'pulse', 0.16); break;
+      case 'shield': this.noiseHit(t, 0.25, 0.3, 'highpass', 3000, fx); this.tone(1400, t, 0.3, 'square', 0.1, fx, 250); break;
+      case 'correct': this.seq([523, 659, 784, 1047, 784, 1047, 1319], 0.07, 'square', 0.12, 0, 3); break;
+      case 'wrong': this.tone(311, t, 0.2, 'sawtooth', 0.12, fx); this.tone(233, t + 0.22, 0.5, 'sawtooth', 0.12, fx, 160); break;
+      case 'tick': this.tone(1500, t, 0.035, 'square', 0.06, fx); break;
+      case 'levelup': this.seq([392, 523, 659, 784, 0, 659, 784, 1047], 0.07, 'pulse', 0.16, 0, 4); break;
+      case 'extralife': this.seq([659, 784, 1319, 1047, 1175, 1568], 0.06, 'square', 0.12, 0, 3); break;
+      case 'gameover': this.seq([784, 740, 698, 659, 0, 523, 0, 392, 262], 0.13, 'square', 0.13, 0, 4); break;
+      case 'clear': this.seq([523, 523, 523, 659, 0, 523, 659, 784, 0, 1047, 988, 1047], 0.1, 'square', 0.13, 0, 5); break;
+      case 'select': this.tone(660, t, 0.05, 'square', 0.1, fx); this.tone(990, t + 0.05, 0.09, 'square', 0.1, fx); break;
+      case 'move': this.tone(520, t, 0.035, 'square', 0.08, fx); break;
+      case 'type': this.tone(880, t, 0.03, 'square', 0.07, fx); break;
+    }
+  },
+};
+const sfx = n => Snd.sfx(n);
+function gsfx(n) { if (G && !G.demo) Snd.sfx(n); }
+
+/* =====================================================================
+   GAME STATE
+   ===================================================================== */
+let state = 'title', stateT = 0, titlePage = 0, titlePageT = 0;
+let G = null, toastMsg = null, lastError = null, idleT = 0;
+let nameBuf = [], nameCur = 0, lastEntryId = null, resetArmed = 0;
+let bg = null;
+const hudLog = new Set();
+const curMode = () => MODES[settings.mode] || MODES[0];
+
+function newGame(demo, modeId) {
+  const mode = modeId || (demo ? 'arcade' : curMode().id);
+  let qs;
+  if (mode === 'daily') {
+    const qr = makeRng(hashStr('pod-hopper-daily-' + todayStr()));
+    qs = shuffle(QUESTIONS.slice(), qr).slice(0, GAME_CONFIG.dailyQuestions);
+    qs = qs.map(q => ({ ...q, order: shuffle([q.a, ...q.w], qr) }));
+  } else if (mode === 'survival') {
+    qs = shuffle(QUESTIONS.slice());
+  } else {
+    qs = shuffle(QUESTIONS.slice()).slice(0, GAME_CONFIG.arcadeQuestions);
+  }
+  G = {
+    demo, mode, qs, qi: 0, total: mode === 'survival' ? Infinity : qs.length,
+    score: 0, lives: GAME_CONFIG.startLives, level: 1, correct: 0, answered: 0, streak: 0, bestStreak: 0, extraGiven: false,
+    lanes: [], laneByRow: {}, pickups: [], particles: [], floaters: [], time: 0, timer: MECH.crossTime,
+    phase: 'run', phaseT: 0, banner: null, gate: ['open', 'open', 'open', 'open'], answers: [], correctGate: 0,
+    hintUsed: false, nextPickup: rr(4, 7), virus: null, deaths: 0, shake: 0, hops: 0, log: [], buffer: null,
+    repeatT: 0, bonus: 0, cleared: false, lastTickSec: 99, revealOk: false, revealPts: 0,
+  };
+  buildLanes();
+  setupQuestion();
+  resetPlayer();
+}
+const speedMult = lvl => Math.min(MECH.maxSpeedMult, 1 + MECH.speedStep * (lvl - 1));
+function buildLanes() {
+  const variants = { crate: ['#2f7fd1', '#d13b3b', '#e0a020', '#2fae6a'], car: ['#20c0b0', '#f08a24', '#9a5cf0'], log: ['[INFO]', '[WARN]', '[ERR]', '[OK]', '[DEBUG]'] };
+  for (const d of LANE_DEFS) {
+    const lane = { ...d, v: 0, objs: [] };
+    const w = Math.round(d.len * T), s = LOOP / d.count;
+    for (let i = 0; i < d.count; i++) {
+      const jitter = rnd() * Math.max(0, s - w - 40) * 0.6;
+      lane.objs.push({ x: wrapX(-MARGIN + i * s + jitter), w, phase: rnd() * MECH.diveCycle, dive: false,
+        color: variants.crate[i % 4], car: variants.car[i % 3], label: variants.log[rint(0, 4)], seed: rnd() });
+    }
+    G.lanes.push(lane); G.laneByRow[d.row] = lane;
+  }
+  applyLevel();
+}
+function applyLevel() {
+  const m = speedMult(G.level);
+  for (const l of G.lanes) {
+    l.v = l.dir * l.speed * m;
+    if (l.kind === 'crate') l.objs.forEach((o, i) => o.dive = i === 0 || (G.level >= 3 && i === 2));
+  }
+  if (G.level >= MECH.virusLevel && !G.virus) G.virus = { x: 40, dir: 1 };
+  Snd.tempoMul = G.demo ? 1 : 1 + (G.level - 1) * 0.04;
+}
+function setupQuestion() {
+  const q = G.qs[G.qi % G.qs.length];
+  G.q = q;
+  G.answers = q.order ? q.order.slice() : shuffle([q.a, ...q.w]);
+  G.correctGate = G.answers.indexOf(q.a);
+  G.gate = ['open', 'open', 'open', 'open'];
+  G.hintUsed = false;
+}
+function resetPlayer() {
+  G.p = { x: 304, row: START_ROW, hop: null, face: 1, alive: true, deadT: 0, death: null, shield: G.p ? G.p.shield : 0, inv: MECH.invAfterSpawn, best: START_ROW, bump: 0 };
+  G.timer = MECH.crossTime; G.lastTickSec = 99; G.buffer = null;
+}
+function addScore(n) {
+  G.score += n;
+  if (!G.extraGiven && G.score >= MECH.extraLifeAt) {
+    G.extraGiven = true;
+    if (G.lives < GAME_CONFIG.maxLives) { G.lives++; gsfx('extralife'); G.banner = { text: 'EXTRA LIFE!', sub: 'You reached ' + MECH.extraLifeAt + ' points', t: 2, c: '#ff4d6d' }; }
+  }
+}
+function floater(x, y, txt, c = '#fff', scale = 1) { G.floaters.push({ x, y, txt, c, scale, t: 0, life: 1.2 }); }
+function burst(x, y, n, colors, spd = 80, grav = 120) {
+  for (let i = 0; i < n; i++) { const a = rnd() * Math.PI * 2, v = rr(spd * 0.3, spd); G.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - spd * 0.3, g: grav, t: 0, life: rr(0.5, 1.1), c: colors[i % colors.length], s: rnd() < 0.5 ? 2 : 1 }); }
+}
+
+/* ---------- lane queries ---------- */
+function diveState(o, t) {
+  if (!o.dive) return 'up';
+  const c = ((t + o.phase) % MECH.diveCycle + MECH.diveCycle) % MECH.diveCycle;
+  if (c < MECH.diveUp) return 'up';
+  if (c < MECH.diveSink) return 'sinking';
+  if (c < MECH.diveRise) return 'under';
+  return 'rising';
+}
+function supportAt(row, x, t = 0) {
+  const lane = G.laneByRow[row];
+  for (const o of lane.objs) {
+    if (lane.kind === 'crate' && diveState(o, G.time + t) === 'under') continue;
+    const ox = wrapX(o.x + lane.v * t);
+    if (x > ox + 4 && x < ox + o.w - 4) return o;
+  }
+  return null;
+}
+function roadHit(row, x, t = 0, pad = 0) {
+  const lane = G.laneByRow[row];
+  for (const o of lane.objs) {
+    const ox = wrapX(o.x + lane.v * t);
+    const inset = lane.kind === 'bug' ? 5 : lane.kind === 'drone' ? 4 : 3;
+    if (x + MECH.hitHalf + pad > ox + inset && x - MECH.hitHalf - pad < ox + o.w - inset) return o;
+  }
+  return null;
+}
+function virusX(t) {
+  if (!G.virus) return null;
+  let x = G.virus.x, d = G.virus.dir;
+  x += d * MECH.virusSpeed * t;
+  if (x > W - 20) x = 2 * (W - 20) - x; if (x < 20) x = 40 - x;
+  return x;
+}
+
+/* ---------- player ---------- */
+function tryHop(dir) {
+  const p = G.p;
+  if (!p.alive || p.hop || G.phase !== 'run') return false;
+  let tr = p.row, tx = p.x;
+  if (dir === 'up') tr--; else if (dir === 'down') tr++;
+  else if (dir === 'left') { tx -= T; p.face = -1; } else { tx += T; p.face = 1; }
+  if (tr > START_ROW) return false;
+  tx = Math.max(16, Math.min(W - 16, tx));
+  if (tr === GOAL_ROW) {
+    const g = gateAt(tx);
+    if (g < 0 || G.gate[g] === 'closed') { gsfx('bump'); p.bump = 0.18; return false; }
+    tx = GATES[g] + GATE_W / 2;
+  }
+  p.hop = { fx: p.x, fr: p.row, tx, tr, t: 0 };
+  G.hops++;
+  gsfx('hop');
+  return true;
+}
+function land() {
+  const p = G.p;
+  if (p.row < p.best) { addScore(MECH.pts.hop * (p.best - p.row)); p.best = p.row; }
+  if (p.row === GOAL_ROW) answer(gateAt(p.x));
+}
+function die(kind) {
+  const p = G.p;
+  if (!p.alive) return;
+  p.alive = false; p.death = kind; p.deadT = 0;
+  G.lives--; G.deaths++;
+  G.shake = 0.35;
+  const cx = p.x, cy = rowY(p.row) + 16;
+  if (kind === 'splash' || kind === 'swept') { gsfx('splash'); burst(cx, cy, 18, ['#9fd8ff', '#ffffff', '#3f7fd6'], 70, 160); }
+  else if (kind === 'time') { gsfx('time'); }
+  else { gsfx('crash'); burst(cx, cy, 22, ['#ffd23f', '#ff7a3b', '#ffffff'], 110, 60); }
+}
+function hurt() {
+  const p = G.p;
+  if (p.inv > 0) return;
+  if (p.shield > 0) {
+    p.shield = 0; p.inv = MECH.invAfterShield; gsfx('shield');
+    burst(p.x, rowY(p.row) + 16, 16, ['#7fe0ff', '#ffffff'], 90, 0);
+    floater(p.x, rowY(p.row), 'BLOCKED!', '#7fe0ff');
+    return;
+  }
+  die('crash');
+}
+function answer(g) {
+  const ok = g === G.correctGate;
+  G.phase = 'reveal'; G.phaseT = 0; G.revealOk = ok; G.answered++;
+  const gx = GATES[g] + GATE_W / 2, gy = rowY(0) + 16;
+  if (ok) {
+    G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak); G.correct++;
+    const tb = Math.ceil(G.timer) * MECH.pts.timeBonus, sb = (G.streak - 1) * MECH.pts.streak;
+    const pts = MECH.pts.correct + tb + sb;
+    G.revealPts = pts; addScore(pts);
+    G.gate[g] = 'right';
+    gsfx('correct');
+    floater(gx, gy + 10, '+' + pts, '#7dff8a', 2);
+    burst(gx, gy, 40, ['#ffd23f', '#7dff8a', '#7fe0ff', '#ff6fa0', '#ffffff'], 140, 140);
+  } else {
+    G.streak = 0; G.lives--;
+    G.gate[g] = 'wrong'; G.gate[G.correctGate] = 'right';
+    gsfx('wrong');
+    G.shake = 0.3;
+  }
+  G.log.push({ q: G.q.q, a: G.q.a, picked: G.answers[g], ok, f: G.q.f });
+}
+function nextQuestion() {
+  if (G.phase !== 'reveal') return;
+  const wasOk = G.revealOk;
+  G.qi++;
+  if (G.lives <= 0) return endGame(false);
+  if (G.mode === 'survival' && !wasOk) return endGame(false);
+  if (G.qi >= G.total) return endGame(true);
+  if (G.mode === 'survival' && G.qi % G.qs.length === 0) shuffle(G.qs);
+  const lvl = 1 + Math.floor(G.qi / MECH.levelEvery);
+  if (lvl > G.level) {
+    G.level = lvl; applyLevel();
+    G.banner = { text: 'LEVEL ' + lvl, sub: lvl >= MECH.virusLevel && lvl === MECH.virusLevel ? 'Traffic speeds up - watch out for the virus!' : 'Traffic speeds up!', t: 2.2, c: '#7fe0ff' };
+    gsfx('levelup');
+  }
+  setupQuestion();
+  G.p.shield = 0;
+  resetPlayer();
+  G.phase = 'run'; G.phaseT = 0;
+}
+function endGame(cleared) {
+  if (G.demo) { newGame(true); return; }
+  let bonus = 0;
+  if (cleared && G.mode !== 'survival') { bonus += G.lives * MECH.pts.lifeBonus; if (G.correct === G.total) bonus += MECH.pts.perfect; }
+  G.bonus = bonus; G.score += bonus; G.cleared = cleared;
+  G.phase = 'over';
+  setState('results');
+  Snd.play(null);
+  sfx(cleared ? 'clear' : 'gameover');
+}
+
+/* ---------- pickups ---------- */
+const PICKUPS = {
+  token:  { name: 'TOKEN',  desc: '+50 POINTS' },
+  clock:  { name: 'CLOCK',  desc: '+10 SECONDS' },
+  shield: { name: 'SHIELD', desc: 'BLOCKS ONE HIT ON THE ROAD' },
+  hint:   { name: 'HINT',   desc: 'CLOSES TWO WRONG GATES' },
+};
+function spawnPickup() {
+  let r = rnd(), type = r < 0.45 ? 'token' : r < 0.65 ? 'clock' : r < 0.85 ? 'shield' : 'hint';
+  if (type === 'hint' && G.hintUsed) type = 'token';
+  const where = rnd();
+  let pk;
+  if (where < 0.45) pk = { row: MEDIAN_ROW, x: rint(1, 18) * T + 16 };
+  else if (where < 0.75) { const row = rnd() < 0.5 ? 1 : 3, lane = G.laneByRow[row], o = lane.objs[rint(0, lane.objs.length - 1)]; pk = { row, obj: o, off: o.w / 2, x: o.x + o.w / 2 }; }
+  else pk = { row: rint(5, 8), x: rint(1, 18) * T + 16 };
+  pk.type = type; pk.life = MECH.pickupLife; pk.t = 0;
+  G.pickups.push(pk);
+}
+function collect(pk) {
+  const p = G.p, y = rowY(pk.row);
+  if (pk.type === 'token') { addScore(MECH.pts.token); gsfx('token'); floater(pk.x, y, '+' + MECH.pts.token, '#ffd23f'); }
+  else if (pk.type === 'clock') { G.timer = Math.min(MECH.maxTimer, G.timer + MECH.clockBonus); addScore(MECH.pts.power); gsfx('power'); floater(pk.x, y, '+' + MECH.clockBonus + ' SEC', '#7fe0ff'); }
+  else if (pk.type === 'shield') { p.shield = 1; addScore(MECH.pts.power); gsfx('power'); floater(pk.x, y, 'SHIELD!', '#7fe0ff'); }
+  else if (pk.type === 'hint') {
+    const wrong = [0, 1, 2, 3].filter(i => i !== G.correctGate && G.gate[i] === 'open');
+    shuffle(wrong).slice(0, 2).forEach(i => G.gate[i] = 'closed');
+    G.hintUsed = true; gsfx('power'); floater(pk.x, y, 'HINT: 2 GATES CLOSED', '#e48cff');
+  }
+  burst(pk.x, y + 16, 12, ['#ffffff', '#ffd23f'], 60, 0);
+}
+
+/* ---------- autopilot (attract-mode demo and self-test) ---------- */
+function spotSafe(row, x, t0, t1, v) {
+  if (row === GOAL_ROW || row === START_ROW) return true;
+  for (let t = t0; t <= t1 + 1e-6; t += 0.05) {
+    if (isRiver(row)) { const xx = x + (v || 0) * (t - t0); if (xx < 22 || xx > W - 22 || !supportAt(row, xx, t)) return false; }
+    else if (isRoad(row)) { if (roadHit(row, x, t, 3)) return false; }
+    else if (row === MEDIAN_ROW && G.virus) { if (Math.abs(virusX(t) - x) < 30) return false; }
+  }
+  return true;
+}
+function autopilot() {
+  const p = G.p;
+  if (!p.alive || p.hop || G.phase !== 'run') return null;
+  const h = MECH.hopTime, r = p.row, x = p.x, gx = GATES[G.correctGate] + GATE_W / 2;
+  const laneV = row => isRiver(row) ? G.laneByRow[row].v : 0;
+  const hereSafe = dur => isRiver(r) ? spotSafe(r, x, 0, dur, laneV(r)) : spotSafe(r, x, 0, dur);
+  const escape = () => {
+    for (const [d, rr2, xx] of [['down', r + 1, x], ['left', r, x - T], ['right', r, x + T], ['up', r - 1, x]]) {
+      if (rr2 > START_ROW || rr2 < 1 || xx < 16 || xx > W - 16) continue;
+      if (spotSafe(rr2, xx, h, h + 0.35, laneV(rr2))) return d;
+    }
+    return null;
+  };
+  if (r === 1) {
+    if (gateAt(x) === G.correctGate) return 'up';
+    const want = gx > x ? 'right' : 'left';
+    const drifting = Math.sign(laneV(1)) === Math.sign(gx - x);
+    const tx = x + (want === 'right' ? T : -T);
+    if ((!drifting || !hereSafe(0.5)) && spotSafe(1, tx, h, h + 0.4, laneV(1))) return want;
+    if (!hereSafe(0.3)) return escape();
+    return null;
+  }
+  const up = r - 1;
+  if (up >= 1 && spotSafe(up, x, isRiver(up) ? h : h * 0.5, h + (isRiver(up) ? 0.5 : 0.45), laneV(up))) return 'up';
+  if ((r === START_ROW || r === MEDIAN_ROW) && Math.abs(x - gx) > 40) {
+    const d = gx > x ? 'right' : 'left', tx = x + (d === 'right' ? T : -T);
+    if (spotSafe(r, tx, 0, 0.6)) return d;
+  }
+  if (!hereSafe(0.45)) return escape();
+  return null;
+}
+
+/* ---------- update ---------- */
+function setState(s) { state = s; stateT = 0; idleT = 0; }
+function updateWorld(dt) {
+  G.time += dt;
+  for (const l of G.lanes) for (const o of l.objs) o.x = wrapX(o.x + l.v * dt);
+  if (G.virus) {
+    G.virus.x += G.virus.dir * MECH.virusSpeed * dt;
+    if (G.virus.x > W - 20) { G.virus.x = W - 20; G.virus.dir = -1; }
+    if (G.virus.x < 20) { G.virus.x = 20; G.virus.dir = 1; }
+  }
+  for (const pk of G.pickups) { pk.t += dt; pk.life -= dt; if (pk.obj) pk.x = pk.obj.x + pk.off; }
+  G.pickups = G.pickups.filter(pk => pk.life > 0 && pk.x > -20 && pk.x < W + 20);
+  for (const q of G.particles) { q.t += dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
+  G.particles = G.particles.filter(q => q.t < q.life);
+  for (const f of G.floaters) { f.t += dt; f.y -= 22 * dt; }
+  G.floaters = G.floaters.filter(f => f.t < f.life);
+  if (G.banner) { G.banner.t -= dt; if (G.banner.t <= 0) G.banner = null; }
+  G.shake = Math.max(0, G.shake - dt);
+}
+function heldDir() {
+  for (const d of DIRS) if (held.key[d] || held.pad[d] || held.touch[d]) return d;
+  return null;
+}
+function updateGame(dt) {
+  updateWorld(dt);
+  const p = G.p;
+  G.phaseT += dt;
+  if (G.phase === 'reveal') {
+    if (G.phaseT >= (G.revealOk ? MECH.revealOk : MECH.revealWrong)) nextQuestion();
+    return;
+  }
+  if (G.phase !== 'run') return;
+  if (G.demo) { const a = autopilot(); if (a) tryHop(a); }
+  else {
+    // hold to keep hopping
+    const hd = heldDir();
+    if (hd) { G.repeatT += dt; if (G.repeatT >= MECH.holdRepeat && !p.hop) { G.repeatT = 0; tryHop(hd); } } else G.repeatT = 0;
+  }
+  p.inv = Math.max(0, p.inv - dt); p.bump = Math.max(0, p.bump - dt);
+  if (!p.alive) {
+    p.deadT += dt;
+    if (p.deadT >= MECH.dieAnim) { if (G.lives <= 0) endGame(false); else resetPlayer(); }
+    return;
+  }
+  if (p.hop) {
+    p.hop.t += dt / MECH.hopTime;
+    const k = Math.min(1, p.hop.t);
+    p.x = p.hop.fx + (p.hop.tx - p.hop.fx) * k;
+    if (p.hop.t >= 1) {
+      p.row = p.hop.tr; p.x = p.hop.tx; p.hop = null; land();
+      if (G.phase === 'run' && G.buffer) { const b = G.buffer; G.buffer = null; tryHop(b); }
+    }
+    if (G.phase !== 'run') return;
+  }
+  if (!p.hop) {
+    if (isRiver(p.row)) {
+      const o = supportAt(p.row, p.x);
+      if (!o) { die('splash'); return; }
+      p.x += G.laneByRow[p.row].v * dt;
+      if (p.x < 6 || p.x > W - 6) { die('swept'); return; }
+    } else if (isRoad(p.row)) {
+      if (roadHit(p.row, p.x)) hurt();
+    } else if (p.row === MEDIAN_ROW && G.virus && Math.abs(p.x - G.virus.x) < 18) hurt();
+    for (const pk of G.pickups) if (pk.life > 0 && pk.row === p.row && Math.abs(pk.x - p.x) < 20) { collect(pk); pk.life = 0; }
+  }
+  if (!p.alive) return;
+  G.timer -= dt;
+  const sec = Math.ceil(G.timer);
+  if (G.timer <= 6 && sec !== G.lastTickSec && sec > 0) { G.lastTickSec = sec; gsfx('tick'); }
+  if (G.timer <= 0) { G.timer = 0; die('time'); return; }
+  G.nextPickup -= dt;
+  if (G.nextPickup <= 0) { G.nextPickup = rr(MECH.pickupEvery[0], MECH.pickupEvery[1]); if (G.pickups.length < 2) spawnPickup(); }
+}
+function update(dt) {
+  stateT += dt; idleT += dt;
+  if (toastMsg) { toastMsg.t -= dt; if (toastMsg.t <= 0) toastMsg = null; }
+  if (resetArmed > 0) resetArmed -= dt;
+  switch (state) {
+    case 'title':
+      updateGame(dt);
+      titlePageT += dt;
+      if (titlePageT > (titlePage === 0 ? 14 : 9)) { titlePage = (titlePage + 1) % 3; titlePageT = 0; }
+      break;
+    case 'play': updateGame(dt); break;
+    case 'paused': break;
+    case 'results': updateWorld(dt); if (idleT > 40) goName(); break;
+    case 'name': updateWorld(dt); if (idleT > 45) saveName(); break;
+    case 'scores': updateWorld(dt); if (idleT > 30) goTitle(); break;
+  }
+}
+
+/* ---------- flow ---------- */
+function startGame() {
+  Snd.init(); Snd.quiet = false;
+  newGame(false);
+  setState('play');
+  Snd.play('game');
+  sfx('select');
+}
+function goTitle() {
+  newGame(true);
+  setState('title'); titlePage = 0; titlePageT = 0;
+  Snd.tempoMul = 1; Snd.play('title');
+}
+function goName() {
+  nameBuf = new Array(GAME_CONFIG.maxNameLength).fill(' ');
+  const last = store.get('podhopper.lastName', '');
+  for (let i = 0; i < Math.min(last.length, nameBuf.length); i++) nameBuf[i] = last[i];
+  nameCur = Math.min(last.length, nameBuf.length - 1);
+  setState('name'); sfx('select');
+}
+const NAME_CHARS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.!';
+function nameAction(a) {
+  idleT = 0;
+  if (a === 'up' || a === 'down') {
+    let i = NAME_CHARS.indexOf(nameBuf[nameCur]); if (i < 0) i = 0;
+    i = (i + (a === 'up' ? 1 : NAME_CHARS.length - 1)) % NAME_CHARS.length;
+    nameBuf[nameCur] = NAME_CHARS[i]; sfx('type');
+  } else if (a === 'left') { nameCur = Math.max(0, nameCur - 1); sfx('move'); }
+  else if (a === 'right') { nameCur = Math.min(nameBuf.length - 1, nameCur + 1); sfx('move'); }
+  else if (a === 'confirm' || a === 'pause') {
+    if (nameBuf[nameCur] === ' ' || nameCur === nameBuf.length - 1) saveName();
+    else { nameCur++; sfx('move'); }
+  } else if (a === 'back') { nameBuf[nameCur] = ' '; nameCur = Math.max(0, nameCur - 1); }
+}
+function nameKey(e) {
+  const k = e.key;
+  if (k === 'Enter' || k === 'NumpadEnter') { saveName(); return true; }
+  if (k === 'Backspace') { if (nameBuf[nameCur] === ' ' && nameCur > 0) nameCur--; nameBuf[nameCur] = ' '; sfx('move'); idleT = 0; return true; }
+  if (k === 'Escape') { nameBuf.fill(' '); saveName(); return true; }
+  if (k && k.length === 1 && /[A-Za-z0-9 .!\-]/.test(k)) {
+    nameBuf[nameCur] = k.toUpperCase(); nameCur = Math.min(nameBuf.length - 1, nameCur + 1); sfx('type'); idleT = 0; return true;
+  }
+  const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  if (map[k]) { nameAction(map[k]); return true; }
+  return false;
+}
+function saveName() {
+  if (state !== 'name') return;
+  let name = nameBuf.join('').trim().replace(/\s+/g, ' ');
+  if (name) store.set('podhopper.lastName', name);
+  if (!name) name = 'PLAYER';
+  const entry = { id: 'S' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, score: G.score, mode: G.mode,
+    correct: G.correct, answered: G.answered, level: G.level, bestStreak: G.bestStreak, date: new Date().toISOString(),
+    daily: G.mode === 'daily' ? todayStr() : undefined, device: deviceId(), uploaded: false };
+  const all = loadScores(); all.push(entry);
+  all.sort((a, b) => b.score - a.score);
+  saveScores(all.slice(0, 1000));
+  lastEntryId = entry.id;
+  setState('scores'); sfx('select');
+  Snd.play('title');
+}
+function exportScores() {
+  const all = loadScores();
+  const data = { game: 'pod-hopper', format: 1, exportedAt: new Date().toISOString(), device: deviceId(), scores: all };
+  try {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'pod-hopper-scores-' + todayStr() + '.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast('SAVED ' + all.length + ' SCORES TO A FILE');
+  } catch (e) { toast('EXPORT FAILED'); }
+}
+async function uploadScores() {
+  if (!GAME_CONFIG.uploadUrl) { toast('ONLINE UPLOAD IS NOT AVAILABLE YET - PRESS E TO SAVE A FILE'); return; }
+  if (!navigator.onLine) { toast('OFFLINE - SCORES STAY SAVED ON THIS DEVICE'); return; }
+  const all = loadScores(), pending = all.filter(s => !s.uploaded);
+  if (!pending.length) { toast('ALL SCORES ARE ALREADY UPLOADED'); return; }
+  toast('UPLOADING...');
+  try {
+    const r = await fetch(GAME_CONFIG.uploadUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: 'pod-hopper', format: 1, device: deviceId(), scores: pending }) });
+    if (!r.ok) throw new Error(r.status);
+    pending.forEach(s => s.uploaded = true); saveScores(all);
+    toast('UPLOADED ' + pending.length + ' SCORES');
+  } catch (e) { toast('UPLOAD FAILED - TRY AGAIN LATER'); }
+}
+function toast(t) { toastMsg = { text: t, t: 3 }; }
+
+/* =====================================================================
+   INPUT: keyboard, gamepad, touch and mouse
+   ===================================================================== */
+const held = { key: {}, pad: {}, touch: {} };
+const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+  Enter: 'confirm', NumpadEnter: 'confirm', Space: 'confirm', Escape: 'back', KeyP: 'pause', KeyM: 'music', KeyN: 'sfx' };
+function action(a, src) {
+  idleT = 0;
+  if (a === 'music') { settings.music = !settings.music; saveSettings(); Snd.apply(); toast('MUSIC ' + (settings.music ? 'ON' : 'OFF')); return; }
+  if (a === 'sfx') { settings.sfx = !settings.sfx; saveSettings(); Snd.apply(); if (settings.sfx) sfx('select'); toast('SOUND EFFECTS ' + (settings.sfx ? 'ON' : 'OFF')); return; }
+  switch (state) {
+    case 'title':
+      if (a === 'confirm' || a === 'pause') startGame();
+      else if (a === 'up' || a === 'down') { settings.mode = (settings.mode + (a === 'down' ? 1 : MODES.length - 1)) % MODES.length; saveSettings(); titlePage = 0; titlePageT = 0; sfx('move'); }
+      else if (a === 'left' || a === 'right') { titlePage = (titlePage + (a === 'right' ? 1 : 2)) % 3; titlePageT = 0; sfx('move'); }
+      break;
+    case 'play':
+      if (a === 'pause' || a === 'back') { setState('paused'); sfx('select'); return; }
+      if (DIRS.includes(a) && G.phase === 'run') { if (G.p.hop) G.buffer = a; else tryHop(a); G.repeatT = 0; }
+      if (a === 'confirm' && G.phase === 'reveal' && G.phaseT > 0.9) nextQuestion();
+      break;
+    case 'paused':
+      if (a === 'pause' || a === 'back' || a === 'confirm') { setState('play'); sfx('select'); }
+      else if (a === 'quit') goTitle();
+      break;
+    case 'results': if ((a === 'confirm' || a === 'pause') && stateT > 1.2) goName(); break;
+    case 'name': nameAction(a); break;
+    case 'scores':
+      if ((a === 'confirm' || a === 'pause') && stateT > 0.6) startGame();
+      else if (a === 'back') goTitle();
+      break;
+  }
+}
+window.addEventListener('keydown', e => {
+  Snd.init();
+  if (state === 'name' && nameKey(e)) { e.preventDefault(); return; }
+  if (state === 'scores') {
+    if (e.code === 'KeyE') { exportScores(); return; }
+    if (e.code === 'KeyU' && GAME_CONFIG.uploadUrl) { uploadScores(); return; }
+    if (e.code === 'Delete' && e.shiftKey) {
+      if (resetArmed > 0) { const keep = loadScores().filter(s => (s.mode || 'arcade') !== curModeOfTable()); saveScores(keep); toast('HALL OF FAME CLEARED'); resetArmed = 0; }
+      else { resetArmed = 3; toast('PRESS SHIFT+DELETE AGAIN TO ERASE THESE SCORES'); }
+      return;
+    }
+  }
+  if (state === 'paused' && e.code === 'KeyQ') { action('quit'); return; }
+  const a = KEYMAP[e.code];
+  if (!a) return;
+  e.preventDefault();
+  if (DIRS.includes(a)) held.key[a] = true;
+  if (!e.repeat) action(a, 'key');
+});
+window.addEventListener('keyup', e => { const a = KEYMAP[e.code]; if (a && DIRS.includes(a)) held.key[a] = false; });
+window.addEventListener('blur', () => { held.key = {}; if (state === 'play') setState('paused'); });
+const curModeOfTable = () => (state === 'scores' && G && !G.demo) ? G.mode : curMode().id;
+
+let gpPrev = {};
+function pollGamepad() {
+  if (!navigator.getGamepads) return;
+  let pads; try { pads = navigator.getGamepads(); } catch (e) { return; }
+  const st = {};
+  for (const gp of pads) {
+    if (!gp) continue;
+    const b = i => gp.buttons[i] && gp.buttons[i].pressed, ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    st.up = st.up || b(12) || ay < -0.55; st.down = st.down || b(13) || ay > 0.55;
+    st.left = st.left || b(14) || ax < -0.55; st.right = st.right || b(15) || ax > 0.55;
+    st.confirm = st.confirm || b(0); st.back = st.back || b(1); st.pause = st.pause || b(9);
+  }
+  for (const k in st) { if (st[k] && !gpPrev[k]) action(k, 'pad'); if (DIRS.includes(k)) held.pad[k] = !!st[k]; }
+  gpPrev = st;
+}
+// touch buttons
+const touchEl = document.getElementById('touch');
+for (const el of touchEl.querySelectorAll('.tb')) {
+  const a = el.dataset.a;
+  el.addEventListener('pointerdown', e => { e.preventDefault(); Snd.init(); el.classList.add('down'); if (DIRS.includes(a)) held.touch[a] = true; action(a, 'touch'); });
+  const up = () => { el.classList.remove('down'); if (DIRS.includes(a)) held.touch[a] = false; };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
+}
+let ptr = null;
+function canvasXY(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+cv.addEventListener('pointerdown', e => {
+  Snd.init(); cv.focus();
+  if (e.pointerType === 'touch') touchEl.classList.add('on');
+  ptr = { ...canvasXY(e), t: performance.now() };
+});
+cv.addEventListener('pointerup', e => {
+  if (!ptr) return;
+  const q = canvasXY(e), dx = q.x - ptr.x, dy = q.y - ptr.y; ptr = null;
+  if (Math.hypot(dx, dy) > 18) { action(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'), 'swipe'); return; }
+  if (q.y < 14 && q.x > 584) { action(q.x < 606 ? 'music' : 'sfx', 'tap'); return; }
+  if (state === 'play') action(G.phase === 'reveal' ? 'confirm' : 'up', 'tap');
+  else action('confirm', 'tap');
+});
+function resize() {
+  const s = Math.min(window.innerWidth / W, window.innerHeight / H);
+  const st = cv.parentNode.style; st.width = Math.floor(W * s) + 'px'; st.height = Math.floor(H * s) + 'px';
+}
+window.addEventListener('resize', resize);
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+function buildBg() {
+  const c = mkCanvas(W, H), x = c.getContext('2d');
+  const r = makeRng(99);
+  const R = (X, Y, w, h, col) => { x.fillStyle = col; x.fillRect(X, Y, w, h); };
+  R(0, 0, W, HUD, '#0b0f1e'); R(0, HUD - 2, W, 2, '#2b3560');
+  // goal wall
+  const y0 = rowY(0);
+  R(0, y0, W, T, '#262b40');
+  for (let j = 0; j < 4; j++) for (let i = -1; i < W / 16 + 1; i++) R(i * 16 + (j % 2) * 8, y0 + j * 8, 15, 7, j % 2 ? '#323852' : '#2d3349');
+  R(0, y0 + T - 3, W, 3, '#141827');
+  // river
+  for (let rw = 1; rw <= 3; rw++) {
+    const y = rowY(rw);
+    R(0, y, W, T, rw % 2 ? '#1a4796' : '#1c4fa3');
+    for (let k = 0; k < 40; k++) R(Math.floor(r() * W), y + Math.floor(r() * T), rint2(r, 4, 10), 1, '#2458b3');
+  }
+  // median grass
+  const ym = rowY(MEDIAN_ROW);
+  R(0, ym, W, T, '#2f8f3a');
+  for (let k = 0; k < 220; k++) R(Math.floor(r() * W), ym + 3 + Math.floor(r() * (T - 6)), 1, 2, r() < 0.5 ? '#277a31' : '#3aa547');
+  for (let k = 0; k < 26; k++) { const fx = Math.floor(r() * W), fy = ym + 6 + Math.floor(r() * (T - 12)); R(fx, fy, 2, 2, r() < 0.5 ? '#f5d742' : '#ff6fa0'); }
+  R(0, ym, W, 3, '#5b6070'); R(0, ym + T - 3, W, 3, '#5b6070');
+  for (let i = 0; i < W; i += 8) { R(i, ym, 7, 2, '#7a8092'); R(i + 4, ym + T - 3, 7, 2, '#7a8092'); }
+  // road
+  for (let rw = 5; rw <= 8; rw++) {
+    const y = rowY(rw);
+    R(0, y, W, T, '#2a2a33');
+    for (let k = 0; k < 60; k++) R(Math.floor(r() * W), y + Math.floor(r() * T), 1, 1, r() < 0.5 ? '#33333e' : '#24242c');
+    if (rw > 5) for (let i = 0; i < W; i += 32) R(i + 6, y, 18, 2, '#c9c39a');
+  }
+  // start pavement
+  const ys = rowY(START_ROW);
+  R(0, ys, W, T, '#6b6f80');
+  for (let i = 0; i < W; i += 32) { R(i, ys, 1, T, '#5a5e6e'); }
+  R(0, ys + 15, W, 1, '#5a5e6e'); R(0, ys, W, 2, '#8a8fa3');
+  // stage labels: dev -> staging -> prod
+  const lab = (s, X, Y, col) => { x.drawImage(textCanvas(s, '#00000088', 1), X + 1, Y + 1); x.drawImage(textCanvas(s, col, 1), X, Y); };
+  lab('DEV', 6, ys + 20, '#c9cde0');
+  lab('STAGING', W - 48, ym + 12, '#bff5c4');
+  lab('PROD', 308, y0 + 12, '#8d97c4');
+  return c;
+}
+function rint2(r, a, b) { return a + Math.floor(r() * (b - a + 1)); }
+
+function drawWater(t) {
+  for (let rw = 1; rw <= 3; rw++) {
+    const y = rowY(rw), dir = rw % 2 ? 1 : -1;
+    for (let k = 0; k < 26; k++) {
+      const wx = ((k * 61 + t * 18 * dir + rw * 37) % W + W) % W;
+      rect(wx, y + 6 + (k % 3) * 9, 6, 1, '#4f8fe6');
+      rect(wx + 2, y + 7 + (k % 3) * 9, 3, 1, '#2f69c4');
+    }
+  }
+}
+function drawLog(o, y) {
+  const x = Math.round(o.x), w = o.w;
+  rect(x + 2, y + 25, w - 2, 3, 'rgba(0,0,30,0.35)');
+  rect(x, y + 5, w, 21, '#7a4a22');
+  rect(x, y + 5, w, 3, '#a26a32');
+  rect(x, y + 23, w, 3, '#55311a');
+  for (let i = 10; i < w - 10; i += 14) rect(x + i, y + 10 + (i % 3), 6, 1, '#62391b');
+  rect(x, y + 5, 6, 21, '#c9935a'); rect(x + 2, y + 12, 2, 6, '#8a5a2a');
+  rect(x + w - 6, y + 5, 6, 21, '#c9935a'); rect(x + w - 4, y + 12, 2, 6, '#8a5a2a');
+  ctx.drawImage(textCanvas(o.label, '#3f2210', 1), x + 10, y + 14);
+}
+function drawCrates(o, y, t) {
+  const st = diveState(o, t), n = Math.round(o.w / T);
+  if (st === 'under') { for (let i = 0; i < n; i++) pring(o.x + i * T + 16, y + 16, 6 + Math.sin(t * 6 + i) * 2, '#9fd8ff'); return; }
+  const sink = st === 'sinking' ? Math.floor(((t + o.phase) % MECH.diveCycle - MECH.diveUp) / (MECH.diveSink - MECH.diveUp) * 10) : st === 'rising' ? 10 - Math.floor(((t + o.phase) % MECH.diveCycle - MECH.diveRise) / (MECH.diveCycle - MECH.diveRise) * 10) : 0;
+  const blink = st === 'sinking' && Math.floor(t * 10) % 2 === 0;
+  for (let i = 0; i < n; i++) {
+    const x = Math.round(o.x + i * T + 1), yy = y + 4 + sink;
+    const col = blink ? '#ffffff' : o.color;
+    rect(x + 1, y + 27, 28, 2, 'rgba(0,0,30,0.35)');
+    rect(x, yy, 30, 24 - sink, '#140c1c');
+    rect(x + 1, yy + 1, 28, 22 - sink, col);
+    if (!blink) for (let k = 4; k < 28; k += 4) rect(x + k, yy + 3, 1, Math.max(0, 18 - sink), 'rgba(0,0,0,0.25)');
+    rect(x + 1, yy + 1, 28, 2, 'rgba(255,255,255,0.35)');
+    if (sink > 0) rect(x - 1, y + 22, 32, 6, '#2458b3');
+  }
+}
+function drawCar(o, y, dir, t) {
+  const x = Math.round(o.x);
+  rect(x + 3, y + 25, 28, 3, 'rgba(0,0,0,0.35)');
+  rect(x + 4, y + 22, 6, 5, '#111'); rect(x + 22, y + 22, 6, 5, '#111');
+  rect(x + 1, y + 8, 30, 16, '#140c1c');
+  rect(x + 2, y + 9, 28, 14, o.car);
+  rect(x + 2, y + 9, 28, 3, 'rgba(255,255,255,0.3)');
+  // envelope on the roof: a data packet
+  rect(x + 9, y + 12, 14, 9, '#f4f4f4'); rect(x + 10, y + 13, 3, 1, '#888'); rect(x + 13, y + 14, 6, 1, '#888'); rect(x + 19, y + 13, 3, 1, '#888');
+  const fx = dir > 0 ? x + 28 : x + 2;
+  rect(fx, y + 11, 2, 3, '#fff36b'); rect(fx, y + 18, 2, 3, '#fff36b');
+}
+function drawTruck(o, y, dir) {
+  const x = Math.round(o.x), w = o.w;
+  rect(x + 3, y + 26, w - 4, 3, 'rgba(0,0,0,0.35)');
+  const cabW = 20, cabX = dir > 0 ? x + w - cabW : x, trX = dir > 0 ? x : x + cabW + 2, trW = w - cabW - 2;
+  rect(trX, y + 4, trW, 22, '#140c1c'); rect(trX + 1, y + 5, trW - 2, 20, '#c62828');
+  rect(trX + 1, y + 5, trW - 2, 2, '#ef5350');
+  ctx.drawImage(textCanvas('OUTAGE', '#ffe0e0', 1), Math.round(trX + trW / 2 - 17), y + 12);
+  rect(cabX, y + 7, cabW, 19, '#140c1c'); rect(cabX + 1, y + 8, cabW - 2, 17, '#8e1c1c');
+  rect(dir > 0 ? cabX + 10 : cabX + 2, y + 10, 8, 7, '#9fd8ff');
+  for (const wx of [x + 6, x + w / 2, x + w - 12]) rect(wx, y + 24, 6, 5, '#111');
+}
+function drawDrone(o, y, t) {
+  const x = Math.round(o.x);
+  rect(x + 6, y + 27, 20, 2, 'rgba(0,0,0,0.35)');
+  const bob = Math.round(Math.sin(t * 12 + o.seed * 9) * 1.5);
+  const yy = y + 10 + bob;
+  rect(x + 1, yy, 30, 6, '#140c1c'); rect(x + 2, yy + 1, 28, 4, '#8a91a8');
+  rect(x + 10, yy - 5, 12, 6, '#140c1c'); rect(x + 11, yy - 4, 10, 5, '#ff4d6d');
+  rect(x + 13, yy - 3, 3, 2, '#ffd0d8');
+  const sp = Math.floor(t * 20) % 2;
+  rect(x + (sp ? 0 : 4), yy - 2, 8, 1, '#d0d4e0'); rect(x + (sp ? 24 : 20), yy - 2, 8, 1, '#d0d4e0');
+  if (Math.floor(t * 4) % 2) rect(x + 15, yy + 6, 2, 2, '#fff36b');
+}
+function drawGate(g, t) {
+  const x = GATES[g], y = rowY(0), st = G.gate[g];
+  rect(x, y, GATE_W, T, '#140c1c');
+  let c1 = '#0d6e8a', c2 = '#1fd1c1';
+  if (st === 'right') { const on = Math.floor(t * 8) % 2; c1 = on ? '#1f8f3a' : '#2fbf55'; c2 = '#7dff8a'; }
+  else if (st === 'wrong') { c1 = '#8a1f1f'; c2 = '#ff5050'; }
+  else if (st === 'closed') { c1 = '#2a2a33'; c2 = '#3a3a46'; }
+  rect(x + 3, y + 2, GATE_W - 6, T - 4, c1);
+  if (st !== 'closed') for (let i = 0; i < 6; i++) { const yy = y + 2 + ((i * 5 + Math.floor(t * 20)) % (T - 4)); rect(x + 3, yy, GATE_W - 6, 1, c2); }
+  rect(x, y, 3, T, '#59607e'); rect(x + GATE_W - 3, y, 3, T, '#59607e'); rect(x, y, GATE_W, 2, '#7a83a8');
+  const label = G.answers[g] || '';
+  const sc = label.length <= 7 ? 2 : 1;
+  const lw = textW(label, sc);
+  rect(x + GATE_W / 2 - lw / 2 - 4, y + 16 - 3.5 * sc - 3, lw + 8, 7 * sc + 6, st === 'closed' ? '#1a1a22' : 'rgba(5,6,20,0.85)');
+  text(label, x + GATE_W / 2, y + 16 - 3.5 * sc, st === 'closed' ? '#555a6a' : st === 'right' ? '#b9ffbf' : st === 'wrong' ? '#ffb0b0' : '#ffffff', sc, 'center', null);
+  if (st === 'closed') { for (let i = 0; i < 20; i++) { rect(x + 38 + i, y + 6 + i, 2, 2, '#ff5050'); rect(x + 58 - i, y + 6 + i, 2, 2, '#ff5050'); } }
+}
+function drawPickup(pk, t) {
+  if (pk.life < 2 && Math.floor(t * 10) % 2) return;
+  const baseY = pk.py != null ? pk.py : rowY(pk.row);
+  const cx = Math.round(pk.x), cy = Math.round(baseY + 16 + Math.sin(pk.t * 5) * 2);
+  rect(cx - 6, baseY + 26, 12, 2, 'rgba(0,0,0,0.3)');
+  if (pk.type === 'token') {
+    const sq = Math.abs(Math.cos(pk.t * 4));
+    const w = Math.max(1, Math.round(7 * sq));
+    rect(cx - w, cy - 7, w * 2, 14, '#c7901a'); rect(cx - w + 1, cy - 6, Math.max(1, w * 2 - 2), 12, '#ffd23f');
+    if (w > 3) { rect(cx - 1, cy - 4, 2, 8, '#c7901a'); rect(cx - w + 2, cy - 5, 2, 3, '#fff6c0'); }
+  } else if (pk.type === 'clock') {
+    pcircle(cx, cy, 7, '#1f4fa8'); pcircle(cx, cy, 5, '#f4f4f4');
+    rect(cx, cy - 4, 1, 4, '#140c1c'); rect(cx, cy, 3, 1, '#d13b3b'); rect(cx - 2, cy - 9, 5, 2, '#1f4fa8');
+  } else if (pk.type === 'shield') {
+    for (let j = 0; j < 14; j++) { const hw = j < 8 ? 6 : Math.max(0, 6 - (j - 7)); rect(cx - hw - 1, cy - 7 + j, hw * 2 + 2, 1, '#140c1c'); rect(cx - hw, cy - 7 + j, hw * 2, 1, j < 3 ? '#bff4ff' : '#3fb8e0'); }
+    rect(cx - 1, cy - 4, 2, 8, '#ffffff'); rect(cx - 3, cy - 2, 6, 2, '#ffffff');
+  } else {
+    pcircle(cx, cy, 8, '#140c1c'); pcircle(cx, cy, 7, '#9a5cf0');
+    text('?', cx - 2, cy - 3, '#ffffff', 1, 'left', null);
+  }
+}
+function drawVirus(t) {
+  const v = G.virus, cx = Math.round(v.x), cy = rowY(MEDIAN_ROW) + 16;
+  const r = 7 + Math.round(Math.sin(t * 8));
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + t * 2; rect(cx + Math.cos(a) * (r + 3) - 1, cy + Math.sin(a) * (r + 3) - 1, 3, 3, '#ff3b6b'); }
+  pcircle(cx, cy, r, '#140c1c'); pcircle(cx, cy, r - 1, '#d1204f');
+  rect(cx - 3, cy - 2, 2, 2, '#fff'); rect(cx + 2, cy - 2, 2, 2, '#fff');
+}
+function drawPlayer(t) {
+  const p = G.p;
+  let x = p.x - 16, y = rowY(p.row);
+  if (p.hop) { const k = Math.min(1, p.hop.t); y = rowY(p.hop.fr) + (rowY(p.hop.tr) - rowY(p.hop.fr)) * k - Math.sin(Math.PI * k) * 7; }
+  if (p.bump > 0) x += Math.sin(p.bump * 80) * 2;
+  if (!p.alive) {
+    const k = p.deadT / MECH.dieAnim;
+    if (p.death === 'splash' || p.death === 'swept') { for (let i = 0; i < 3; i++) pring(p.x, y + 16, 3 + (k * 22 + i * 6) % 18, '#cfeaff'); }
+    else if (p.death === 'time') { ctx.globalAlpha = Math.max(0, 1 - k); drawSprite(SPR.hero, x, y - k * 24); ctx.globalAlpha = 1; text('TIME!', p.x, y - 8, '#ffd23f', 1, 'center'); }
+    else { ctx.save(); ctx.translate(Math.round(p.x), Math.round(y + 30)); ctx.scale(1.3, 0.35); ctx.drawImage(SPR.hero, -16, -32, 32, 32); ctx.restore();
+      for (let i = 0; i < 5; i++) { const a = t * 6 + i * 1.25; rect(p.x + Math.cos(a) * 12, y + 10 + Math.sin(a) * 4, 2, 2, '#ffd23f'); } }
+    return;
+  }
+  if (p.inv > 0 && G.phase === 'run' && Math.floor(t * 14) % 2) return;
+  rect(p.x - 8, rowY(p.hop ? p.hop.tr : p.row) + 28, 16, 2, 'rgba(0,0,0,0.35)');
+  let spr = p.hop ? SPR.heroHop : SPR.hero;
+  if (G.phase === 'reveal' && G.revealOk) { spr = Math.floor(t * 6) % 2 ? SPR.heroHop : SPR.hero; y -= Math.abs(Math.sin(t * 9)) * 4; }
+  drawSprite(spr, x, y, 2, p.face < 0);
+  if (p.shield > 0) { const n = 10; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + t * 3; rect(p.x + Math.cos(a) * 17 - 1, y + 16 + Math.sin(a) * 17 - 1, 3, 3, i % 2 ? '#7fe0ff' : '#ffffff'); } }
+}
+function drawWorld(showPlayer) {
+  const t = G.time;
+  ctx.drawImage(bg, 0, 0);
+  drawWater(t);
+  for (const l of G.lanes) {
+    const y = rowY(l.row);
+    for (const o of l.objs) {
+      if (o.x > W + 4 || o.x + o.w < -4) continue;
+      if (l.kind === 'log') drawLog(o, y);
+      else if (l.kind === 'crate') drawCrates(o, y, t);
+      else if (l.kind === 'car') drawCar(o, y, l.dir, t);
+      else if (l.kind === 'truck') drawTruck(o, y, l.dir);
+      else if (l.kind === 'drone') drawDrone(o, y, t);
+      else if (l.kind === 'bug') { rect(o.x + 4, y + 25, 24, 2, 'rgba(0,0,0,0.35)'); drawSprite(Math.floor(t * 8 + o.seed * 4) % 2 ? SPR.bug : SPR.bug2, o.x, y + 5, 2, l.dir < 0); }
+    }
+  }
+  for (let g = 0; g < 4; g++) drawGate(g, t);
+  for (const pk of G.pickups) drawPickup(pk, t);
+  if (G.virus) drawVirus(t);
+  if (showPlayer) drawPlayer(t);
+  for (const q of G.particles) rect(q.x, q.y, q.s, q.s, q.c);
+  for (const f of G.floaters) text(f.txt, f.x, f.y, f.c, f.scale, 'center');
+}
+function drawAudioIcons() {
+  // music note
+  const mx = 588, sx = 610, y = 3;
+  text('`', mx, y + 1, settings.music ? '#7fe0ff' : '#555a6a', 1, 'left', null);
+  if (!settings.music) for (let i = 0; i < 9; i++) rect(mx - 1 + i, y + 8 - i, 1, 1, '#ff5050');
+  // speaker
+  const c = settings.sfx ? '#7fe0ff' : '#555a6a';
+  rect(sx, y + 3, 2, 3, c); rect(sx + 2, y + 2, 1, 5, c); rect(sx + 3, y + 1, 1, 7, c);
+  if (settings.sfx) { rect(sx + 5, y + 3, 1, 3, c); rect(sx + 7, y + 2, 1, 5, c); }
+  else for (let i = 0; i < 9; i++) rect(sx - 1 + i, y + 8 - i, 1, 1, '#ff5050');
+  text('M', mx + 7, y + 1, '#59607e', 1, 'left', null); text('N', sx + 10, y + 1, '#59607e', 1, 'left', null);
+  hudLog.add('music-icon'); hudLog.add('sfx-icon');
+}
+function drawHUD() {
+  const y = 4;
+  text('SCORE', 6, y, '#7f8bbd'); text(String(G.score).padStart(6, '0'), 40, y, '#ffffff'); hudLog.add('score');
+  const hi = Math.max(G.score, (topScores(G.mode, 1)[0] || { score: 0 }).score);
+  text('HI', 86, y, '#7f8bbd'); text(String(hi).padStart(6, '0'), 100, y, '#ffd23f'); hudLog.add('hi');
+  text('LV', 146, y, '#7f8bbd'); text(String(G.level), 162, y, '#7fe0ff'); hudLog.add('level');
+  const qtxt = G.total === Infinity ? 'Q' + (G.qi + 1) : 'Q' + Math.min(G.qi + 1, G.total) + '/' + G.total;
+  text(qtxt, 176, y, '#ffffff'); hudLog.add('progress');
+  text(G.q.k.toUpperCase(), 216, y, '#e48cff'); hudLog.add('kind');
+  if (G.streak >= 2) text('STREAK X' + G.streak, 330, y, '#ff9f43');
+  if (G.p.shield) text('SHIELD', 402, y, '#7fe0ff');
+  for (let i = 0; i < Math.max(0, G.lives); i++) text('~', 450 + i * 9, y, '#ff4d6d'); hudLog.add('lives');
+  if (G.mode !== 'arcade') text(G.mode === 'daily' ? 'DAILY' : 'SURVIVAL', 540, y, '#9aa3c9');
+  drawAudioIcons();
+  // question or fact
+  let body, color = '#ffffff';
+  if (G.phase === 'reveal' || G.phase === 'over') {
+    const last = G.log[G.log.length - 1];
+    if (last && last.ok) { body = last.f; color = '#b9ffbf'; }
+    else if (last) { body = 'Answer: ' + last.a + '. ' + last.f; color = '#ffd0a0'; }
+    else body = G.q.q;
+  } else body = G.q.q;
+  if (state === 'results' || state === 'name' || state === 'scores') { body = 'Thanks for playing! Every answer you saw today is real tech you can try.'; color = '#7fe0ff'; }
+  let lines = wrapWords(body, 52), sc = 2;
+  if (lines.length > 2) { lines = wrapWords(body, 104); sc = 1; }
+  if (sc === 2) lines.forEach((l, i) => text(l, 8, 15 + i * 17, color, 2));
+  else lines.slice(0, 4).forEach((l, i) => text(l, 8, 16 + i * 9, color, 1));
+  hudLog.add('question');
+  // timer bar
+  const frac = Math.max(0, Math.min(1, G.timer / MECH.crossTime));
+  rect(6, 50, W - 12, 4, '#1c2240');
+  const tc = frac > 0.5 ? '#3be070' : frac > 0.2 ? '#ffd23f' : (Math.floor(G.time * 8) % 2 ? '#ff4040' : '#ff9090');
+  rect(6, 50, (W - 12) * Math.min(1, frac), 4, tc);
+  hudLog.add('timer');
+}
+function drawCenterBanner(title, sub, c) {
+  const y = rowY(MEDIAN_ROW) - 18;
+  panel(120, y, 400, sub ? 64 : 44, c);
+  text(title, 320, y + 10, c, 3, 'center');
+  if (sub) wrapWords(sub, 62).slice(0, 2).forEach((l, i) => text(l, 320, y + 38 + i * 10, '#ffffff', 1, 'center'));
+}
+function drawRevealBanner() {
+  if (G.phase !== 'reveal') return;
+  if (G.revealOk) drawCenterBanner('CORRECT! +' + G.revealPts, (G.streak >= 2 ? 'STREAK X' + G.streak + '!  ' : '') + 'Press Enter to continue', '#7dff8a');
+  else drawCenterBanner('NOT QUITE!', 'The answer is ' + G.q.a + '.  Press Enter to continue', '#ff7070');
+}
+function drawTitle(t) {
+  rect(0, 0, W, H, titlePage === 0 ? 'rgba(5,6,13,0.62)' : 'rgba(5,6,13,0.55)');
+  if (titlePage === 0) {
+    gradText('POD HOPPER', 320, 52, 6, ['#ffffff', '#ff5a5a', '#ee0000'], '#151515');
+    const hx = 112 + Math.round(Math.sin(t * 2) * 2), hop = Math.abs(Math.sin(t * 4)) * 8;
+    drawSprite(Math.floor(t * 4) % 2 ? SPR.heroHop : SPR.hero, 64, 58 - hop, 3);
+    drawSprite(SPR.bug, 528, 66, 3, true);
+    text('AN OPEN SOURCE CROSSING QUIZ', 320, 112, '#7fe0ff', 2, 'center');
+    // mode select
+    const m = curMode();
+    panel(160, 138, 320, 54, '#ee0000');
+    text('^', 320, 132, '#ffd23f', 1, 'center', null);
+    text(m.name, 320, 148, '#ffd23f', 3, 'center');
+    text(m.desc(), 320, 174, '#ffffff', 1, 'center');
+    text('|', 320, 194, '#ffd23f', 1, 'center', null);
+    text('PRESS ENTER OR TAP TO START', 320, 212, Math.floor(t * 2.5) % 2 === 0 ? '#ffffff' : '#ffd23f', 2, 'center');
+    text('ARROWS / WASD / D-PAD / SWIPE TO HOP     UP / DOWN: CHOOSE MODE     P: PAUSE', 320, 238, '#c9cde0', 1, 'center');
+    const on = v => v ? 'ON ' : 'OFF';
+    text('M  MUSIC: ' + on(settings.music), 236, 254, settings.music ? '#7dff8a' : '#ff7070', 1, 'center');
+    text('N  SOUND FX: ' + on(settings.sfx), 404, 254, settings.sfx ? '#7dff8a' : '#ff7070', 1, 'center');
+    const best = topScores(m.id, 1)[0];
+    text(best ? 'TOP SCORE ' + String(best.score).padStart(6, '0') + '  ' + best.name : 'NO HIGH SCORES YET - BE THE FIRST!', 320, 272, '#ffd23f', 1, 'center');
+    brandLockup(320, 292, 2);
+    text('LEARN OPEN SOURCE TECH IN 3 MINUTES  -  WORKS OFFLINE', 320, 356, '#c9cde0', 1, 'center');
+  } else if (titlePage === 1) {
+    drawScoresTable(curMode().id, null, 40);
+  } else drawHowTo(t);
+  text('{ }  MORE', 632, 366, '#59607e', 1, 'right', null);
+}
+function brandLockup(cx, y, sc) {
+  // General edition: the game's own name in its pixel font, no logo image.
+  const lh = 16 * sc, lw = 72 * sc, pad = 10 * sc;
+  rect(cx - lw / 2 - pad, y - pad / 2, lw + 2 * pad, lh + pad + 2 * sc, 'rgba(10,10,14,0.88)');
+  rect(cx - lw / 2 - pad, y + lh + pad / 2 + sc, lw + 2 * pad, sc, '#ee0000');
+  text('OPEN SOURCE', cx, y + sc, '#ffffff', sc, 'center', null);
+  text('ARCADE', cx, y + sc + 9 * sc, '#ffd23f', sc, 'center', null);
+  logoWant = null;
+}
+let logoWant = null;
+const logoEl = document.getElementById('rhlogo');
+function placeLogo() {
+  if (!logoWant) { logoEl.style.display = 'none'; return; }
+  logoEl.style.left = (logoWant.x / W * 100) + '%'; logoEl.style.top = (logoWant.y / H * 100) + '%';
+  logoEl.style.width = (logoWant.w / W * 100) + '%'; logoEl.style.display = 'block';
+}
+function drawScoresTable(mode, highlight, y) {
+  const list = topScores(mode, 10);
+  panel(96, y, 448, 290, '#ee0000');
+  text('HALL OF FAME', 320, y + 12, '#ffd23f', 3, 'center');
+  text((MODES.find(m => m.id === mode) || MODES[0]).name + (mode === 'daily' ? '  ' + todayStr() : ''), 320, y + 38, '#7fe0ff', 1, 'center');
+  const cols = [120, 160, 300, 380, 470];
+  ['RANK', 'NAME', 'SCORE', 'RIGHT', 'DATE'].forEach((h, i) => text(h, cols[i], y + 56, '#7f8bbd'));
+  if (!list.length) text('NO SCORES YET - BE THE FIRST!', 320, y + 120, '#ffffff', 2, 'center');
+  const medal = ['#ffd23f', '#d6dbe8', '#e0945a'];
+  list.forEach((s, i) => {
+    const yy = y + 72 + i * 19, hl = s.id === highlight;
+    if (hl) rect(104, yy - 4, 432, 15, Math.floor(G.time * 4) % 2 ? '#2b3560' : '#3a4a8a');
+    const c = hl ? '#ffffff' : medal[i] || '#c9cde0';
+    const ord = ['1ST', '2ND', '3RD'][i] || (i + 1) + 'TH';
+    text(ord, cols[0], yy, c); text(s.name, cols[1], yy, c, 1);
+    text(String(s.score).padStart(6, '0'), cols[2], yy, c);
+    text(s.correct + '/' + (s.answered || s.correct), cols[3], yy, c);
+    text((s.date || '').slice(5, 10).replace('-', '/'), cols[4], yy, c);
+  });
+  return list;
+}
+function drawHowTo(t) {
+  panel(60, 30, 520, 262, '#7fe0ff');
+  text('HOW TO PLAY', 320, 42, '#7fe0ff', 3, 'center');
+  let y = 76;
+  const line = (s, c = '#ffffff') => { text(s, 196, y, c, 1); y += 13; };
+  // gate icon
+  rect(84, y - 4, 96, 22, '#0d6e8a'); rect(84, y - 4, 3, 22, '#59607e'); rect(177, y - 4, 3, 22, '#59607e'); text('Ansible', 132, y + 3, '#fff', 1, 'center', null);
+  line('1. READ THE QUESTION AT THE TOP.'); line('2. HOP INTO THE GATE WITH THE RIGHT ANSWER!', '#7dff8a'); y += 10;
+  drawSprite(SPR.bug, 84, y - 6, 2); drawCar({ x: 120, car: '#20c0b0' }, y - 12, 1, t);
+  line('DODGE BUGS, DATA PACKETS, OUTAGES AND DRONES.'); line('THE VIRUS ROAMS THE GRASS FROM LEVEL 3.'); y += 10;
+  drawLog({ x: 84, w: 96, label: '[INFO]' }, y - 12);
+  line('RIDE LOGS AND CONTAINERS. THE WATER IS DEADLY.'); line('BLINKING CONTAINERS ARE ABOUT TO SINK!', '#ffd23f'); y += 12;
+  const icons = [['token', 'TOKEN +50'], ['clock', 'CLOCK +10 SEC'], ['shield', 'SHIELD: BLOCKS ONE HIT'], ['hint', 'HINT: CLOSES 2 WRONG GATES']];
+  icons.forEach(([k, s], i) => { const ix = 96 + (i % 2) * 230, iy = y + Math.floor(i / 2) * 26; drawPickup({ type: k, x: ix, row: 0, py: iy - 13, t: t, life: 9 }, t); });
+  icons.forEach(([k, s], i) => { const ix = 96 + (i % 2) * 230, iy = y + Math.floor(i / 2) * 26; text(s, ix + 18, iy, '#ffffff'); });
+  y += 56;
+  text('SCORE: +10 PER NEW ROW, +250 PER RIGHT ANSWER, PLUS TIME LEFT AND STREAK BONUSES.', 320, y, '#ffd23f', 1, 'center'); y += 12;
+  text('A WRONG GATE, A CRASH, A SPLASH OR RUNNING OUT OF TIME COSTS A LIFE.', 320, y, '#ff9090', 1, 'center'); y += 12;
+  text('M: MUSIC ON/OFF    N: SOUND EFFECTS ON/OFF    P: PAUSE', 320, y, '#7fe0ff', 1, 'center');
+}
+function drawResults(t) {
+  rect(0, 0, W, H, 'rgba(5,6,13,0.6)');
+  panel(50, 40, 540, 300, G.cleared ? '#7dff8a' : '#ff7070');
+  gradText(G.cleared ? 'ALL CLEAR!' : 'GAME OVER', 320, 52, 4, G.cleared ? ['#e0ffe0', '#7dff8a', '#1f8f3a'] : ['#ffe0e0', '#ff7070', '#a01f1f'], '#140c1c');
+  text('SCORE', 320, 96, '#7f8bbd', 1, 'center');
+  text(String(G.score).padStart(6, '0'), 320, 108, '#ffd23f', 4, 'center');
+  const acc = G.answered ? Math.round(G.correct / G.answered * 100) : 0;
+  let y = 150;
+  const row = (a, b, c = '#ffffff') => { text(a, 180, y, '#c9cde0'); text(b, 460, y, c, 1, 'right'); y += 13; };
+  row('RIGHT ANSWERS', G.correct + ' / ' + G.answered + '  (' + acc + '%)');
+  row('BEST STREAK', String(G.bestStreak));
+  row('LEVEL REACHED', String(G.level));
+  if (G.bonus) row('CLEAR BONUS', '+' + G.bonus, '#7dff8a');
+  const missed = G.log.filter(l => !l.ok);
+  y += 6;
+  text(missed.length ? 'WORTH A REVIEW:' : 'A PERFECT RUN - YOU KNOW YOUR STUFF!', 66, y, missed.length ? '#ffd23f' : '#7dff8a'); y += 13;
+  for (const m of missed.slice(0, 4)) { const ls = wrapWords(m.a + ': ' + m.f, 84); ls.slice(0, 2).forEach((l, i) => { text((i ? '  ' : '- ') + l, 66, y, i ? '#c9cde0' : '#ffffff'); y += 10; }); y += 3; if (y > 300) break; }
+  if (stateT > 1.2 && Math.floor(t * 2.5) % 2 === 0) text('PRESS ENTER TO SIGN THE HALL OF FAME', 320, 318, '#ffffff', 1, 'center');
+}
+function drawName(t) {
+  rect(0, 0, W, H, 'rgba(5,6,13,0.65)');
+  panel(110, 60, 420, 250, '#ffd23f');
+  text('ENTER YOUR NAME', 320, 76, '#ffd23f', 3, 'center');
+  text('SCORE ' + String(G.score).padStart(6, '0'), 320, 106, '#ffffff', 2, 'center');
+  const list = topScores(G.mode, 10);
+  const rank = loadScores().filter(s => (s.mode || 'arcade') === G.mode && s.score > G.score).length + 1;
+  text(rank <= 10 ? 'YOU PLACE #' + rank + ' IN THE HALL OF FAME!' : 'KEEP PLAYING TO REACH THE TOP 10!', 320, 128, rank <= 10 ? '#7dff8a' : '#c9cde0', 1, 'center');
+  const n = nameBuf.length, slotW = 34, x0 = 320 - n * slotW / 2;
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * slotW, cur = i === nameCur;
+    if (cur && Math.floor(t * 4) % 2 === 0) rect(x + 2, 150, slotW - 4, 32, '#2b3560');
+    rect(x + 4, 184, slotW - 8, 3, cur ? '#ffd23f' : '#59607e');
+    text(nameBuf[i], x + slotW / 2, 156, cur ? '#ffd23f' : '#ffffff', 3, 'center');
+  }
+  text('TYPE YOUR NAME, OR PICK LETTERS WITH ^ | AND MOVE WITH { }', 320, 208, '#c9cde0', 1, 'center');
+  text('ENTER SAVES   -   GAMEPAD / TOUCH: OK ON A BLANK SPACE SAVES', 320, 222, '#c9cde0', 1, 'center');
+  text('SCORES ARE SAVED ON THIS DEVICE AND CAN BE SAVED TO A FILE.', 320, 246, '#7fe0ff', 1, 'center');
+  brandLockup(320, 272, 1);
+  void list;
+}
+function drawScoresScreen(t) {
+  rect(0, 0, W, H, 'rgba(5,6,13,0.6)');
+  drawScoresTable(G.mode, lastEntryId, 24);
+  const all = loadScores();
+  rect(0, 318, W, 32, 'rgba(8,10,26,0.92)');
+  text('ENTER: PLAY AGAIN    ESC: TITLE    E: SAVE ALL SCORES TO A FILE' + (GAME_CONFIG.uploadUrl ? '    U: UPLOAD' : ''), 320, 326, '#ffffff', 1, 'center');
+  const pend = all.filter(s => !s.uploaded).length;
+  text(all.length + (all.length === 1 ? ' SCORE' : ' SCORES') + ' SAVED ON THIS DEVICE' + (GAME_CONFIG.uploadUrl ? ' - ' + pend + ' NOT UPLOADED YET' : ''), 320, 340, '#8d97c4', 1, 'center');
+}
+function drawPaused() {
+  rect(0, 0, W, H, 'rgba(5,6,13,0.6)');
+  panel(170, 120, 300, 140, '#7fe0ff');
+  text('PAUSED', 320, 138, '#7fe0ff', 4, 'center');
+  text('P OR ENTER: RESUME', 320, 184, '#ffffff', 1, 'center');
+  text('Q: QUIT TO TITLE', 320, 198, '#ffffff', 1, 'center');
+  text('M: MUSIC ' + (settings.music ? 'ON' : 'OFF') + '     N: SOUND FX ' + (settings.sfx ? 'ON' : 'OFF'), 320, 222, '#ffd23f', 1, 'center');
+}
+function render() {
+  hudLog.clear();
+  logoWant = null;
+  const t = G.time;
+  ctx.save();
+  if (G.shake > 0 && state === 'play') ctx.translate(Math.round((rnd() - 0.5) * 4), Math.round((rnd() - 0.5) * 4));
+  drawWorld(state === 'play' || state === 'paused' || state === 'title');
+  ctx.restore();
+  drawHUD();
+  if (state === 'play' || state === 'paused') {
+    drawRevealBanner();
+    if (G.banner && G.phase === 'run') drawCenterBanner(G.banner.text, G.banner.sub, G.banner.c);
+    if (state === 'paused') drawPaused();
+  } else if (state === 'title') drawTitle(stateT);
+  else if (state === 'results') drawResults(stateT);
+  else if (state === 'name') drawName(stateT);
+  else if (state === 'scores') drawScoresScreen(stateT);
+  if (toastMsg) { const w = textW(toastMsg.text) + 16; panel(320 - w / 2, H - 30, w, 20, '#ffd23f'); text(toastMsg.text, 320, H - 23, '#ffd23f', 1, 'center'); }
+  if (lastError && !HEADLESS) text('ERROR: ' + lastError, 4, H - 10, '#ff5050', 1);
+  placeLogo();
+}
+
+/* =====================================================================
+   MAIN LOOP
+   ===================================================================== */
+window.addEventListener('error', e => { lastError = String(e.message || e).slice(0, 100); });
+let lastT = performance.now(), frames = 0;
+function frame() {
+  const now = performance.now();
+  const dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000));
+  lastT = now;
+  try { pollGamepad(); update(dt); render(); } catch (e) { lastError = String(e && e.message || e).slice(0, 100); console.error(e); }
+  frames++;
+  if (MODE_SHOT) { if (frames === 120) document.title = 'SHOT_READY'; setTimeout(frame, 16); }
+  else requestAnimationFrame(frame);
+}
+
+/* =====================================================================
+   SELF-TEST: plays the game with scripted input and reports
+   ===================================================================== */
+function simulate(sec, auto) {
+  const n = Math.round(sec * 60);
+  for (let i = 0; i < n; i++) {
+    if (auto && state === 'play' && G.phase === 'run') { const a = autopilot(); if (a) action(a, 'auto'); }
+    update(1 / 60);
+  }
+}
+function runSelfTest() {
+  const steps = [];
+  const add = (step, passed, detail) => steps.push({ step, passed: !!passed, detail });
+  try { localStorage.removeItem('podhopper.scores'); } catch (e) {}
+  try {
+    simulate(1);
+    add('title', state === 'title' && G.demo, 'title screen with attract demo; demo hops so far: ' + G.hops);
+    action('confirm', 'key'); simulate(0.1);
+    add('start', state === 'play' && !G.demo && G.p.row === START_ROW, 'pressed Enter: state=' + state + ', question 1/' + G.total + ': "' + G.q.q + '"');
+    // MOVE: hop left, right, then up when the first lane is clear
+    const x0 = G.p.x;
+    action('left', 'key'); simulate(0.25);
+    const dxL = G.p.x - x0;
+    action('right', 'key'); simulate(0.25);
+    const dxR = G.p.x - (x0 + dxL);
+    let waited = 0;
+    while (waited < 10 && !spotSafe(8, G.p.x, MECH.hopTime * 0.5, MECH.hopTime + 0.45)) { simulate(1 / 60); waited += 1 / 60; }
+    const r0 = G.p.row;
+    action('up', 'key'); simulate(0.2);
+    const upOk = G.p.row === r0 - 1 && G.p.alive;
+    add('move', Math.abs(dxL + T) < 0.5 && Math.abs(dxR - T) < 0.5 && upOk, 'left hop ' + dxL.toFixed(1) + ' px, right hop ' + dxR.toFixed(1) + ' px, up hop row ' + r0 + ' -> ' + G.p.row + ' (one tile = ' + T + ' px)');
+    // ACT: cross the lanes with scripted input and hop into the right answer's gate
+    const score0 = G.score, t0 = G.time, deaths0 = G.deaths;
+    let simT = 0, refills = 0;
+    while (simT < 180 && G.answered < 1) {
+      if (G.lives < 2 && G.p.alive) { G.lives = 3; refills++; }
+      simulate(0.5, true); simT += 0.5;
+    }
+    const last = G.log[0];
+    add('act', G.correct >= 1 && G.score > score0, last ? 'crossed river and road in ' + (G.time - t0).toFixed(1) + ' s, hopped into gate "' + last.picked + '" (' + (last.ok ? 'correct' : 'wrong') + '), score ' + score0 + ' -> ' + G.score + ', crashes/splashes on the way: ' + (G.deaths - deaths0) : 'never reached a gate in ' + simT + ' s');
+    // finish the reveal and start question 2
+    simulate(4);
+    // HAZARD: road and water cost a life
+    const lives1 = G.lives;
+    const truckLane = G.laneByRow[6], tk = truckLane.objs.find(o => o.x > 40 && o.x + o.w < W - 40) || truckLane.objs[0];
+    G.p.row = 6; G.p.x = tk.x + tk.w / 2; G.p.inv = 0; G.p.shield = 0;
+    simulate(1 / 60);
+    const crashOk = !G.p.alive && G.p.death === 'crash' && G.lives === lives1 - 1;
+    simulate(1.5);
+    const lives2 = G.lives;
+    let gapX = 24; for (let x = 40; x < W - 40; x += 4) if (!supportAt(2, x)) { gapX = x; break; }
+    G.p.row = 2; G.p.x = gapX; G.p.inv = 0;
+    simulate(1 / 60);
+    const splashOk = !G.p.alive && G.p.death === 'splash' && G.lives === lives2 - 1;
+    add('hazard', crashOk && splashOk, 'truck collision -> ' + (crashOk ? 'crash, life lost' : 'no crash') + '; water gap -> ' + (splashOk ? 'splash, life lost' : 'no splash'));
+    G.lives = 3; simulate(1.5);
+    // PICKUP
+    const s1 = G.score;
+    G.pickups.push({ type: 'token', row: G.p.row, x: G.p.x, life: 5, t: 0 });
+    simulate(0.1);
+    add('pickup', G.score === s1 + MECH.pts.token, 'token collected: score ' + s1 + ' -> ' + G.score);
+    // HUD
+    render();
+    const need = ['score', 'hi', 'level', 'progress', 'question', 'lives', 'timer', 'music-icon', 'sfx-icon'];
+    const missing = need.filter(n => !hudLog.has(n));
+    const px = ctx.getImageData(0, 0, W, HUD).data, cols = new Set();
+    for (let i = 0; i < px.length; i += 4 * 7) cols.add(px[i] << 16 | px[i + 1] << 8 | px[i + 2]);
+    add('hud', !missing.length && cols.size > 5, 'drawn: ' + need.filter(n => hudLog.has(n)).join(', ') + (missing.length ? '; missing: ' + missing.join(', ') : '') + '; ' + cols.size + ' colours in the top bar');
+    // AUDIO: music and sound effects switch separately
+    const m0 = settings.music, f0 = settings.sfx;
+    action('music', 'key');
+    const a1 = settings.music === !m0 && settings.sfx === f0 && Snd.musTarget === 0 && Snd.fxTarget > 0;
+    action('music', 'key'); action('sfx', 'key');
+    const a2 = settings.music === m0 && settings.sfx === !f0 && Snd.musTarget > 0 && Snd.fxTarget === 0;
+    action('sfx', 'key');
+    add('audio', a1 && a2 && SONGS.game.len === 128 && SONGS.title.len === 64, 'M turns only music off (music ' + (a1 ? 'off, effects on' : 'wrong') + '), N turns only effects off (' + (a2 ? 'music on, effects off' : 'wrong') + '); audio engine ' + (Snd.ctx ? 'running: ' + Snd.ctx.state : 'not started (no audio device)'));
+    // DIFFICULTY: the fastest level is still crossable
+    G.level = 4; applyLevel(); G.lives = 3;
+    const ans0 = G.answered, d0 = G.deaths; let st = 0;
+    while (st < 120 && G.answered < ans0 + 2) { if (G.lives < 2 && G.p.alive) G.lives = 3; simulate(0.5, true); st += 0.5; if (G.phase === 'reveal') simulate(4); }
+    add('level4', G.answered >= ans0 + 2, 'at level 4 (speed x' + speedMult(4).toFixed(2) + ', virus on) the autopilot answered ' + (G.answered - ans0) + ' questions in ' + st.toFixed(1) + ' s with ' + (G.deaths - d0) + ' crashes/splashes');
+    G.lives = 3; G.level = 1; applyLevel();
+    // END + NAME + HIGH SCORES
+    G.lives = 1; G.p.row = 2; G.p.x = gapX; G.p.inv = 0;
+    for (let x = 40; x < W - 40; x += 4) if (!supportAt(2, x)) { G.p.x = x; break; }
+    simulate(2);
+    const overOk = state === 'results';
+    const finalScore = G.score;
+    simulate(1.5); action('confirm', 'key');
+    const nameOk = state === 'name';
+    nameBuf.fill(' '); nameCur = 0;
+    for (const ch of 'TESTER') nameKey({ key: ch });
+    nameKey({ key: 'Enter' });
+    const saved = loadScores().find(s => s.name === 'TESTER' && s.score === finalScore);
+    render();
+    add('scores', overOk && nameOk && saved && state === 'scores' && topScores(G.mode, 10).some(s => s.id === saved.id), 'game over -> results (score ' + finalScore + ') -> typed name TESTER -> saved; hall of fame shows it: ' + !!saved);
+    saveScores(loadScores().filter(s => s.name !== 'TESTER'));
+  } catch (e) {
+    add('error', false, String(e && e.stack || e));
+  }
+  const out = { version: 1, steps };
+  document.getElementById('selftest-result').textContent = JSON.stringify(out);
+  document.title = 'SELFTEST_DONE';
+  return out;
+}
+
+/* ---------- boot ---------- */
+bg = buildBg();
+resize();
+newGame(true);
+Snd.quiet = false;
+Snd.play('title');
+if (MODE_SELFTEST) { Snd.init(); runSelfTest(); }
+else {
+  const shot = params.get('shot');
+  if (shot === 'play') { state = 'play'; }
+  else if (shot === 'fame' || shot === 'howto') titlePage = shot === 'fame' ? 1 : 2;
+  else if (shot === 'results' || shot === 'name' || shot === 'scores') {
+    newGame(false); G.score = 4280; G.correct = 9; G.answered = 12; G.bestStreak = 5; G.level = 4;
+    G.log = QUESTIONS.slice(0, 12).map((q, i) => ({ q: q.q, a: q.a, picked: i % 4 ? q.a : q.w[0], ok: i % 4 !== 0, f: q.f }));
+    endGame(true);
+    if (shot !== 'results') { goName(); for (const ch of 'ALEX') nameKey({ key: ch }); }
+    if (shot === 'scores') saveName();
+  }
+  lastT = performance.now(); frame();
+}
+// unlock audio on first touch or click anywhere
+window.addEventListener('pointerdown', () => Snd.init(), { once: false });
+window.PodHopper = { selfTest: runSelfTest };
+})();
+</script>
+</body>
+</html>
