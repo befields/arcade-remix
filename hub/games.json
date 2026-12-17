@@ -240,9 +240,9 @@
         "OpenShift",
         "Ansible"
       ],
-      "blurb": "A 60-second command rush. Type real commands to build the longest train: every new one adds a carriage and the departure board tells you what it does. Clear a line's target for extra time, and crack the Express clue for double points.",
-      "learn": "Everyday Linux and RHEL commands plus the container, OpenShift and Ansible CLIs (podman, skopeo, oc, helm, ansible-navigator and more), and what each one does.",
-      "time": "1–2 min",
+      "blurb": "Study a train of commands and what each one does. Then the sentences go blank: name the command for each job and that carriage departs, while a missed one waits on the siding for a second try. Eight trains from Linux basics to deep cuts, with review trains between, then the 60-second Expert rush.",
+      "learn": "Which command does which job across Linux, containers, OpenShift and Ansible (podman, skopeo, oc, helm, ansible-navigator and more), the common form of each one, and where to read more (man, --help, ansible-doc).",
+      "time": "2 min a train",
       "players": "1P",
       "controls": [
         "keyboard",

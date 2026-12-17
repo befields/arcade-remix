@@ -80,10 +80,10 @@ A retro pixel crossing quiz with chiptune music. Hop into the gate with the righ
 Hatbot collects true data cards, trains an AI model in the lab and walks it out through the gate. 25 rooms, each proven solvable.
 </td>
 <td width="33%" valign="top">
-<a href="https://github.com/befields/exit-0"><img src="hub/peeks/exit-0.webp" alt="$ exit 0: a departure board of typed commands"></a>
+<a href="https://github.com/befields/exit-0"><img src="hub/peeks/exit-0.webp" alt="$ exit 0: a learning train of commands, each carriage with what it does"></a>
 <b><a href="https://github.com/befields/exit-0">$ exit 0</a></b><br>
-<sub>Typing · 1–2 min · Linux, Containers, OpenShift, Ansible</sub><br>
-A 60-second command rush. Every real command you type adds a carriage to your train, and the departure board says what it does.
+<sub>Typing · 2 min a train · Linux, Containers, OpenShift, Ansible</sub><br>
+Study a train of commands and what each one does, then name the command for each job as the carriages depart. Eight trains from Linux basics to deep cuts, then the 60-second Expert rush.
 </td>
 <td width="33%" valign="top">
 <a href="https://github.com/befields/command-quest"><img src="hub/peeks/command-quest.webp" alt="Command Quest: the Operator facing an enemy on Shell Street"></a>
