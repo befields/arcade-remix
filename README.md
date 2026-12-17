@@ -92,6 +92,14 @@ Study a train of commands and what each one does, then name the command for each
 Five worlds, from Shell Street to Service Harbor. Beat each enemy by typing a real Linux command in a simulated shell.
 </td>
 </tr>
+<tr>
+<td width="33%" valign="top">
+<a href="https://github.com/befields/reconcile"><img src="hub/peeks/reconcile.webp" alt="Reconcile: a 3D tower defense in a red canyon, with the plan panel open"></a>
+<b><a href="https://github.com/befields/reconcile">Reconcile</a></b><br>
+<sub>Tower defense · About 5 min a chapter · Kubernetes, OpenShift</sub><br>
+Don't fix towers by hand: change the plan, and the robot builds until reality matches. Ten chapters, from pods to autoscaling, with a Field Guide that teaches each idea before it's asked.
+</td>
+</tr>
 </table>
 
 Click a screenshot to open that game's repository, or [play them all in the arcade](https://befields.github.io/arcade-remix/).
