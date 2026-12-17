@@ -34,7 +34,7 @@ Docs teach you what a command does. A game makes you use it under a timer, get i
 <table>
 <tr>
 <td width="33%" valign="top">
-<a href="https://github.com/befields/gatekeeper"><img src="hub/peeks/gatekeeper.webp" alt="Gatekeeper: a pixel-art night shift at the cluster gate"></a>
+<a href="https://github.com/befields/gatekeeper"><img src="hub/peeks/gatekeeper.webp" alt="Gatekeeper: Lumen Bay, the title screen over a dark 3D city, listing the eight districts and the networking each one teaches"></a>
 <b><a href="https://github.com/befields/gatekeeper">Gatekeeper</a></b><br>
 <sub>Arcade · 3–10 min · Security, Containers, OpenShift</sub><br>
 Guard the gate to the cluster. Let container images through, send them back to be fixed, or block them before they reach production.
