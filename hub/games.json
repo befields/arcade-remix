@@ -15,13 +15,14 @@
       "sourceOpen": "sources/gatekeeper/gatekeeper-open.html",
       "kind": "Arcade",
       "topics": [
+        "Networking",
         "Security",
-        "Containers",
+        "Ansible",
         "OpenShift"
       ],
-      "blurb": "Guard the gate to the cluster. Container images roll in as crates, rail cars and pods: let them through, send them back to be fixed, or block them before they reach production.",
-      "learn": "Image signing, CVEs, root and privileged containers, SBOMs, mirrored registries and runtime policies.",
-      "time": "3–10 min",
+      "blurb": "A storm has taken Lumen Bay offline. You're the night-shift network engineer: bring the city back district by district in 3D, from the cables up, then hold the Gate until sunrise.",
+      "learn": "Networking from the cable up: copper, fiber and Wi-Fi, switches and VLANs, IP addresses and DHCP, routers and TTL, ports and TCP or UDP, DNS and TLS, then Ansible network automation, OpenShift routes and network policies, firewalld and Event-Driven Ansible.",
+      "time": "5–10 min a district",
       "players": "1P",
       "controls": [
         "keyboard",
@@ -29,11 +30,10 @@
         "gamepad"
       ],
       "color": "#ee0000",
-      "build": "Open gatekeeper.html. Tests: npm ci && npm test (headless Chrome).",
+      "build": "Source in src/. npm ci && npm run build writes both editions; npm test runs the headless Chrome tests.",
       "help": [
-        "New cargo shapes and scenes",
-        "More rule levels for a world",
-        "Fact cards for more Red Hat products",
+        "More levels and twists for an hour",
+        "IPv6, a later night",
         "Translations"
       ],
       "public": true
