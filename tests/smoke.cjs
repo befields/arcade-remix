@@ -1,6 +1,7 @@
 // Headless smoke test for both built editions of the arcade (run after the build):
 // every page loads with no errors, makes no network requests, lists every game,
-// browses with the keyboard, and opens the selected game in the play cabinet.
+// browses with the keyboard, opens the selected game in the play cabinet, and opens a renamed
+// game from its old #play= link.
 // Usage: node tests/smoke.cjs   (CHROME_PATH overrides /usr/bin/google-chrome)
 const fs = require('fs');
 const path = require('path');
@@ -42,6 +43,18 @@ async function check(browser, file, title) {
   // A game's own errors are its repository's CI's job; show them here without failing the arcade.
   if (errors.length) console.warn(`warn ${file}: the opened game reported: ${errors.join(' | ')}`);
   if (requests.length) fails.push('network requests: ' + requests.join(', '));
+  // a renamed game's old #play= link still opens it (oldIds in games.json)
+  for (const g of games) for (const old of g.oldIds || []) {
+    if (!/^[\w-]+$/.test(old)) { fails.push(`oldIds entry "${old}" is not a plain id`); continue; }
+    const p2 = await browser.newPage();
+    await p2.goto('file://' + path.resolve(file));
+    await sleep(1500);
+    await p2.evaluate((h) => { location.hash = h; }, '#play=' + old);
+    await sleep(1500);
+    const s2 = await p2.$eval('iframe', (f) => f.getAttribute('src') || '').catch(() => '');
+    if (s2 !== 'games/' + g.file) fails.push(`#play=${old} opened "${s2}", expected games/${g.file}`);
+    await p2.close();
+  }
   console.log(`${fails.length ? 'FAIL' : 'ok  '} ${file}: ${tiles.length} games, opened ${src || 'nothing'}`);
   return fails.map((f) => `${file}: ${f}`);
 }

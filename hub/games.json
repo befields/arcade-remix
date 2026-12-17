@@ -197,11 +197,14 @@
       "public": true
     },
     {
-      "id": "signed-and-sealed",
+      "id": "model-behavior",
+      "oldIds": [
+        "signed-and-sealed"
+      ],
       "title": "Model Behavior",
-      "file": "signed-and-sealed.html",
-      "source": "sources/signed-and-sealed/model-behavior.html",
-      "sourceOpen": "sources/signed-and-sealed/model-behavior-open.html",
+      "file": "model-behavior.html",
+      "source": "sources/model-behavior/model-behavior.html",
+      "sourceOpen": "sources/model-behavior/model-behavior-open.html",
       "kind": "Puzzle",
       "topics": [
         "AI"
