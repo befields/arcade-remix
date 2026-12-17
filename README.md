@@ -74,10 +74,10 @@ A retro pixel crossing quiz with chiptune music. Hop into the gate with the righ
 </tr>
 <tr>
 <td width="33%" valign="top">
-<a href="https://github.com/befields/signed-and-sealed"><img src="hub/peeks/signed-and-sealed.webp" alt="Signed and Sealed: Hatbot in the pipeline vault"></a>
-<b><a href="https://github.com/befields/signed-and-sealed">Signed &amp; Sealed</a></b><br>
-<sub>Puzzle · 5–30 min · Security, Supply chain</sub><br>
-Hatbot walks the signed release out through the deploy gate. 25 rooms, each proven solvable.
+<a href="https://github.com/befields/signed-and-sealed"><img src="hub/peeks/signed-and-sealed.webp" alt="Model Behavior: Hatbot, a small robot in a red fedora, in a puzzle room"></a>
+<b><a href="https://github.com/befields/signed-and-sealed">Model Behavior</a></b><br>
+<sub>Puzzle · 5–30 min · AI</sub><br>
+Hatbot collects true data cards, trains an AI model in the lab and walks it out through the gate. 25 rooms, each proven solvable.
 </td>
 <td width="33%" valign="top">
 <a href="https://github.com/befields/exit-0"><img src="hub/peeks/exit-0.webp" alt="$ exit 0: a departure board of typed commands"></a>
@@ -101,7 +101,7 @@ Click a screenshot to open that game's repository, or [play them all in the arca
 <table>
 <tr>
 <td width="50%" valign="top">
-<a href="https://befields.github.io/arcade-remix/"><img src="docs/screenshots/light.webp" alt="The Red Hat edition in light mode, showing Signed and Sealed"></a>
+<a href="https://befields.github.io/arcade-remix/"><img src="docs/screenshots/light.webp" alt="The Red Hat edition in light mode"></a>
 <b>Red Hat Arcade Remix</b><br>
 The official Red Hat logo and fonts, in dark or light.
 </td>

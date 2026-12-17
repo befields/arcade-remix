@@ -195,17 +195,16 @@
     },
     {
       "id": "signed-and-sealed",
-      "title": "Signed & Sealed",
+      "title": "Model Behavior",
       "file": "signed-and-sealed.html",
-      "source": "sources/signed-and-sealed/signed-and-sealed.html",
-      "sourceOpen": "sources/signed-and-sealed/signed-and-sealed-open.html",
+      "source": "sources/signed-and-sealed/model-behavior.html",
+      "sourceOpen": "sources/signed-and-sealed/model-behavior-open.html",
       "kind": "Puzzle",
       "topics": [
-        "Security",
-        "Supply chain"
+        "AI"
       ],
-      "blurb": "Hatbot collects every commit, opens the pipeline vault and walks the signed release out through the deploy gate. 25 rooms, each proven solvable.",
-      "learn": "Software supply-chain security: signing, provenance, scanning and policy.",
+      "blurb": "Hatbot collects true data cards, trains an AI model in the lab and walks it out through the gate. A 3D block-pushing puzzle with 25 rooms, each proven solvable.",
+      "learn": "The AI words everyone is using, in plain words: AI model, training data, LLM, open model, inference, prompt, prompt injection, hallucination, RAG, guardrails and fine-tuning.",
       "time": "5–30 min",
       "players": "1P",
       "controls": [
