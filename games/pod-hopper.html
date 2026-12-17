@@ -49,76 +49,250 @@ const GAME_CONFIG = {
 };
 
 /* =====================================================================
-   QUESTION BANK  (k = kind, q = question, a = right answer,
-   w = three wrong answers, f = short fact shown afterwards)
-   Answers must be 15 characters or fewer to fit on a gate.
+   QUESTION BANK  (l = level 1-4, k = kind, q = question, a = right answer,
+   w = three wrong answers, f = the fact shown afterwards (the "why"),
+   u = where to go deeper: a docs page or a man page)
+   A gate label is one or two lines of up to 15 characters each (it wraps
+   at a space or after a hyphen). Every label also needs a GLOSS line,
+   so a wrong pick can say what that choice really is.
+   Sources for every line: docs/facts.md
    ===================================================================== */
-const QUESTIONS = [
- {k:'Know the tech', q:'Which tool automates IT tasks with simple YAML playbooks?', a:'Ansible', w:['Podman','Quarkus','Ceph'], f:'Ansible is agentless: it connects over SSH and runs tasks written in YAML playbooks.'},
- {k:'Know the tech', q:'Which container engine runs containers without a background daemon?', a:'Podman', w:['Buildah','Skopeo','Ansible'], f:'Podman is daemonless and can run containers rootless, as a normal user.'},
- {k:'Know the tech', q:"What is Red Hat's enterprise Kubernetes application platform?", a:'OpenShift', w:['Satellite','Fedora','Quay'], f:'OpenShift builds on Kubernetes and adds developer tools, security and operations.'},
- {k:'Know the tech', q:'Which command installs packages on RHEL 9?', a:'dnf', w:['apt','pacman','zypper'], f:'DNF is the package manager on RHEL 8 and 9. Try: sudo dnf install httpd'},
- {k:'Know the tech', q:'Which security feature labels every file and process to enforce access rules?', a:'SELinux', w:['sudo','firewalld','chmod'], f:'SELinux enforces mandatory access control. Check its mode with: getenforce'},
- {k:'Know the tech', q:'Which command starts, stops and enables services on RHEL?', a:'systemctl', w:['journalctl','dnf','crontab'], f:'sudo systemctl enable --now httpd starts a service and enables it at boot.'},
- {k:'Know the tech', q:'Which tool copies and inspects container images in registries without pulling them?', a:'Skopeo', w:['Buildah','Podman','kubectl'], f:'skopeo inspect and skopeo copy work directly with remote registries.'},
- {k:'Know the tech', q:'Which tool builds OCI container images without a daemon?', a:'Buildah', w:['Skopeo','Cockpit','Leapp'], f:'Buildah builds images from a Containerfile, or step by step from a script.'},
- {k:'Know the tech', q:'Which Kubernetes-native Java framework is known for fast startup and low memory?', a:'Quarkus', w:['Tekton','Ceph','Istio'], f:'Quarkus is tuned for containers and can compile apps to native executables.'},
- {k:'Know the tech', q:'What is the smallest deployable unit in Kubernetes?', a:'Pod', w:['Node','Route','Cluster'], f:'A pod holds one or more containers that share network and storage.'},
- {k:'Know the tech', q:'Which of these is the OpenShift command-line tool?', a:'oc', w:['helm','ostree','virsh'], f:'oc does everything kubectl does, plus extras like oc login and oc new-app.'},
- {k:'Upstream match', q:'In which community Linux distro do many future RHEL features first appear?', a:'Fedora', w:['Debian','Alpine','Arch'], f:'Fedora innovations flow into CentOS Stream, the upstream of RHEL.'},
- {k:'Know the tech', q:'Which freely shareable RHEL-based images are made for building containers?', a:'UBI', w:['ISO','RPM','OVA'], f:'Universal Base Images can be used and shared freely, even off Red Hat platforms.'},
- {k:'Know the tech', q:'In Ansible, what lists the hosts you want to manage?', a:'Inventory', w:['Playbook','Module','Handler'], f:'An inventory can be a simple INI or YAML file, or built from a cloud.'},
- {k:'Know the tech', q:'What bundles Ansible roles, modules and plugins for easy sharing?', a:'Collection', w:['Inventory','Facts','Vault'], f:'Install one with: ansible-galaxy collection install <name>'},
- {k:'Know the tech', q:'Which OpenShift object exposes a service at an outside hostname?', a:'Route', w:['Pod','Secret','Node'], f:'A route gives a service an external hostname. Try: oc expose service myapp'},
- {k:'Know the tech', q:'Which open source project provides block, file and object storage in one system?', a:'Ceph', w:['Kafka','Istio','Tekton'], f:'Ceph is software-defined storage behind Red Hat Ceph Storage.'},
- {k:'Customer says', q:'"We patch 2,000 RHEL servers by hand every month!" Which product helps most?', a:'Satellite', w:['Quarkus','Quay','Tekton'], f:'Red Hat Satellite handles content, patching and provisioning at scale.'},
- {k:'Know the tech', q:'Which Kubernetes object stores sensitive data such as passwords and tokens?', a:'Secret', w:['ConfigMap','Route','Pod'], f:'Secrets keep sensitive values out of your images and app code.'},
- {k:'Know the tech', q:'Which Kubernetes object stores non-secret settings for your app?', a:'ConfigMap', w:['Secret','Operator','Ingress'], f:'ConfigMaps inject settings as variables or files, so one image fits every stage.'},
- {k:'Know the tech', q:'What packages the know-how to install and run an app on Kubernetes?', a:'Operator', w:['Daemon','Pipeline','Playbook'], f:'Operators automate installs, upgrades and day-2 tasks. Find them in OperatorHub.'},
- {k:'Name that output', q:'Which command printed this:  /home/student', a:'pwd', w:['cd','ls','whoami'], f:'pwd = print working directory. Use cd to move and ls to list files.'},
- {k:'Know the tech', q:"Which command changes a file's permissions?", a:'chmod', w:['chown','mkdir','touch'], f:'chmod 755 script.sh gives the owner full access, others read and run.'},
- {k:'Know the tech', q:'Which command reads the logs collected by systemd?', a:'journalctl', w:['systemctl','top','crontab'], f:'journalctl -u sshd -f follows the logs of one service live.'},
- {k:'Customer says', q:'"We want to spot risks on our RHEL servers before they cause outages."', a:'Insights', w:['Leapp','Cockpit','Skopeo'], f:'Red Hat Insights comes with RHEL subscriptions and suggests fixes, even playbooks.'},
- {k:'Know the tech', q:'Which web console lets you manage a RHEL server from your browser?', a:'Cockpit', w:['Skopeo','Quay','Tekton'], f:'Run: sudo systemctl enable --now cockpit.socket  then browse to port 9090.'},
- {k:'Know the tech', q:'Which tool upgrades RHEL in place to the next major version?', a:'Leapp', w:['kpatch','tuned','Buildah'], f:'Leapp runs a pre-upgrade check first, then upgrades, for example RHEL 8 to 9.'},
- {k:'Know the tech', q:'Which feature applies kernel security fixes without a reboot?', a:'kpatch', w:['Leapp','tuned','grubby'], f:'Kernel live patching keeps critical systems running while they get patched.'},
- {k:'Upstream match', q:'Which upstream project runs virtual machines on Kubernetes, like pods?', a:'KubeVirt', w:['Knative','Istio','Tekton'], f:'KubeVirt is the upstream of OpenShift Virtualization.'},
- {k:'Upstream match', q:'Which CI/CD project is the base of OpenShift Pipelines?', a:'Tekton', w:['Argo CD','Istio','Quarkus'], f:'Tekton pipelines run each step in a container, right on the cluster.'},
- {k:'Upstream match', q:'Which project powers OpenShift GitOps, keeping clusters in sync with Git?', a:'Argo CD', w:['Tekton','Helm','Kafka'], f:'Argo CD keeps comparing the cluster with Git and fixes any drift.'},
- {k:'Upstream match', q:'Which project is the base of OpenShift Service Mesh?', a:'Istio', w:['Ceph','Kafka','Quarkus'], f:'A service mesh adds traffic control, mTLS and observability between services.'},
- {k:'Upstream match', q:'Which project powers OpenShift Serverless, scaling apps down to zero?', a:'Knative', w:['KubeVirt','Tekton','Ceph'], f:'Knative scales workloads up on demand and down to zero when idle.'},
- {k:'Know the tech', q:'Which container runtime does OpenShift use underneath Kubernetes?', a:'CRI-O', w:['Podman','Buildah','KVM'], f:'CRI-O is a lightweight container runtime made just for Kubernetes.'},
- {k:'Know the tech', q:'Which registry stores container images and scans them for vulnerabilities?', a:'Quay', w:['Ceph','Satellite','Skopeo'], f:'Red Hat Quay stores images and scans them for known vulnerabilities.'},
- {k:'Know the tech', q:'What file format are Ansible playbooks written in?', a:'YAML', w:['XML','CSV','INI'], f:'YAML is easy to read: indentation shows structure, list items start with a dash.'},
- {k:'Know the tech', q:'How does Ansible usually connect to the Linux hosts it manages?', a:'SSH', w:['FTP','Telnet','SMTP'], f:'No agent needed: Ansible pushes small modules over SSH, runs them, cleans up.'},
- {k:'Know the tech', q:'Which Ansible feature keeps passwords and keys encrypted?', a:'Vault', w:['Inventory','Facts','Galaxy'], f:'Encrypt a file with: ansible-vault encrypt secrets.yml'},
- {k:'Know the tech', q:'What do you call running containers as a normal user, without root?', a:'Rootless', w:['Privileged','Detached','Sidecar'], f:'Rootless Podman limits the damage if a container is ever compromised.'},
- {k:'Know the tech', q:'Which Kubernetes object keeps a set number of pods running and rolls out updates?', a:'Deployment', w:['Secret','Route','Namespace'], f:'Change the image in a deployment and it rolls out new pods step by step.'},
- {k:'Know the tech', q:'Which command searches for text inside files?', a:'grep', w:['cat','sort','touch'], f:'Example: grep -i error /var/log/messages'},
- {k:'Know the tech', q:'Which command shows free disk space on mounted filesystems?', a:'df', w:['du','free','top'], f:'Use df -h for readable sizes; du shows the space used by folders.'},
- {k:'Know the tech', q:'Which RHEL service manages firewall zones and rules?', a:'firewalld', w:['SELinux','sshd','chronyd'], f:'Example: sudo firewall-cmd --add-service=http --permanent'},
- {k:'Know the tech', q:'Which service keeps the system clock in sync on RHEL?', a:'chronyd', w:['crond','sshd','tuned'], f:'chrony syncs time with NTP servers. Check it with: chronyc tracking'},
- {k:'Know the tech', q:'Which RHEL tool applies performance profiles such as throughput-performance?', a:'tuned', w:['kpatch','chronyd','Leapp'], f:'List the profiles with: tuned-adm list'},
- {k:'Know the tech', q:'Which open source project adds new knowledge and skills to AI models?', a:'InstructLab', w:['Tekton','Quarkus','Knative'], f:'InstructLab uses a taxonomy and synthetic data to tune language models.'},
- {k:'Know the tech', q:'Which tool boots a container image as the operating system in RHEL image mode?', a:'bootc', w:['Leapp','kpatch','Skopeo'], f:'Image mode lets you build, test and ship your OS just like an app container.'},
- {k:'Upstream match', q:'Which community project is the upstream of Ansible automation controller?', a:'AWX', w:['Galaxy','Vault','Molecule'], f:'AWX adds a web UI, REST API and scheduling on top of Ansible.'},
- {k:'Know the tech', q:'What splits one Kubernetes cluster into isolated workspaces for teams?', a:'Namespace', w:['Pod','Node','Volume'], f:'In OpenShift a project is a namespace with extra access controls.'},
- {k:'Know the tech', q:'Which event streaming platform moves huge flows of messages in real time?', a:'Kafka', w:['Ceph','Ansible','Cockpit'], f:'Red Hat runs Apache Kafka on OpenShift with Streams for Apache Kafka.'},
- {k:'Know the tech', q:'Which Kubernetes package manager installs apps from charts?', a:'Helm', w:['dnf','Tekton','Quay'], f:'The OpenShift developer console can browse and install Helm charts.'},
- {k:'Know the tech', q:'Which Red Hat AI assistant writes Ansible tasks from plain English?', a:'Lightspeed', w:['Insights','Galaxy','Cockpit'], f:'Ansible Lightspeed turns natural language prompts into playbook tasks.'},
- {k:'Then and now', q:'Ansible Tower is now called automation...', a:'Controller', w:['Satellite','Insights','Navigator'], f:'In Ansible Automation Platform 2, Tower became automation controller.'},
- {k:'Then and now', q:'CodeReady Workspaces is now called OpenShift...', a:'Dev Spaces', w:['Pipelines','GitOps','Local'], f:'OpenShift Dev Spaces gives every developer a ready workspace in the browser.'},
- {k:'Then and now', q:'Red Hat Single Sign-On became the Red Hat build of which project?', a:'Keycloak', w:['Quarkus','Kafka','Ceph'], f:'Keycloak handles login, single sign-on and identity for your apps.'},
- {k:'Upstream match', q:'Which upstream project is the core of Red Hat Satellite?', a:'Foreman', w:['Fedora','Cockpit','AWX'], f:'Satellite builds on Foreman with Katello, Pulp and Candlepin.'},
- {k:'Upstream match', q:'OKD is the community distribution behind which product?', a:'OpenShift', w:['Satellite','Ansible','RHEL'], f:'OKD is the community Kubernetes distribution that OpenShift is built from.'},
- {k:'Name that output', q:'Which command printed just one word:  Enforcing', a:'getenforce', w:['whoami','uname','hostname'], f:'getenforce shows the SELinux mode: Enforcing, Permissive or Disabled.'},
- {k:'Name that output', q:'Which command printed:  Active: active (running)', a:'systemctl', w:['journalctl','uptime','dnf'], f:'systemctl status <service> shows whether a service is running.'},
- {k:'Name that output', q:'Which command printed:  CONTAINER ID  IMAGE  COMMAND  CREATED  STATUS', a:'podman ps', w:['podman rmi','oc whoami','dnf list'], f:'podman ps lists running containers; add -a to see stopped ones too.'},
- {k:'Odd one out', q:'Odd one out: which of these is NOT a container tool?', a:'Leapp', w:['Podman','Buildah','Skopeo'], f:'Leapp upgrades RHEL between major versions. The rest work with containers.'},
- {k:'Odd one out', q:'Odd one out: which of these is NOT a Kubernetes object?', a:'Playbook', w:['Pod','Service','Secret'], f:'A playbook belongs to Ansible. Pods, services and secrets are Kubernetes objects.'},
- {k:'Customer says', q:'"Our Java apps start too slowly and use too much memory in containers."', a:'Quarkus', w:['Satellite','Leapp','Ceph'], f:'Quarkus apps start in milliseconds and pack densely on Kubernetes.'},
- {k:'Customer says', q:'"We want to run our VMs and containers side by side on one platform."', a:'OpenShift', w:['Satellite','Insights','Cockpit'], f:'OpenShift Virtualization runs VMs right next to containers.'},
+const LEVELS = [
+  null,
+  { name: "WHAT IT'S FOR", learn: ['Pick the right tool for a job: containers, RHEL, Kubernetes, Ansible.', 'Say why the other choices do not fit.'],
+    can: 'PICK THE TOOL FOR A JOB' },
+  { name: 'WHERE IT COMES FROM', learn: ['Name the open source project behind a Red Hat product.', 'Know the new name of a renamed product.'],
+    can: 'NAME THE UPSTREAM OR NEW NAME' },
+  { name: 'READ THE OUTPUT', learn: ['Tell which command printed a line of output.', 'Know what to run to check a service, a pod, the disk or the clock.'],
+    can: 'TELL WHICH COMMAND PRINTED IT' },
+  { name: 'THE CUSTOMER SAYS', learn: ["Match a customer's problem to the Red Hat product that solves it.", 'Spot the odd one out in a product family.'],
+    can: 'MATCH A PROBLEM TO A PRODUCT' },
 ];
+const APPLIED_KINDS = ['Customer says', 'Name that output', 'Odd one out'];
+const LEARN = ["YOU'LL LEARN TO:", 'PICK THE RIGHT TOOL OR PRODUCT FOR A JOB OR A CUSTOMER PROBLEM,',
+  'NAME THE OPEN SOURCE PROJECT BEHIND A PRODUCT, AND',
+  'TELL WHICH COMMAND PRINTED A LINE OF OUTPUT.'];
+const QUESTIONS = [
+ // ---- Level 1: what it's for (pick the tool for a job) ----
+ {l:1, k:'Pick the tool', q:'You need to copy an image from one registry to another without pulling it first. Which tool?', a:'Skopeo', w:['Buildah','Podman','Quay'], f:'skopeo copy moves an image straight from registry to registry, and skopeo inspect reads a remote image without pulling it.', u:'man skopeo-copy'},
+ {l:1, k:'Pick the tool', q:'A CI job must build an OCI image, and there is no container daemon on the runner. Which tool?', a:'Buildah', w:['Skopeo','CRI-O','Quay'], f:'Buildah builds OCI images from a Containerfile, or step by step from a script, without a daemon.', u:'man buildah-build'},
+ {l:1, k:'Pick the tool', q:'Containers on a shared host must not get root on the host if one is broken into. How do you run them?', a:'Rootless Podman', w:['sudo podman','Privileged mode','--net=host'], f:'Rootless Podman runs containers as your own user, so a container breakout lands as that user, not as root.', u:'docs.redhat.com: RHEL 9, Building, running and managing containers'},
+ {l:1, k:'Pick the tool', q:'A server must get a critical kernel security fix today, with no reboot. What do you use?', a:'kpatch', w:['Leapp','tuned','dnf upgrade'], f:'Kernel live patching (kpatch) applies fixes for selected Critical and Important kernel CVEs to the running kernel, with no reboot.', u:'docs.redhat.com: RHEL 9, Managing, monitoring and updating the kernel'},
+ {l:1, k:'Pick the tool', q:'You need to move a RHEL 8 server to RHEL 9 in place, keeping its apps and settings. Which tool?', a:'Leapp', w:['kpatch','dnf upgrade','bootc'], f:'Leapp runs a pre-upgrade report first, then upgrades in place to the next major version.', u:'docs.redhat.com: Upgrading from RHEL 8 to RHEL 9'},
+ {l:1, k:'Pick the tool', q:'You want to manage one RHEL server from a web browser: services, logs, storage. Which tool?', a:'Cockpit', w:['Satellite','Red Hat Lightspeed','Quay'], f:'The RHEL web console (Cockpit) runs on port 9090. Turn it on with: sudo systemctl enable --now cockpit.socket', u:'docs.redhat.com: Managing systems using the RHEL 9 web console'},
+ {l:1, k:'Pick the tool', q:'Your app needs settings that change between test and production, and they are not secret. Where do they go?', a:'ConfigMap', w:['Secret','Route','Namespace'], f:'A ConfigMap holds non-secret settings as key-value pairs that pods read as variables or files, so one image fits every stage.', u:'kubernetes.io/docs: ConfigMaps'},
+ {l:1, k:'Pick the tool', q:'A database password must stay out of the container image. Which Kubernetes object holds it?', a:'Secret', w:['ConfigMap','Annotation','Label'], f:'A Secret holds small sensitive values. By default they are only base64-encoded, so limit who can read them.', u:'kubernetes.io/docs: Secrets'},
+ {l:1, k:'Pick the tool', q:'Your web app on OpenShift needs a hostname that people outside the cluster can reach. What do you create?', a:'Route', w:['Pod','ConfigMap','Namespace'], f:'A route exposes a service at a hostname outside the cluster. Try: oc expose service myapp', u:'docs.redhat.com: OpenShift, Ingress and load balancing, Configuring routes'},
+ {l:1, k:'Pick the tool', q:'Each team needs its own isolated space with its own access rules in one cluster. What do you give them?', a:'Namespace', w:['Node','Pod','Deployment'], f:'In OpenShift, a project is a Kubernetes namespace with extra annotations; access is granted per project.', u:'docs.redhat.com: OpenShift, Building applications, Working with projects'},
+ {l:1, k:'Pick the tool', q:'You want 3 copies of your app always running, and new versions rolled out pod by pod. Which object?', a:'Deployment', w:['ReplicaSet','Pod','Job'], f:'A Deployment manages ReplicaSets: change its image and it rolls out new pods step by step. A ReplicaSet alone only keeps the count.', u:'kubernetes.io/docs: Deployments'},
+ {l:1, k:'Pick the tool', q:'A database server should run the throughput-performance tuning profile. Which tool sets it?', a:'tuned', w:['chronyd','kpatch','firewalld'], f:'TuneD applies tuning profiles. Try: sudo tuned-adm profile throughput-performance', u:'docs.redhat.com: RHEL 9, Monitoring and managing system status and performance'},
+ {l:1, k:'Pick the tool', q:'The clocks on your servers drift apart, and logs no longer line up. Which service fixes that?', a:'chronyd', w:['crond','tuned','sshd'], f:'chronyd keeps the system clock in sync with NTP servers. Check it with: chronyc tracking', u:'docs.redhat.com: RHEL 9, Configuring time synchronization'},
+ {l:1, k:'Pick the tool', q:'Web traffic must be allowed in on a RHEL 9 server. Which command opens it?', a:'firewall-cmd', w:['setenforce','semanage','systemctl'], f:'sudo firewall-cmd --permanent --add-service=http, then sudo firewall-cmd --reload', u:'docs.redhat.com: RHEL 9, Configuring firewalls and packet filters'},
+ {l:1, k:'Pick the tool', q:'Your Ansible passwords must be kept in Git, encrypted. Which Ansible feature does that?', a:'Vault', w:['Inventory','Galaxy','Facts'], f:'ansible-vault encrypt secrets.yml encrypts a file; ansible-playbook decrypts it at run time when you give the vault password.', u:'docs.ansible.com: Protecting sensitive data with Ansible Vault'},
+ {l:1, k:'Pick the tool', q:'You want to share your Ansible roles, modules and plugins as one package. What do you build?', a:'Collection', w:['Inventory','Playbook','Vault'], f:'A collection bundles roles, modules and plugins. Install one with: ansible-galaxy collection install <name>', u:'docs.ansible.com: Using Ansible collections'},
+
+ // ---- Level 2: where it comes from (upstreams and renames) ----
+ {l:2, k:'Upstream match', q:'Which community distro is the upstream of RHEL, just ahead of the next minor release?', a:'CentOS Stream', w:['Fedora','Debian','CentOS Linux'], f:'CentOS Stream sits just ahead of the next RHEL minor release. Fedora is further upstream.', u:'centos.org: CentOS Stream'},
+ {l:2, k:'Upstream match', q:'In which community distro do many new RHEL features appear first, years ahead?', a:'Fedora', w:['Debian','Alpine','openSUSE'], f:'The usual path is Fedora, then CentOS Stream, then RHEL.', u:'docs.fedoraproject.org'},
+ {l:2, k:'Upstream match', q:'OpenShift Virtualization is built from which upstream project?', a:'KubeVirt', w:['oVirt','Knative','Kata Containers'], f:'KubeVirt runs virtual machines as Kubernetes workloads. oVirt was the upstream of Red Hat Virtualization.', u:'kubevirt.io'},
+ {l:2, k:'Upstream match', q:'OpenShift Pipelines is built on which project?', a:'Tekton', w:['Argo CD','Jenkins','Knative'], f:'Tekton runs each pipeline step in a container, on the cluster itself.', u:'docs.redhat.com: Red Hat OpenShift Pipelines'},
+ {l:2, k:'Upstream match', q:'OpenShift GitOps is built on which project?', a:'Argo CD', w:['Tekton','Flux','Helm'], f:'Argo CD compares the cluster with Git and can sync it back when they drift apart.', u:'docs.redhat.com: Red Hat OpenShift GitOps'},
+ {l:2, k:'Upstream match', q:'OpenShift Service Mesh is based on which project?', a:'Istio', w:['Linkerd','Knative','Kafka'], f:'Service Mesh adds traffic control, mutual TLS and observability between services, based on Istio.', u:'docs.redhat.com: Red Hat OpenShift Service Mesh'},
+ {l:2, k:'Upstream match', q:'OpenShift Serverless, which can scale an app down to zero, is based on which project?', a:'Knative', w:['KubeVirt','Tekton','Istio'], f:'Knative Serving scales workloads up on demand and down to zero when idle.', u:'docs.redhat.com: Red Hat OpenShift Serverless'},
+ {l:2, k:'Upstream match', q:'Ansible automation controller grew from which community project?', a:'AWX', w:['Galaxy','Molecule','ansible-lint'], f:'AWX is the upstream of automation controller: a web UI, REST API and task engine on top of Ansible.', u:'github.com/ansible/awx'},
+ {l:2, k:'Upstream match', q:'Red Hat Satellite 6 is built on which upstream project?', a:'Foreman', w:['Spacewalk','Cockpit','AWX'], f:'Satellite 6 builds on Foreman with Katello, Pulp and Candlepin. Spacewalk was the base of the older Satellite 5.', u:'docs.redhat.com: Red Hat Satellite'},
+ {l:2, k:'Upstream match', q:'OKD is a community sibling distribution of which product?', a:'OpenShift', w:['RHEL','Satellite','Fedora'], f:'OKD and OpenShift are sibling distributions: OKD is built from the OpenShift CI stream and shares most of its source code.', u:'okd.io'},
+ {l:2, k:'Upstream match', q:"Which upstream is behind Red Hat's private container registry?", a:'Project Quay', w:['Harbor','Pulp','Clair'], f:'Project Quay is the upstream of Red Hat Quay. Clair is the security scanner it uses.', u:'quay.io: Project Quay'},
+ {l:2, k:'Upstream match', q:'OpenShift Data Foundation stores block, file and object data using which project?', a:'Ceph', w:['Gluster','MinIO','Longhorn'], f:'Ceph provides block, file and object storage in one cluster. Rook runs it on OpenShift for Data Foundation.', u:'docs.redhat.com: Red Hat OpenShift Data Foundation'},
+ {l:2, k:'Upstream match', q:'Red Hat Identity Management (IdM) is built from which project?', a:'FreeIPA', w:['Keycloak','OpenLDAP','Samba'], f:'IdM comes from FreeIPA: an LDAP directory, Kerberos, DNS and certificates managed together.', u:'docs.redhat.com: RHEL 9, Planning Identity Management'},
+ {l:2, k:'Then and now', q:'Ansible Tower is now called automation...', a:'controller', w:['hub','mesh','navigator'], f:'Since Ansible Automation Platform 2, Tower is called automation controller. Hub, mesh and content navigator are other parts of the platform.', u:'docs.redhat.com: Red Hat Ansible Automation Platform'},
+ {l:2, k:'Then and now', q:'CodeReady Workspaces is now called OpenShift...', a:'Dev Spaces', w:['Local','Pipelines','GitOps'], f:'CodeReady Workspaces became OpenShift Dev Spaces. CodeReady Containers became OpenShift Local.', u:'docs.redhat.com: Red Hat OpenShift Dev Spaces'},
+ {l:2, k:'Then and now', q:'Red Hat Single Sign-On was replaced by the Red Hat build of which project?', a:'Keycloak', w:['FreeIPA','Quarkus','Kafka'], f:'The Red Hat build of Keycloak replaces Red Hat Single Sign-On; both come from the Keycloak project.', u:'docs.redhat.com: Red Hat build of Keycloak'},
+
+ // ---- Level 3: read the output (which command printed this?) ----
+ {l:3, k:'Name that output', q:'Which command printed this:   /home/student', a:'pwd', w:['whoami','ls','hostname'], f:'pwd prints the working directory. whoami would print only the user name, student.', u:'man pwd'},
+ {l:3, k:'Name that output', q:'Which command printed just one word:   Enforcing', a:'getenforce', w:['sestatus','uname','hostname'], f:'getenforce prints one word: Enforcing, Permissive or Disabled. sestatus prints a longer report.', u:'man getenforce'},
+ {l:3, k:'Name that output', q:'Which command printed:   Loaded: loaded (...; enabled)   Active: active (running) since Tue...', a:'systemctl status', w:['journalctl','uptime','ps aux'], f:'systemctl status <unit> shows the Loaded and Active lines, the main process and the last log lines.', u:'man systemctl'},
+ {l:3, k:'Name that output', q:'Which command printed:   Dec 16 09:14:02 web1 sshd[1201]: Accepted publickey for student from 192.0.2.5', a:'journalctl', w:['dmesg','last','ps aux'], f:'journalctl reads the systemd journal; journalctl -u sshd shows one service. dmesg shows only kernel messages.', u:'man journalctl'},
+ {l:3, k:'Name that output', q:'Which command printed:   CONTAINER ID  IMAGE  COMMAND  CREATED  STATUS  PORTS  NAMES', a:'podman ps', w:['podman images','oc get pods','podman inspect'], f:'podman ps lists running containers; add -a for stopped ones. podman images lists the images instead.', u:'man podman-ps'},
+ {l:3, k:'Name that output', q:'Which command printed:   REPOSITORY  TAG  IMAGE ID  CREATED  SIZE', a:'podman images', w:['podman ps','skopeo inspect','oc get nodes'], f:'podman images lists the images stored locally. skopeo inspect reads one image in a registry, as JSON.', u:'man podman-images'},
+ {l:3, k:'Name that output', q:'Which command printed:   NAME  READY  STATUS  RESTARTS  AGE', a:'oc get pods', w:['podman ps','oc get nodes','oc status'], f:'oc get pods shows each pod with READY (containers ready of total), STATUS and RESTARTS.', u:'docs.redhat.com: OpenShift CLI tools, OpenShift CLI (oc)'},
+ {l:3, k:'Name that output', q:'Which command printed the user you are logged in to the cluster as:   developer', a:'oc whoami', w:['whoami','oc status','oc get pods'], f:'oc whoami prints your cluster user. Plain whoami prints your Linux user on this machine.', u:'docs.redhat.com: OpenShift CLI tools, OpenShift CLI (oc)'},
+ {l:3, k:'Name that output', q:'Which command printed:   Filesystem  Size  Used  Avail  Use%  Mounted on', a:'df -h', w:['du -sh','free -h','lsblk'], f:'df -h shows free space on each mounted filesystem. du -sh shows how much one folder uses.', u:'man df'},
+ {l:3, k:'Name that output', q:'Which command printed:   Mem:  15Gi  4.1Gi  8.2Gi ...   Swap:  8.0Gi  0B  8.0Gi', a:'free -h', w:['df -h','vmstat','uptime'], f:'free -h shows memory. The available column is about what new programs can still use.', u:'man free'},
+ {l:3, k:'Name that output', q:'Which command printed:   repo id   repo name   (one line per enabled repository)', a:'dnf repolist', w:['rpm -qa','dnf history','dnf list'], f:'dnf repolist lists the enabled repositories; add --all to see the disabled ones too.', u:'man dnf'},
+ {l:3, k:'Name that output', q:'Which command printed one installed package:   httpd-2.4.57-5.el9.x86_64', a:'rpm -q <pkg>', w:['dnf repolist','rpm -V <pkg>','dnf history'], f:'rpm -q prints an installed package as name-version-release.arch. rpm -V prints nothing when its files are unchanged.', u:'man rpm'},
+ {l:3, k:'Name that output', q:'Which tool printed:   Current active profile: throughput-performance', a:'tuned-adm', w:['getenforce','sysctl','uname'], f:'tuned-adm active shows the TuneD profile in use; tuned-adm list shows them all.', u:'man tuned-adm'},
+ {l:3, k:'Name that output', q:'Which command printed:   Reference ID : C0000201 ...  Stratum : 3 ...  System time : 0.000012 seconds fast of NTP time', a:'chronyc tracking', w:['timedatectl','date','hwclock'], f:'chronyc tracking shows the time source, its stratum and how far the system clock is off.', u:'man chronyc'},
+ {l:3, k:'Name that output', q:'Which tool printed:   public (active)  target: default  services: cockpit dhcpv6-client ssh', a:'firewall-cmd', w:['ss -tlnp','getenforce','nmcli'], f:'firewall-cmd --list-all shows the zone with its allowed services and ports.', u:'man firewall-cmd'},
+ {l:3, k:'Name that output', q:'Which command printed:   PLAY RECAP   web1 : ok=3  changed=1  unreachable=0  failed=0', a:'ansible-playbook', w:['ansible-doc','ansible-vault','ansible-galaxy'], f:'ansible-playbook ends with a PLAY RECAP. changed=1 means one task changed something on web1.', u:'docs.ansible.com: ansible-playbook'},
+
+ // ---- Level 4: the customer says (match the problem to the product) ----
+ {l:4, k:'Customer says', q:'"We patch 2,000 RHEL servers by hand every month." Which product helps most?', a:'Satellite', w:['Red Hat Lightspeed','Cockpit','Leapp'], f:'Red Hat Satellite manages content, patching and provisioning for many RHEL hosts from one place.', u:'docs.redhat.com: Red Hat Satellite'},
+ {l:4, k:'Customer says', q:'"We want to spot risks on our RHEL servers before they cause an outage." Which product?', a:'Red Hat Lightspeed', w:['Satellite','Cockpit','RHACS'], f:'Red Hat Lightspeed (formerly Insights) analyses RHEL systems and recommends fixes. It comes with RHEL subscriptions.', u:'docs.redhat.com: Getting started with Red Hat Lightspeed'},
+ {l:4, k:'Customer says', q:'"Our Java apps start too slowly and use too much memory in containers." Which product?', a:'Quarkus', w:['JBoss EAP','OpenJDK','Knative'], f:'Quarkus is a Kubernetes-native Java framework built for fast startup and low memory, with native builds.', u:'quarkus.io'},
+ {l:4, k:'Customer says', q:'"We want to run our VMs and our containers side by side on one platform." Which product?', a:'OpenShift Virtualization', w:['OpenShift Local','Satellite','Red Hat Lightspeed'], f:'OpenShift Virtualization, from KubeVirt, runs virtual machines next to containers on the same cluster.', u:'docs.redhat.com: OpenShift Virtualization'},
+ {l:4, k:'Customer says', q:'"Every image we deploy must be scanned, and blocked if it breaks policy." Which product?', a:'RHACS', w:['Quay','Red Hat Lightspeed','Satellite'], f:'Advanced Cluster Security (RHACS) checks images and deployments against policies at build, deploy and runtime, and can block them.', u:'docs.redhat.com: Red Hat Advanced Cluster Security for Kubernetes'},
+ {l:4, k:'Customer says', q:'"We run 40 clusters and need one place to manage their policies." Which product?', a:'RHACM', w:['RHACS','Satellite','Red Hat Lightspeed'], f:'Advanced Cluster Management (RHACM) manages many clusters: their lifecycle, governance policies and app placement.', u:'docs.redhat.com: Red Hat Advanced Cluster Management for Kubernetes'},
+ {l:4, k:'Customer says', q:'"Developers wait days for a laptop setup. We want ready workspaces in the browser." Which product?', a:'Dev Spaces', w:['OpenShift Local','Pipelines','Developer Hub'], f:'OpenShift Dev Spaces gives each developer a ready workspace in the browser, described in a devfile.', u:'docs.redhat.com: Red Hat OpenShift Dev Spaces'},
+ {l:4, k:'Customer says', q:'"Our teams want one portal with software templates, docs and a catalog of services." Which product?', a:'Developer Hub', w:['Dev Spaces','Quay','Satellite'], f:'Red Hat Developer Hub, based on Backstage, is an internal developer portal with software templates and a catalog.', u:'docs.redhat.com: Red Hat Developer Hub'},
+ {l:4, k:'Customer says', q:'"We need to stream millions of events between our services in real time." Which project?', a:'Apache Kafka', w:['Ceph','Quay','Keycloak'], f:'Red Hat ships Apache Kafka as Streams for Apache Kafka, on OpenShift or on RHEL.', u:'docs.redhat.com: Streams for Apache Kafka'},
+ {l:4, k:'Customer says', q:'"Our users should sign in once and reach all our web apps." Which project?', a:'Keycloak', w:['Satellite','RHACS','Cockpit'], f:'Keycloak provides single sign-on for apps with OpenID Connect and SAML. Red Hat ships it as the Red Hat build of Keycloak.', u:'docs.redhat.com: Red Hat build of Keycloak'},
+ {l:4, k:'Customer says', q:'"We want to build, test and roll out our OS the same way we ship our apps." Which feature?', a:'RHEL image mode', w:['Leapp','kpatch','Satellite'], f:'RHEL image mode uses bootc: build the OS as a container image, then install and update hosts from it.', u:'docs.redhat.com: RHEL 9, Using image mode for RHEL'},
+ {l:4, k:'Customer says', q:'"We need a private registry that also scans our images for known CVEs." Which product?', a:'Quay', w:['RHACS','Skopeo','Satellite'], f:'Red Hat Quay is a private container registry with built-in vulnerability scanning, by Clair.', u:'docs.redhat.com: Red Hat Quay'},
+ {l:4, k:'Odd one out', q:'Odd one out: which of these is NOT a container tool?', a:'Leapp', w:['Podman','Buildah','Skopeo'], f:'Leapp upgrades RHEL between major versions. Podman, Buildah and Skopeo all work with containers.', u:'docs.redhat.com: Upgrading from RHEL 8 to RHEL 9'},
+ {l:4, k:'Odd one out', q:'Odd one out: which of these is NOT a Kubernetes object?', a:'Playbook', w:['Pod','Service','Secret'], f:'A playbook belongs to Ansible. Pods, services and secrets are Kubernetes objects.', u:'kubernetes.io/docs: Objects in Kubernetes'},
+ {l:4, k:'Odd one out', q:'Odd one out: which of these is NOT part of Ansible Automation Platform?', a:'Argo CD', w:['automation hub','automation mesh','Event-Driven Ansible'], f:'Argo CD is the engine of OpenShift GitOps. Automation hub, automation mesh and Event-Driven Ansible are parts of the platform.', u:'docs.redhat.com: Red Hat Ansible Automation Platform'},
+ {l:4, k:'Odd one out', q:'Odd one out: which of these is NOT the upstream of an OpenShift feature?', a:'Foreman', w:['Tekton','Knative','KubeVirt'], f:'Foreman is the upstream of Satellite. Tekton, Knative and KubeVirt power OpenShift Pipelines, Serverless and Virtualization.', u:'theforeman.org'},
+];
+/* What each gate label really is: shown when a player picks it by mistake. */
+const GLOSS = {
+  'Skopeo': 'copies and inspects images in registries, without pulling them',
+  'Buildah': 'builds OCI container images, with no daemon',
+  'Podman': 'runs containers and pods, with no daemon',
+  'Quay': "Red Hat's private container registry, with image scanning",
+  'CRI-O': 'the container runtime Kubernetes uses on OpenShift nodes',
+  'Rootless Podman': 'containers that run as your own user, not as root',
+  'sudo podman': 'runs the containers as root on the host',
+  'Privileged mode': 'gives a container almost full access to the host',
+  '--net=host': 'shares the host network; it does nothing about root',
+  'kpatch': 'patches the running kernel, no reboot',
+  'Leapp': 'upgrades RHEL in place to the next major version',
+  'tuned': 'applies performance tuning profiles',
+  'dnf upgrade': 'updates packages within the same major RHEL version',
+  'bootc': 'boots and updates a host from a container image',
+  'Cockpit': 'the RHEL web console for one server',
+  'Satellite': 'patches, provisions and manages content for many RHEL hosts',
+  'Red Hat Lightspeed': 'formerly Insights: analyses RHEL systems and recommends fixes',
+  'ConfigMap': 'holds non-secret settings for pods',
+  'Secret': 'holds small sensitive values such as passwords',
+  'Route': 'gives a service an outside hostname in OpenShift',
+  'Namespace': 'an isolated space in a cluster (a project in OpenShift)',
+  'Annotation': 'free-form notes attached to an object, not protected',
+  'Label': 'a key-value tag used to select objects, not protected',
+  'Pod': 'one or more containers that run together',
+  'Node': 'a machine (VM or bare metal) in the cluster',
+  'Deployment': 'keeps N pods running and rolls out new versions',
+  'ReplicaSet': 'keeps N pods running, but does no rollouts itself',
+  'Job': 'runs pods until a task finishes, then stops',
+  'Service': 'a stable address in front of a set of pods',
+  'chronyd': 'keeps the clock in sync with NTP',
+  'crond': 'runs commands on a schedule',
+  'sshd': 'the SSH server',
+  'firewalld': 'the firewall service; you drive it with firewall-cmd',
+  'firewall-cmd': 'opens and lists services and ports in firewalld',
+  'setenforce': 'switches SELinux between enforcing and permissive',
+  'semanage': 'changes SELinux policy settings such as port labels',
+  'systemctl': 'starts, stops and checks systemd services',
+  'Vault': 'encrypts secrets in Ansible files',
+  'Inventory': 'lists the hosts Ansible manages',
+  'Galaxy': 'the central repository for sharing Ansible roles and collections',
+  'Facts': 'what Ansible learns about a host when it connects',
+  'Collection': 'a package of Ansible roles, modules and plugins',
+  'Playbook': 'an Ansible file of plays and tasks, in YAML',
+  'CentOS Stream': 'the upstream of RHEL, just ahead of each minor release',
+  'Fedora': 'the community distro where many RHEL features start',
+  'Debian': 'a community distro not in the RHEL family',
+  'Alpine': 'a small distro not in the RHEL family',
+  'openSUSE': 'a community distro not in the RHEL family',
+  'CentOS Linux': 'an older rebuild of RHEL, now ended; it was downstream, not upstream',
+  'KubeVirt': 'runs VMs on Kubernetes; upstream of OpenShift Virtualization',
+  'oVirt': 'the upstream of Red Hat Virtualization, not of OpenShift',
+  'Knative': 'serverless on Kubernetes; upstream of OpenShift Serverless',
+  'Kata Containers': 'runs pods in light VMs; behind OpenShift sandboxed containers',
+  'Tekton': 'pipelines on Kubernetes; upstream of OpenShift Pipelines',
+  'Argo CD': 'GitOps sync from Git; upstream of OpenShift GitOps',
+  'Jenkins': 'a CI server, not the base of OpenShift Pipelines',
+  'Flux': 'another GitOps project, not the base of OpenShift GitOps',
+  'Helm': 'a package manager for Kubernetes apps (charts)',
+  'Istio': 'a service mesh; base of OpenShift Service Mesh',
+  'Linkerd': 'another service mesh, not the base of OpenShift Service Mesh',
+  'Kafka': 'event streaming; behind Streams for Apache Kafka',
+  'Apache Kafka': 'event streaming at scale; behind Streams for Apache Kafka',
+  'AWX': 'the upstream of automation controller',
+  'Molecule': 'tests Ansible roles',
+  'ansible-lint': 'checks playbooks for bad practices',
+  'Foreman': 'the upstream of Satellite 6',
+  'Spacewalk': 'the base of the older Satellite 5, not Satellite 6',
+  'OpenShift': "Red Hat's Kubernetes application platform",
+  'RHEL': 'Red Hat Enterprise Linux, the operating system',
+  'Project Quay': 'the upstream of Red Hat Quay',
+  'Harbor': 'another open source registry, not the base of Quay',
+  'Pulp': 'manages software repositories; part of Satellite',
+  'Clair': "the image scanner Quay uses, not the registry itself",
+  'Ceph': 'block, file and object storage in one cluster',
+  'Gluster': 'a file system behind the older Red Hat Gluster Storage',
+  'MinIO': 'an object store, not the base of Data Foundation',
+  'Longhorn': 'block storage for Kubernetes, not the base of Data Foundation',
+  'FreeIPA': 'identity for Linux hosts; upstream of IdM',
+  'Keycloak': 'single sign-on for apps; Red Hat build of Keycloak',
+  'OpenLDAP': 'an LDAP server; IdM uses 389 Directory Server instead',
+  'Samba': 'file sharing and AD compatibility, not the base of IdM',
+  'controller': 'automation controller, once called Tower',
+  'hub': 'automation hub: where certified collections are shared',
+  'mesh': 'automation mesh: spreads job execution across nodes',
+  'navigator': 'content navigator: a text UI to run and inspect content',
+  'Dev Spaces': 'ready dev workspaces in the browser (was CodeReady Workspaces)',
+  'Local': 'OpenShift Local: a small cluster on a laptop (was CodeReady Containers)',
+  'Pipelines': 'OpenShift Pipelines: CI/CD built on Tekton',
+  'GitOps': 'OpenShift GitOps: built on Argo CD',
+  'Quarkus': 'a Kubernetes-native Java framework: fast start, low memory',
+  'pwd': 'prints the working directory',
+  'whoami': 'prints your Linux user name',
+  'ls': 'lists files',
+  'hostname': "prints the machine's name",
+  'getenforce': 'prints the SELinux mode, one word',
+  'sestatus': 'prints a full SELinux status report',
+  'uname': 'prints kernel and system information',
+  'systemctl status': 'shows whether a service is loaded and running',
+  'journalctl': 'reads the systemd journal (logs)',
+  'uptime': 'shows how long the system has run and its load',
+  'ps aux': 'lists every process',
+  'dmesg': 'shows kernel messages only',
+  'last': 'lists past logins',
+  'podman ps': 'lists running containers',
+  'podman images': 'lists local images',
+  'podman inspect': 'prints full details of a container or image as JSON',
+  'oc get pods': 'lists pods with READY, STATUS and RESTARTS',
+  'skopeo inspect': 'prints details of an image in a registry, as JSON',
+  'oc get nodes': 'lists cluster nodes with STATUS, ROLES and VERSION',
+  'oc status': 'summarises the current project',
+  'oc whoami': 'prints your cluster user',
+  'df -h': 'free space per mounted filesystem',
+  'du -sh': 'space one folder uses',
+  'free -h': 'memory use',
+  'lsblk': 'lists block devices and partitions',
+  'vmstat': 'process, memory and CPU statistics',
+  'dnf repolist': 'lists enabled repositories',
+  'rpm -qa': 'lists every installed package',
+  'dnf history': 'lists past dnf transactions',
+  'dnf list': 'lists available and installed packages',
+  'rpm -q <pkg>': 'prints one installed package as name-version-release.arch',
+  'rpm -V <pkg>': "checks a package's files; prints nothing if unchanged",
+  'tuned-adm': 'shows and switches TuneD profiles',
+  'sysctl': 'reads and sets kernel parameters',
+  'chronyc tracking': 'shows how well the clock is synced',
+  'timedatectl': 'shows and sets the time, time zone and NTP on/off',
+  'date': 'prints the date and time',
+  'hwclock': 'reads the hardware clock',
+  'ss -tlnp': 'lists listening TCP ports and their processes',
+  'nmcli': 'manages network connections (NetworkManager)',
+  'ansible-playbook': 'runs playbooks and ends with a PLAY RECAP',
+  'ansible-doc': 'shows module documentation',
+  'ansible-vault': 'encrypts and decrypts files',
+  'ansible-galaxy': 'installs roles and collections',
+  'RHACS': 'Advanced Cluster Security: image and runtime policy for Kubernetes',
+  'RHACM': 'Advanced Cluster Management: many clusters, one place',
+  'JBoss EAP': 'a full Jakarta EE app server, not tuned for fast start',
+  'OpenJDK': 'the Java runtime itself, not a framework',
+  'OpenShift Virtualization': 'VMs next to containers on OpenShift',
+  'OpenShift Local': 'a small OpenShift cluster on a laptop',
+  'Developer Hub': 'an internal developer portal, based on Backstage',
+  'RHEL image mode': 'build and update RHEL as a container image (bootc)',
+  'automation hub': 'the place to share certified Ansible content',
+  'automation mesh': 'spreads Ansible job execution across nodes',
+  'Event-Driven Ansible': 'runs automation when an event arrives',
+};
 
 /* =====================================================================
    CORE CONSTANTS  (see MECHANICS.md)
@@ -135,10 +309,13 @@ const MARGIN = 160, LOOP = W + 2 * MARGIN;
 const wrapX = x => ((x + MARGIN) % LOOP + LOOP) % LOOP - MARGIN;
 const MECH = {
   hopTime: 0.12, holdRepeat: 0.22, crossTime: 30, levelEvery: 3, speedStep: 0.15, maxSpeedMult: 1.6,
-  hitHalf: 10, dieAnim: 1.2, revealOk: 2.6, revealWrong: 3.6, invAfterSpawn: 1.0, invAfterShield: 1.5,
+  hitHalf: 10, dieAnim: 1.2, invAfterSpawn: 1.0, invAfterShield: 1.5,
+  // after an answer play stops and the fact card holds: Enter moves on after the min, or it moves on by itself after the auto time
+  revealOk: 7, revealOkMin: 0.6, revealWrong: 20, revealWrongMin: 1.5, cardAuto: 15, cardMin: 0.8,
+  comebackGap: 3, survivalMisses: 3, passPct: 75,
   diveCycle: 7, diveUp: 4, diveSink: 4.8, diveRise: 6.6,
   pickupEvery: [7, 11], pickupLife: 9, clockBonus: 10, maxTimer: 45,
-  pts: { hop: 10, correct: 250, timeBonus: 10, streak: 50, token: 50, power: 25, lifeBonus: 500, perfect: 1000 },
+  pts: { hop: 10, correct: 250, comeback: 125, wrong: 100, timeBonus: 10, streak: 50, token: 50, power: 25, lifeBonus: 500, perfect: 1000 },
   extraLifeAt: 5000, virusLevel: 3, virusSpeed: 50,
 };
 const LANE_DEFS = [
@@ -153,7 +330,7 @@ const LANE_DEFS = [
 const MODES = [
   { id: 'arcade',   name: 'ARCADE',      desc: () => GAME_CONFIG.arcadeQuestions + ' QUESTIONS - 3 LIVES' },
   { id: 'daily',    name: 'DAILY FIVE',  desc: () => "TODAY'S " + GAME_CONFIG.dailyQuestions + " - SAME FOR EVERYONE" },
-  { id: 'survival', name: 'SURVIVAL',    desc: () => 'ENDLESS - ONE WRONG ANSWER ENDS IT' },
+  { id: 'survival', name: 'SURVIVAL',    desc: () => 'ENDLESS - ' + MECH.survivalMisses + ' MISSES END IT' },
 ];
 const DIRS = ['up', 'down', 'left', 'right'];
 
@@ -517,34 +694,40 @@ function gsfx(n) { if (G && !G.demo) Snd.sfx(n); }
    ===================================================================== */
 let state = 'title', stateT = 0, titlePage = 0, titlePageT = 0;
 let G = null, toastMsg = null, lastError = null, idleT = 0;
-let nameBuf = [], nameCur = 0, lastEntryId = null, resetArmed = 0;
+let nameBuf = [], nameCur = 0, lastEntryId = null, resetArmed = 0, pauseHelp = false;
 let bg = null;
 const hudLog = new Set();
 const curMode = () => MODES[settings.mode] || MODES[0];
 
 function newGame(demo, modeId) {
   const mode = modeId || (demo ? 'arcade' : curMode().id);
-  let qs;
-  if (mode === 'daily') {
-    const qr = makeRng(hashStr('pod-hopper-daily-' + todayStr()));
-    qs = shuffle(QUESTIONS.slice(), qr).slice(0, GAME_CONFIG.dailyQuestions);
-    qs = qs.map(q => ({ ...q, order: shuffle([q.a, ...q.w], qr) }));
-  } else if (mode === 'survival') {
-    qs = shuffle(QUESTIONS.slice());
-  } else {
-    qs = shuffle(QUESTIONS.slice()).slice(0, GAME_CONFIG.arcadeQuestions);
-  }
+  const qs = pickQuestions(mode);
   G = {
-    demo, mode, qs, qi: 0, total: mode === 'survival' ? Infinity : qs.length,
+    demo, mode, qs, qi: 0, total: mode === 'survival' ? Infinity : qs.length, misses: 0, cardLevel: 0, card: null, aim: null, quit: false,
     score: 0, lives: GAME_CONFIG.startLives, level: 1, correct: 0, answered: 0, streak: 0, bestStreak: 0, extraGiven: false,
     lanes: [], laneByRow: {}, pickups: [], particles: [], floaters: [], time: 0, timer: MECH.crossTime,
     phase: 'run', phaseT: 0, banner: null, gate: ['open', 'open', 'open', 'open'], answers: [], correctGate: 0,
     hintUsed: false, nextPickup: rr(4, 7), virus: null, deaths: 0, shake: 0, hops: 0, log: [], buffer: null,
-    repeatT: 0, bonus: 0, cleared: false, lastTickSec: 99, revealOk: false, revealPts: 0,
+    repeatT: 0, bonus: 0, cleared: false, recovered: 0, comesBack: false, end: null, resPage: 0, lastTickSec: 99, revealOk: false, revealPts: 0,
   };
   buildLanes();
   setupQuestion();
   resetPlayer();
+}
+// Questions come in level order: level 1 (what it's for) first, level 4 (the customer says) last,
+// so the questions get harder as the traffic speeds up. Each level has its own pool.
+function levelPools(r) { const p = [null, [], [], [], []]; for (const q of shuffle(QUESTIONS.slice(), r)) p[q.l].push(q); return p; }
+function pickQuestions(mode) {
+  if (mode === 'daily') {
+    const qr = makeRng(hashStr('pod-hopper-daily-' + todayStr())), p = levelPools(qr);
+    const extra = rint2(qr, 3, 4);
+    const qs = [p[1][0], p[2][0], p[3][0], p[4][0], p[extra][1]].sort((a, b) => a.l - b.l);
+    return qs.map(q => ({ ...q, order: shuffle([q.a, ...q.w], qr) }));
+  }
+  const p = levelPools(rnd), per = Math.round(GAME_CONFIG.arcadeQuestions / 4);
+  const first = [1, 2, 3, 4].flatMap(l => p[l].splice(0, per));
+  if (mode === 'survival') return first.concat(shuffle([1, 2, 3, 4].flatMap(l => p[l])));
+  return first;
 }
 const speedMult = lvl => Math.min(MECH.maxSpeedMult, 1 + MECH.speedStep * (lvl - 1));
 function buildLanes() {
@@ -577,6 +760,8 @@ function setupQuestion() {
   G.correctGate = G.answers.indexOf(q.a);
   G.gate = ['open', 'open', 'open', 'open'];
   G.hintUsed = false;
+  // The opening card of each level: its name and what you'll learn in it. Play waits until it is read.
+  if (!G.demo && q.l > G.cardLevel) { G.cardLevel = q.l; G.card = q.l; G.phase = 'card'; G.phaseT = 0; }
 }
 function resetPlayer() {
   G.p = { x: 304, row: START_ROW, hop: null, face: 1, alive: true, deadT: 0, death: null, shield: G.p ? G.p.shield : 0, inv: MECH.invAfterSpawn, best: START_ROW, bump: 0 };
@@ -676,62 +861,106 @@ function hurt() {
   die('crash');
 }
 function answer(g) {
-  const ok = g === G.correctGate;
+  const ok = g === G.correctGate, back = !!G.q.back;
   G.phase = 'reveal'; G.phaseT = 0; G.revealOk = ok; G.answered++;
   const gx = GATES[g] + GATE_W / 2, gy = rowY(0) + 16;
   if (ok) {
-    G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak); G.correct++;
+    G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak);
+    if (!back) G.correct++; else G.recovered++;
     const tb = Math.ceil(G.timer) * MECH.pts.timeBonus, sb = (G.streak - 1) * MECH.pts.streak;
-    const pts = MECH.pts.correct + tb + sb;
+    const pts = (back ? MECH.pts.comeback : MECH.pts.correct) + tb + sb;
     G.revealPts = pts; addScore(pts);
     G.gate[g] = 'right';
     gsfx('correct');
     floater(gx, gy + 10, '+' + pts, '#7dff8a', 2);
     burst(gx, gy, 40, ['#ffd23f', '#7dff8a', '#7fe0ff', '#ff6fa0', '#ffffff'], 140, 140);
   } else {
-    G.streak = 0; G.lives--;
+    // A wrong gate costs points, not a life: the lesson is the fact card, and the question comes back.
+    G.streak = 0; G.misses += back ? 0 : 1;
+    G.revealPts = Math.min(G.score, MECH.pts.wrong); G.score -= G.revealPts;
     G.gate[g] = 'wrong'; G.gate[G.correctGate] = 'right';
     gsfx('wrong');
     G.shake = 0.3;
+    G.comesBack = !back;
+    if (!back) {
+      const at = Math.min(G.qs.length, G.qi + 1 + MECH.comebackGap);
+      const { order, ...rest } = G.q; // fresh gate order on the second try
+      G.qs.splice(at, 0, { ...rest, back: true });
+      if (G.total !== Infinity) G.total = G.qs.length;
+    }
   }
-  G.log.push({ q: G.q.q, a: G.q.a, picked: G.answers[g], ok, f: G.q.f });
+  G.log.push({ q: G.q.q, a: G.q.a, picked: G.answers[g], ok, f: G.q.f, u: G.q.u, k: G.q.k, l: G.q.l, back });
 }
+const revealHold = () => G.revealOk ? MECH.revealOk : MECH.revealWrong;
+const revealMin = () => G.revealOk ? MECH.revealOkMin : MECH.revealWrongMin;
 function nextQuestion() {
   if (G.phase !== 'reveal') return;
-  const wasOk = G.revealOk;
   G.qi++;
   if (G.lives <= 0) return endGame(false);
-  if (G.mode === 'survival' && !wasOk) return endGame(false);
+  if (G.mode === 'survival' && G.misses >= MECH.survivalMisses) return endGame(false);
   if (G.qi >= G.total) return endGame(true);
-  if (G.mode === 'survival' && G.qi % G.qs.length === 0) shuffle(G.qs);
-  const lvl = 1 + Math.floor(G.qi / MECH.levelEvery);
+  if (G.mode === 'survival' && G.qi >= G.qs.length) G.qs.push(...shuffle(QUESTIONS.slice()));
+  // the traffic speeds up every few new questions (second tries don't count)
+  const fresh = G.log.filter(l => !l.back).length;
+  const lvl = 1 + Math.floor(fresh / MECH.levelEvery);
+  G.phase = 'run'; G.phaseT = 0;
   if (lvl > G.level) {
     G.level = lvl; applyLevel();
-    G.banner = { text: 'LEVEL ' + lvl, sub: lvl >= MECH.virusLevel && lvl === MECH.virusLevel ? 'Traffic speeds up - watch out for the virus!' : 'Traffic speeds up!', t: 2.2, c: '#7fe0ff' };
+    G.banner = { text: 'LEVEL ' + lvl, sub: lvl === MECH.virusLevel ? 'Traffic speeds up - watch out for the virus!' : 'Traffic speeds up!', t: 2.2, c: '#7fe0ff' };
     gsfx('levelup');
   }
   setupQuestion();
+  if (G.phase === 'card') G.banner = null;
   G.p.shield = 0;
   resetPlayer();
-  G.phase = 'run'; G.phaseT = 0;
 }
-function endGame(cleared) {
+function closeCard() { if (G.phase === 'card') { G.phase = 'run'; G.phaseT = 0; G.card = null; resetPlayer(); } }
+function endGame(cleared, quit) {
   if (G.demo) { newGame(true); return; }
+  G.end = endInfo();
   let bonus = 0;
-  if (cleared && G.mode !== 'survival') { bonus += G.lives * MECH.pts.lifeBonus; if (G.correct === G.total) bonus += MECH.pts.perfect; }
-  G.bonus = bonus; G.score += bonus; G.cleared = cleared;
-  G.phase = 'over';
+  if (cleared && G.mode !== 'survival' && G.end.passed) { bonus += G.lives * MECH.pts.lifeBonus; if (G.misses === 0) bonus += MECH.pts.perfect; }
+  G.bonus = bonus; G.score += bonus; G.cleared = cleared; G.quit = !!quit;
+  G.phase = 'over'; G.resPage = 0;
   setState('results');
   Snd.play(null);
   sfx(cleared ? 'clear' : 'gameover');
 }
+// The teaching end screen: what you can now do, every miss with the answer and why, and where to go next.
+function endInfo() {
+  const firsts = G.log.filter(l => !l.back), pct = firsts.length ? Math.round(G.correct / firsts.length * 100) : 0;
+  const rating = !firsts.length ? 'NOT RATED' : pct >= 90 ? 'EXPERT' : pct >= MECH.passPct ? 'PRO' : pct >= 50 ? 'ON YOUR WAY' : 'KEEP PRACTISING';
+  const review = [];
+  for (const l of G.log) {
+    if (l.ok || l.back) continue;
+    const again = G.log.find(m => m.back && m.q === l.q);
+    review.push({ ...l, again: again ? (again.ok ? 'right' : 'missed') : 'not reached' });
+  }
+  const last = G.log[G.log.length - 1];
+  // run ended (crash, timer or quit) while a question was still open: teach that one too
+  if (G.q && (!last || last.q !== G.q.q) && !review.some(r => r.q === G.q.q))
+    review.push({ q: G.q.q, a: G.q.a, f: G.q.f, u: G.q.u, k: G.q.k, l: G.q.l, picked: null, unanswered: true });
+  const seen = G.log.map(l => ({ l: l.l, a: l.a })).concat(review.filter(r => r.unanswered).map(r => ({ l: r.l, a: r.a })));
+  const canNow = [];
+  for (let lv = 1; lv <= 4; lv++) {
+    const as = [...new Set(seen.filter(x => x.l === lv).map(x => x.a))];
+    if (as.length) canNow.push(LEVELS[lv].can + ': ' + as.slice(0, 3).join(', '));
+  }
+  canNow.splice(3);
+  if (canNow.length < 2) canNow.push('SAY WHAT EACH WRONG PICK REALLY IS: SEE THE REVIEW PAGES');
+  const next = ['NEXT GAME: OPERATOR FORCE (PICK THE PRODUCT) OR $ EXIT 0 (NAME THE CLI)',
+    'NEW TO THIS? CLUSTER CROSSING IS THE BEGINNER TIER OF THIS QUIZ',
+    'DOCS: docs.redhat.com - EVERY REVIEW CARD NAMES ITS PAGE'];
+  return { pct, rating, passed: pct >= MECH.passPct, review, canNow, next, firsts: firsts.length };
+}
+const resPages = () => 1 + Math.ceil(((G.end && G.end.review.length) || 0) / 2);
 
 /* ---------- pickups ---------- */
 const PICKUPS = {
   token:  { name: 'TOKEN',  desc: '+50 POINTS' },
   clock:  { name: 'CLOCK',  desc: '+10 SECONDS' },
   shield: { name: 'SHIELD', desc: 'BLOCKS ONE HIT ON THE ROAD' },
-  hint:   { name: 'HINT',   desc: 'CLOSES TWO WRONG GATES' },
+  hint:   { name: 'HINT',   desc: 'CLOSES ONE WRONG GATE' },
 };
 function spawnPickup() {
   let r = rnd(), type = r < 0.45 ? 'token' : r < 0.65 ? 'clock' : r < 0.85 ? 'shield' : 'hint';
@@ -751,8 +980,8 @@ function collect(pk) {
   else if (pk.type === 'shield') { p.shield = 1; addScore(MECH.pts.power); gsfx('power'); floater(pk.x, y, 'SHIELD!', '#7fe0ff'); }
   else if (pk.type === 'hint') {
     const wrong = [0, 1, 2, 3].filter(i => i !== G.correctGate && G.gate[i] === 'open');
-    shuffle(wrong).slice(0, 2).forEach(i => G.gate[i] = 'closed');
-    G.hintUsed = true; gsfx('power'); floater(pk.x, y, 'HINT: 2 GATES CLOSED', '#e48cff');
+    shuffle(wrong).slice(0, 1).forEach(i => G.gate[i] = 'closed');
+    G.hintUsed = true; gsfx('power'); floater(pk.x, y, 'HINT: 1 GATE CLOSED', '#e48cff');
   }
   burst(pk.x, y + 16, 12, ['#ffffff', '#ffd23f'], 60, 0);
 }
@@ -770,7 +999,9 @@ function spotSafe(row, x, t0, t1, v) {
 function autopilot() {
   const p = G.p;
   if (!p.alive || p.hop || G.phase !== 'run') return null;
-  const h = MECH.hopTime, r = p.row, x = p.x, gx = GATES[G.correctGate] + GATE_W / 2;
+  // tests can aim it at a chosen gate; if a hint closed that gate it takes the first open one, never a free right answer
+  const aim = G.aim == null ? G.correctGate : G.gate[G.aim] !== 'closed' ? G.aim : G.gate.indexOf('open');
+  const h = MECH.hopTime, r = p.row, x = p.x, gx = GATES[aim] + GATE_W / 2;
   const laneV = row => isRiver(row) ? G.laneByRow[row].v : 0;
   const hereSafe = dur => isRiver(r) ? spotSafe(r, x, 0, dur, laneV(r)) : spotSafe(r, x, 0, dur);
   const escape = () => {
@@ -781,7 +1012,7 @@ function autopilot() {
     return null;
   };
   if (r === 1) {
-    if (gateAt(x) === G.correctGate) return 'up';
+    if (gateAt(x) === aim) return 'up';
     const want = gx > x ? 'right' : 'left';
     const drifting = Math.sign(laneV(1)) === Math.sign(gx - x);
     const tx = x + (want === 'right' ? T : -T);
@@ -801,15 +1032,15 @@ function autopilot() {
 
 /* ---------- update ---------- */
 function setState(s) { state = s; stateT = 0; idleT = 0; }
-function updateWorld(dt) {
+function updateWorld(dt, frozen) {
   G.time += dt;
-  for (const l of G.lanes) for (const o of l.objs) o.x = wrapX(o.x + l.v * dt);
-  if (G.virus) {
+  if (!frozen) for (const l of G.lanes) for (const o of l.objs) o.x = wrapX(o.x + l.v * dt);
+  if (G.virus && !frozen) {
     G.virus.x += G.virus.dir * MECH.virusSpeed * dt;
     if (G.virus.x > W - 20) { G.virus.x = W - 20; G.virus.dir = -1; }
     if (G.virus.x < 20) { G.virus.x = 20; G.virus.dir = 1; }
   }
-  for (const pk of G.pickups) { pk.t += dt; pk.life -= dt; if (pk.obj) pk.x = pk.obj.x + pk.off; }
+  if (!frozen) for (const pk of G.pickups) { pk.t += dt; pk.life -= dt; if (pk.obj) pk.x = pk.obj.x + pk.off; }
   G.pickups = G.pickups.filter(pk => pk.life > 0 && pk.x > -20 && pk.x < W + 20);
   for (const q of G.particles) { q.t += dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
   G.particles = G.particles.filter(q => q.t < q.life);
@@ -823,13 +1054,15 @@ function heldDir() {
   return null;
 }
 function updateGame(dt) {
-  updateWorld(dt);
+  // the fact card and the level card stop the road and the river until they are read
+  updateWorld(dt, G.phase === 'reveal' || G.phase === 'card');
   const p = G.p;
   G.phaseT += dt;
   if (G.phase === 'reveal') {
-    if (G.phaseT >= (G.revealOk ? MECH.revealOk : MECH.revealWrong)) nextQuestion();
+    if (G.phaseT >= (G.demo ? 2.6 : revealHold())) nextQuestion();
     return;
   }
+  if (G.phase === 'card') { if (G.phaseT >= MECH.cardAuto) closeCard(); return; }
   if (G.phase !== 'run') return;
   if (G.demo) { const a = autopilot(); if (a) tryHop(a); }
   else {
@@ -884,7 +1117,7 @@ function update(dt) {
       break;
     case 'play': updateGame(dt); break;
     case 'paused': break;
-    case 'results': updateWorld(dt); if (idleT > 40) goName(); break;
+    case 'results': updateWorld(dt); if (idleT > 90) leaveResults(); break;
     case 'name': updateWorld(dt); if (idleT > 45) saveName(); break;
     case 'scores': updateWorld(dt); if (idleT > 30) goTitle(); break;
   }
@@ -903,6 +1136,7 @@ function goTitle() {
   setState('title'); titlePage = 0; titlePageT = 0;
   Snd.tempoMul = 1; Snd.play('title');
 }
+function leaveResults() { if (G.quit) goTitle(); else goName(); }
 function goName() {
   nameBuf = new Array(GAME_CONFIG.maxNameLength).fill(' ');
   const last = store.get('podhopper.lastName', '');
@@ -997,13 +1231,18 @@ function action(a, src) {
     case 'play':
       if (a === 'pause' || a === 'back') { setState('paused'); sfx('select'); return; }
       if (DIRS.includes(a) && G.phase === 'run') { if (G.p.hop) G.buffer = a; else tryHop(a); G.repeatT = 0; }
-      if (a === 'confirm' && G.phase === 'reveal' && G.phaseT > 0.9) nextQuestion();
+      if (a === 'confirm' && G.phase === 'reveal' && G.phaseT > revealMin()) nextQuestion();
+      if (a === 'confirm' && G.phase === 'card' && G.phaseT > MECH.cardMin) { closeCard(); sfx('select'); }
       break;
     case 'paused':
-      if (a === 'pause' || a === 'back' || a === 'confirm') { setState('play'); sfx('select'); }
-      else if (a === 'quit') goTitle();
+      if (a === 'left' || a === 'right' || a === 'help') { pauseHelp = !pauseHelp; sfx('move'); }
+      else if (a === 'pause' || a === 'back' || a === 'confirm') { pauseHelp = false; setState('play'); sfx('select'); }
+      else if (a === 'quit') { pauseHelp = false; if (G.demo) goTitle(); else endGame(false, true); }
       break;
-    case 'results': if ((a === 'confirm' || a === 'pause') && stateT > 1.2) goName(); break;
+    case 'results':
+      if ((a === 'left' || a === 'right') && G.end) { G.resPage = (G.resPage + (a === 'right' ? 1 : resPages() - 1)) % resPages(); sfx('move'); }
+      else if ((a === 'confirm' || a === 'pause') && stateT > 1.2) leaveResults();
+      break;
     case 'name': nameAction(a); break;
     case 'scores':
       if ((a === 'confirm' || a === 'pause') && stateT > 0.6) startGame();
@@ -1024,6 +1263,7 @@ window.addEventListener('keydown', e => {
     }
   }
   if (state === 'paused' && e.code === 'KeyQ') { action('quit'); return; }
+  if (state === 'paused' && e.code === 'KeyH') { action('help'); return; }
   const a = KEYMAP[e.code];
   if (!a) return;
   e.preventDefault();
@@ -1069,7 +1309,7 @@ cv.addEventListener('pointerup', e => {
   const q = canvasXY(e), dx = q.x - ptr.x, dy = q.y - ptr.y; ptr = null;
   if (Math.hypot(dx, dy) > 18) { action(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'), 'swipe'); return; }
   if (q.y < 14 && q.x > 584) { action(q.x < 606 ? 'music' : 'sfx', 'tap'); return; }
-  if (state === 'play') action(G.phase === 'reveal' ? 'confirm' : 'up', 'tap');
+  if (state === 'play') action(G.phase === 'reveal' || G.phase === 'card' ? 'confirm' : 'up', 'tap');
   else action('confirm', 'tap');
 });
 function resize() {
@@ -1207,12 +1447,22 @@ function drawGate(g, t) {
   rect(x + 3, y + 2, GATE_W - 6, T - 4, c1);
   if (st !== 'closed') for (let i = 0; i < 6; i++) { const yy = y + 2 + ((i * 5 + Math.floor(t * 20)) % (T - 4)); rect(x + 3, yy, GATE_W - 6, 1, c2); }
   rect(x, y, 3, T, '#59607e'); rect(x + GATE_W - 3, y, 3, T, '#59607e'); rect(x, y, GATE_W, 2, '#7a83a8');
-  const label = G.answers[g] || '';
-  const sc = label.length <= 7 ? 2 : 1;
-  const lw = textW(label, sc);
-  rect(x + GATE_W / 2 - lw / 2 - 4, y + 16 - 3.5 * sc - 3, lw + 8, 7 * sc + 6, st === 'closed' ? '#1a1a22' : 'rgba(5,6,20,0.85)');
-  text(label, x + GATE_W / 2, y + 16 - 3.5 * sc, st === 'closed' ? '#555a6a' : st === 'right' ? '#b9ffbf' : st === 'wrong' ? '#ffb0b0' : '#ffffff', sc, 'center', null);
+  const lines = gateLines(G.answers[g] || '');
+  const sc = lines.length === 1 && lines[0].length <= 7 ? 2 : 1, lh = 9 * sc;
+  const lw = Math.max(...lines.map(l => textW(l, sc))), th = lines.length * lh - 2 * sc;
+  rect(x + GATE_W / 2 - lw / 2 - 4, y + 16 - th / 2 - 3, lw + 8, th + 6, st === 'closed' ? '#1a1a22' : 'rgba(5,6,20,0.85)');
+  lines.forEach((l, i) => text(l, x + GATE_W / 2, y + 16 - th / 2 + i * lh, st === 'closed' ? '#555a6a' : st === 'right' ? '#b9ffbf' : st === 'wrong' ? '#ffb0b0' : '#ffffff', sc, 'center', null));
   if (st === 'closed') { for (let i = 0; i < 20; i++) { rect(x + 38 + i, y + 6 + i, 2, 2, '#ff5050'); rect(x + 58 - i, y + 6 + i, 2, 2, '#ff5050'); } }
+}
+// A gate label is one line, or two lines split at a space or after a hyphen, each up to GATE_CHARS.
+const GATE_CHARS = 15;
+function gateLines(label) {
+  if (label.length <= GATE_CHARS) return [label];
+  const cuts = [];
+  for (let i = 1; i < label.length; i++) { if (label[i] === ' ') cuts.push([i, i + 1]); else if (label[i - 1] === '-') cuts.push([i, i]); }
+  let best = null;
+  for (const [a, b] of cuts) { const l1 = label.slice(0, a), l2 = label.slice(b); if (l1.length <= GATE_CHARS && l2.length <= GATE_CHARS && (!best || Math.abs(l1.length - l2.length) < Math.abs(best[0].length - best[1].length))) best = [l1, l2]; }
+  return best || [label];
 }
 function drawPickup(pk, t) {
   if (pk.life < 2 && Math.floor(t * 10) % 2) return;
@@ -1306,21 +1556,17 @@ function drawHUD() {
   text('LV', 146, y, '#7f8bbd'); text(String(G.level), 162, y, '#7fe0ff'); hudLog.add('level');
   const qtxt = G.total === Infinity ? 'Q' + (G.qi + 1) : 'Q' + Math.min(G.qi + 1, G.total) + '/' + G.total;
   text(qtxt, 176, y, '#ffffff'); hudLog.add('progress');
-  text(G.q.k.toUpperCase(), 216, y, '#e48cff'); hudLog.add('kind');
-  if (G.streak >= 2) text('STREAK X' + G.streak, 330, y, '#ff9f43');
+  text((G.q.back ? 'SECOND TRY ' : '') + G.q.k.toUpperCase(), 216, y, G.q.back ? '#ffd23f' : '#e48cff'); hudLog.add('kind');
+  if (G.mode === 'survival') text('MISSES ' + G.misses + '/' + MECH.survivalMisses, 340, y, '#ff9f43');
+  else if (G.streak >= 2) text('STREAK X' + G.streak, 340, y, '#ff9f43');
   if (G.p.shield) text('SHIELD', 402, y, '#7fe0ff');
   for (let i = 0; i < Math.max(0, G.lives); i++) text('~', 450 + i * 9, y, '#ff4d6d'); hudLog.add('lives');
   if (G.mode !== 'arcade') text(G.mode === 'daily' ? 'DAILY' : 'SURVIVAL', 540, y, '#9aa3c9');
   drawAudioIcons();
   // question or fact
-  let body, color = '#ffffff';
-  if (G.phase === 'reveal' || G.phase === 'over') {
-    const last = G.log[G.log.length - 1];
-    if (last && last.ok) { body = last.f; color = '#b9ffbf'; }
-    else if (last) { body = 'Answer: ' + last.a + '. ' + last.f; color = '#ffd0a0'; }
-    else body = G.q.q;
-  } else body = G.q.q;
-  if (state === 'results' || state === 'name' || state === 'scores') { body = 'Thanks for playing! Every answer you saw today is real tech you can try.'; color = '#7fe0ff'; }
+  // the question stays up while its fact card shows, so the two can be read together
+  let body = G.phase === 'card' ? 'Level ' + G.card + ': ' + LEVELS[G.card].name : G.q.q, color = '#ffffff';
+  if (state === 'results' || state === 'name' || state === 'scores') { body = "Thanks for playing! It's all real tech to try."; color = '#7fe0ff'; }
   let lines = wrapWords(body, 52), sc = 2;
   if (lines.length > 2) { lines = wrapWords(body, 104); sc = 1; }
   if (sc === 2) lines.forEach((l, i) => text(l, 8, 15 + i * 17, color, 2));
@@ -1339,10 +1585,51 @@ function drawCenterBanner(title, sub, c) {
   text(title, 320, y + 10, c, 3, 'center');
   if (sub) wrapWords(sub, 62).slice(0, 2).forEach((l, i) => text(l, 320, y + 38 + i * 10, '#ffffff', 1, 'center'));
 }
+// Lines of text at scale 2 if they fit in maxLines, else at scale 1. Returns the y after the block.
+function para(str, x, y, color, chars2, maxLines, align = 'left') {
+  let ls = wrapWords(str, chars2), sc = 2;
+  if (ls.length > maxLines) { ls = wrapWords(str, chars2 * 2); sc = 1; }
+  ls.forEach((l, i) => text(l, x, y + i * (sc === 2 ? 18 : 10), color, sc, align));
+  return y + ls.length * (sc === 2 ? 18 : 10);
+}
+// The fact card: big, centred, and it holds with play stopped (Enter moves on once it has been up a moment).
 function drawRevealBanner() {
   if (G.phase !== 'reveal') return;
-  if (G.revealOk) drawCenterBanner('CORRECT! +' + G.revealPts, (G.streak >= 2 ? 'STREAK X' + G.streak + '!  ' : '') + 'Press Enter to continue', '#7dff8a');
-  else drawCenterBanner('NOT QUITE!', 'The answer is ' + G.q.a + '.  Press Enter to continue', '#ff7070');
+  const last = G.log[G.log.length - 1], ok = G.revealOk, x = 36, w = W - 72, cx = W / 2;
+  rect(0, HUD, W, H - HUD, 'rgba(5,6,13,0.55)');
+  panel(x, HUD + 8, w, H - HUD - 16, ok ? '#7dff8a' : '#ff7070');
+  let y = HUD + 20;
+  if (ok) text((last.back ? 'SECOND TRY: RIGHT!' : 'RIGHT!') + '  +' + G.revealPts, cx, y, '#7dff8a', 3, 'center');
+  else text('NOT QUITE' + (G.revealPts ? '  -' + G.revealPts : ''), cx, y, '#ff7070', 3, 'center');
+  y += 32;
+  if (!ok) {
+    text('YOU PICKED: ' + last.picked, x + 16, y, '#ffb0b0', 2); y += 18;
+    if (GLOSS[last.picked]) { text('= ' + GLOSS[last.picked], x + 16, y, '#ffd0d0', 1); y += 14; }
+  }
+  text('ANSWER: ' + last.a, x + 16, y, '#b9ffbf', 2); y += 22;
+  y = para(last.f, x + 16, y, '#ffffff', 43, 4) + 6;
+  text('GO DEEPER: ' + last.u, x + 16, y, '#7fe0ff', 1); y += 14;
+  if (!ok) text(G.comesBack ? 'THIS QUESTION COMES BACK LATER FOR A SECOND TRY.' : 'IT GOES ON YOUR REVIEW LIST AT THE END.', x + 16, y, '#ffd23f', 1);
+  hudLog.add('fact-card');
+  const ready = G.phaseT > revealMin();
+  text(ready ? 'ENTER / OK / TAP: NEXT QUESTION' : ' ', cx, H - 24, Math.floor(G.time * 2.5) % 2 ? '#ffffff' : '#ffd23f', 1, 'center');
+}
+// The opening card of a level: what you'll learn in it.
+function drawLevelCard() {
+  if (G.phase !== 'card' || !G.card) return;
+  const L = LEVELS[G.card], x = 50, w = W - 100, cx = W / 2;
+  rect(0, HUD, W, H - HUD, 'rgba(5,6,13,0.6)');
+  panel(x, HUD + 14, w, H - HUD - 28, '#7fe0ff');
+  let y = HUD + 28;
+  text('LEVEL ' + G.card + ' OF 4', cx, y, '#7fe0ff', 1, 'center'); y += 14;
+  text(L.name, cx, y, '#ffd23f', 3, 'center'); y += 34;
+  text("IN THIS LEVEL YOU'LL LEARN TO:", x + 20, y, '#c9cde0', 1); y += 14;
+  for (const l of L.learn) y = para('- ' + l, x + 20, y, '#ffffff', 41, 2) + 6;
+  const kinds = [...new Set(QUESTIONS.filter(q => q.l === G.card).map(q => q.k))].join(', ');
+  text('QUESTIONS: ' + kinds, x + 20, y + 4, '#e48cff', 1); y += 18;
+  if (G.level > 1) text('THE TRAFFIC IS FASTER NOW.', x + 20, y, '#ff9f43', 1);
+  hudLog.add('level-card');
+  if (G.phaseT > MECH.cardMin) text('ENTER / OK / TAP: GO', cx, H - 30, Math.floor(G.time * 2.5) % 2 ? '#ffffff' : '#ffd23f', 2, 'center');
 }
 function drawTitle(t) {
   rect(0, 0, W, H, titlePage === 0 ? 'rgba(5,6,13,0.62)' : 'rgba(5,6,13,0.55)');
@@ -1351,23 +1638,26 @@ function drawTitle(t) {
     const hx = 112 + Math.round(Math.sin(t * 2) * 2), hop = Math.abs(Math.sin(t * 4)) * 8;
     drawSprite(Math.floor(t * 4) % 2 ? SPR.heroHop : SPR.hero, 64, 58 - hop, 3);
     drawSprite(SPR.bug, 528, 66, 3, true);
-    text('AN OPEN SOURCE CROSSING QUIZ', 320, 112, '#7fe0ff', 2, 'center');
+    text('AN OPEN SOURCE CROSSING QUIZ', 320, 106, '#7fe0ff', 2, 'center');
+    // what you'll learn (the same lines as the README's "What you'll learn")
+    rect(112, 120, 416, 42, 'rgba(5,6,13,0.8)');
+    LEARN.forEach((l, i) => text(l, 320, 124 + i * 10, i ? '#ffffff' : '#ffd23f', 1, 'center')); hudLog.add('learn');
     // mode select
     const m = curMode();
-    panel(160, 138, 320, 54, '#ee0000');
-    text('^', 320, 132, '#ffd23f', 1, 'center', null);
-    text(m.name, 320, 148, '#ffd23f', 3, 'center');
-    text(m.desc(), 320, 174, '#ffffff', 1, 'center');
-    text('|', 320, 194, '#ffd23f', 1, 'center', null);
-    text('PRESS ENTER OR TAP TO START', 320, 212, Math.floor(t * 2.5) % 2 === 0 ? '#ffffff' : '#ffd23f', 2, 'center');
-    text('ARROWS / WASD / D-PAD / SWIPE TO HOP     UP / DOWN: CHOOSE MODE     P: PAUSE', 320, 238, '#c9cde0', 1, 'center');
+    panel(170, 170, 300, 42, '#ee0000');
+    text('^', 320, 164, '#ffd23f', 1, 'center', null);
+    text(m.name, 320, 176, '#ffd23f', 2, 'center');
+    text(m.desc(), 320, 197, '#ffffff', 1, 'center');
+    text('|', 320, 214, '#ffd23f', 1, 'center', null);
+    text('PRESS ENTER OR TAP TO START', 320, 226, Math.floor(t * 2.5) % 2 === 0 ? '#ffffff' : '#ffd23f', 2, 'center');
+    text('ARROWS / WASD / D-PAD / SWIPE TO HOP INTO THE RIGHT GATE    UP / DOWN: MODE    P: PAUSE', 320, 246, '#c9cde0', 1, 'center');
     const on = v => v ? 'ON ' : 'OFF';
-    text('M  MUSIC: ' + on(settings.music), 236, 254, settings.music ? '#7dff8a' : '#ff7070', 1, 'center');
-    text('N  SOUND FX: ' + on(settings.sfx), 404, 254, settings.sfx ? '#7dff8a' : '#ff7070', 1, 'center');
+    text('M  MUSIC: ' + on(settings.music), 236, 258, settings.music ? '#7dff8a' : '#ff7070', 1, 'center');
+    text('N  SOUND FX: ' + on(settings.sfx), 404, 258, settings.sfx ? '#7dff8a' : '#ff7070', 1, 'center');
     const best = topScores(m.id, 1)[0];
-    text(best ? 'TOP SCORE ' + String(best.score).padStart(6, '0') + '  ' + best.name : 'NO HIGH SCORES YET - BE THE FIRST!', 320, 272, '#ffd23f', 1, 'center');
-    brandLockup(320, 292, 2);
-    text('LEARN RED HAT AND OPEN SOURCE TECH IN 3 MINUTES  -  WORKS OFFLINE', 320, 356, '#c9cde0', 1, 'center');
+    text(best ? 'TOP SCORE ' + String(best.score).padStart(6, '0') + '  ' + best.name : 'NO HIGH SCORES YET - BE THE FIRST!', 320, 270, '#ffd23f', 1, 'center');
+    brandLockup(320, 294, 2);
+    text('LEARN RED HAT AND OPEN SOURCE TECH IN 5 MINUTES  -  WORKS OFFLINE', 320, 356, '#c9cde0', 1, 'center');
   } else if (titlePage === 1) {
     drawScoresTable(curMode().id, null, 40);
   } else drawHowTo(t);
@@ -1420,32 +1710,64 @@ function drawHowTo(t) {
   line('DODGE BUGS, DATA PACKETS, OUTAGES AND DRONES.'); line('THE VIRUS ROAMS THE GRASS FROM LEVEL 3.'); y += 10;
   drawLog({ x: 84, w: 96, label: '[INFO]' }, y - 12);
   line('RIDE LOGS AND CONTAINERS. THE WATER IS DEADLY.'); line('BLINKING CONTAINERS ARE ABOUT TO SINK!', '#ffd23f'); y += 12;
-  const icons = [['token', 'TOKEN +50'], ['clock', 'CLOCK +10 SEC'], ['shield', 'SHIELD: BLOCKS ONE HIT'], ['hint', 'HINT: CLOSES 2 WRONG GATES']];
+  const icons = [['token', 'TOKEN +50'], ['clock', 'CLOCK +10 SEC'], ['shield', 'SHIELD: BLOCKS ONE HIT'], ['hint', 'HINT: CLOSES 1 WRONG GATE']];
   icons.forEach(([k, s], i) => { const ix = 96 + (i % 2) * 230, iy = y + Math.floor(i / 2) * 26; drawPickup({ type: k, x: ix, row: 0, py: iy - 13, t: t, life: 9 }, t); });
   icons.forEach(([k, s], i) => { const ix = 96 + (i % 2) * 230, iy = y + Math.floor(i / 2) * 26; text(s, ix + 18, iy, '#ffffff'); });
-  y += 56;
-  text('SCORE: +10 PER NEW ROW, +250 PER RIGHT ANSWER, PLUS TIME LEFT AND STREAK BONUSES.', 320, y, '#ffd23f', 1, 'center'); y += 12;
-  text('A WRONG GATE, A CRASH, A SPLASH OR RUNNING OUT OF TIME COSTS A LIFE.', 320, y, '#ff9090', 1, 'center'); y += 12;
+  y += 50;
+  text('+250 PER RIGHT ANSWER, PLUS TIME LEFT AND STREAKS.', 320, y, '#ffd23f', 1, 'center'); y += 11;
+  text('A WRONG GATE COSTS 100 POINTS: READ WHY, AND IT COMES BACK LATER.', 320, y, '#ffd23f', 1, 'center'); y += 11;
+  text('A CRASH, A SPLASH OR THE TIMER COSTS A LIFE.', 320, y, '#ff9090', 1, 'center'); y += 11;
   text('M: MUSIC ON/OFF    N: SOUND EFFECTS ON/OFF    P: PAUSE', 320, y, '#7fe0ff', 1, 'center');
 }
 function drawResults(t) {
   rect(0, 0, W, H, 'rgba(5,6,13,0.6)');
-  panel(50, 40, 540, 300, G.cleared ? '#7dff8a' : '#ff7070');
-  gradText(G.cleared ? 'ALL CLEAR!' : 'GAME OVER', 320, 52, 4, G.cleared ? ['#e0ffe0', '#7dff8a', '#1f8f3a'] : ['#ffe0e0', '#ff7070', '#a01f1f'], '#140c1c');
-  text('SCORE', 320, 96, '#7f8bbd', 1, 'center');
-  text(String(G.score).padStart(6, '0'), 320, 108, '#ffd23f', 4, 'center');
-  const acc = G.answered ? Math.round(G.correct / G.answered * 100) : 0;
-  let y = 150;
-  const row = (a, b, c = '#ffffff') => { text(a, 180, y, '#c9cde0'); text(b, 460, y, c, 1, 'right'); y += 13; };
-  row('RIGHT ANSWERS', G.correct + ' / ' + G.answered + '  (' + acc + '%)');
-  row('BEST STREAK', String(G.bestStreak));
-  row('LEVEL REACHED', String(G.level));
-  if (G.bonus) row('CLEAR BONUS', '+' + G.bonus, '#7dff8a');
-  const missed = G.log.filter(l => !l.ok);
-  y += 6;
-  text(missed.length ? 'WORTH A REVIEW:' : 'A PERFECT RUN - YOU KNOW YOUR STUFF!', 66, y, missed.length ? '#ffd23f' : '#7dff8a'); y += 13;
-  for (const m of missed.slice(0, 4)) { const ls = wrapWords(m.a + ': ' + m.f, 84); ls.slice(0, 2).forEach((l, i) => { text((i ? '  ' : '- ') + l, 66, y, i ? '#c9cde0' : '#ffffff'); y += 10; }); y += 3; if (y > 300) break; }
-  if (stateT > 1.2 && Math.floor(t * 2.5) % 2 === 0) text('PRESS ENTER TO SIGN THE HALL OF FAME', 320, 318, '#ffffff', 1, 'center');
+  const E = G.end, pages = resPages(), x = 50, w = 540;
+  panel(x, 28, w, 320, G.cleared ? '#7dff8a' : '#ff7070');
+  if (G.resPage > 0) { drawReview(G.resPage, pages); }
+  else {
+    const title = G.quit ? 'RUN ENDED' : G.cleared ? 'ALL CLEAR!' : 'GAME OVER';
+    gradText(title, 320, 36, 3, G.cleared ? ['#e0ffe0', '#7dff8a', '#1f8f3a'] : ['#ffe0e0', '#ff7070', '#a01f1f'], '#140c1c');
+    text('SCORE ' + String(G.score).padStart(6, '0'), 320, 66, '#ffd23f', 2, 'center');
+    let y = 88;
+    const row = (a, b, c = '#ffffff', xx = 70) => { text(a, xx, y, '#c9cde0'); text(b, xx + 230, y, c, 1, 'right'); };
+    row('RIGHT FIRST TIME', G.correct + ' / ' + E.firsts + '  (' + E.pct + '%)');
+    text('RATING', 330, y, '#c9cde0'); text(E.rating, 570, y, E.passed ? '#7dff8a' : '#ffd23f', 1, 'right'); y += 12;
+    row('SECOND TRIES RIGHT', String(G.recovered), G.recovered ? '#7dff8a' : '#ffffff');
+    text('BEST STREAK  ' + G.bestStreak + '    LEVEL ' + G.level, 570, y, '#c9cde0', 1, 'right'); y += 12;
+    if (G.bonus) { row('CLEAR BONUS', '+' + G.bonus, '#7dff8a'); y += 12; }
+    y += 6;
+    text('YOU CAN NOW:', 66, y, '#7dff8a'); y += 12;
+    for (const l of E.canNow) { wrapWords('- ' + l, 84).slice(0, 2).forEach((ln, i) => { text((i ? '  ' : '') + ln, 66, y, '#ffffff'); y += 10; }); y += 2; }
+    hudLog.add('end-cannow');
+    y += 6;
+    text('NEXT STEP:', 66, y, '#7fe0ff'); y += 12;
+    for (const l of E.next) { text('- ' + l, 66, y, '#c9cde0'); y += 11; }
+    hudLog.add('end-next');
+    y += 6;
+    const n = E.review.length;
+    text(n ? '{ } REVIEW YOUR ' + n + (n === 1 ? ' MISS' : ' MISSES') + ': THE QUESTION, YOUR PICK, THE ANSWER AND WHY' : 'NO MISSES TO REVIEW - A PERFECT RUN!', 320, y, n ? '#ffd23f' : '#7dff8a', 1, 'center');
+  }
+  if (pages > 1) text('PAGE ' + (G.resPage + 1) + ' OF ' + pages + '   { } TURN', 320, 322, '#8d97c4', 1, 'center');
+  if (stateT > 1.2 && Math.floor(t * 2.5) % 2 === 0) text(G.quit ? 'PRESS ENTER FOR THE TITLE SCREEN' : 'PRESS ENTER TO SIGN THE HALL OF FAME', 320, 334, '#ffffff', 1, 'center');
+}
+// One page of the end review: two misses, each with the question, your pick, the answer, the fact and the docs.
+function drawReview(page, pages) {
+  const items = G.end.review.slice((page - 1) * 2, page * 2);
+  text('REVIEW', 320, 38, '#ffd23f', 2, 'center');
+  let y = 60;
+  items.forEach((r, j) => {
+    const n = (page - 1) * 2 + j + 1;
+    wrapWords(n + '. ' + r.q, 84).slice(0, 2).forEach((l, i) => { text((i ? '   ' : '') + l, 66, y, '#ffffff'); y += 10; });
+    y += 2;
+    if (r.unanswered) { text('YOU WERE ON THIS ONE WHEN THE RUN ENDED.', 66, y, '#ffd0a0'); y += 11; }
+    else { wrapWords('YOU PICKED: ' + r.picked + (GLOSS[r.picked] ? ' = ' + GLOSS[r.picked] : ''), 84).slice(0, 2).forEach(l => { text(l, 66, y, '#ffb0b0'); y += 10; }); y += 1; }
+    text('ANSWER: ' + r.a, 66, y, '#b9ffbf'); y += 11;
+    wrapWords('WHY: ' + r.f, 84).slice(0, 3).forEach(l => { text(l, 66, y, '#c9cde0'); y += 10; });
+    text('DOCS: ' + r.u, 66, y, '#7fe0ff'); y += 11;
+    if (!r.unanswered) { text('SECOND TRY: ' + r.again.toUpperCase(), 66, y, r.again === 'right' ? '#7dff8a' : '#ffd23f'); y += 11; }
+    y += 10;
+  });
+  hudLog.add('end-review');
 }
 function drawName(t) {
   rect(0, 0, W, H, 'rgba(5,6,13,0.65)');
@@ -1479,10 +1801,12 @@ function drawScoresScreen(t) {
 }
 function drawPaused() {
   rect(0, 0, W, H, 'rgba(5,6,13,0.6)');
-  panel(170, 120, 300, 140, '#7fe0ff');
-  text('PAUSED', 320, 138, '#7fe0ff', 4, 'center');
-  text('P OR ENTER: RESUME', 320, 184, '#ffffff', 1, 'center');
-  text('Q: QUIT TO TITLE', 320, 198, '#ffffff', 1, 'center');
+  if (pauseHelp) { drawHowTo(G.time); text('H OR { }: BACK   P OR ENTER: RESUME', 320, 300, '#ffd23f', 1, 'center'); hudLog.add('pause-help'); return; }
+  panel(170, 110, 300, 160, '#7fe0ff');
+  text('PAUSED', 320, 128, '#7fe0ff', 4, 'center');
+  text('P OR ENTER: RESUME', 320, 170, '#ffffff', 1, 'center');
+  text('H OR { }: HOW TO PLAY', 320, 184, '#ffffff', 1, 'center');
+  text('Q: END THE RUN AND SEE YOUR REVIEW', 320, 198, '#ffffff', 1, 'center');
   text('M: MUSIC ' + (settings.music ? 'ON' : 'OFF') + '     N: SOUND FX ' + (settings.sfx ? 'ON' : 'OFF'), 320, 222, '#ffd23f', 1, 'center');
 }
 function render() {
@@ -1496,6 +1820,7 @@ function render() {
   drawHUD();
   if (state === 'play' || state === 'paused') {
     drawRevealBanner();
+    drawLevelCard();
     if (G.banner && G.phase === 'run') drawCenterBanner(G.banner.text, G.banner.sub, G.banner.c);
     if (state === 'paused') drawPaused();
   } else if (state === 'title') drawTitle(stateT);
@@ -1529,8 +1854,139 @@ function simulate(sec, auto) {
   const n = Math.round(sec * 60);
   for (let i = 0; i < n; i++) {
     if (auto && state === 'play' && G.phase === 'run') { const a = autopilot(); if (a) action(a, 'auto'); }
+    if (auto && state === 'play' && (G.phase === 'card' || (G.phase === 'reveal' && G.phaseT > revealMin() + 0.05))) action('confirm', 'auto');
     update(1 / 60);
   }
+}
+/* ---------- learning-standard checks (S7) ---------- */
+const words = str => (String(str).toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => w.length >= 3);
+// What a player could pick from the screen alone, knowing nothing about the subject.
+const SURFACE = {
+  'first gate': ans => 0,
+  'last gate': ans => 3,
+  'longest label': ans => ans.reduce((b, a, i) => a.length > ans[b].length ? i : b, 0),
+  'shortest label': ans => ans.reduce((b, a, i) => a.length < ans[b].length ? i : b, 0),
+  'shares a word with the question': (ans, q) => { const qw = new Set(words(q)); const i = ans.findIndex(a => words(a).some(w => qw.has(w))); return i < 0 ? 0 : i; },
+};
+function learningSteps(add) {
+  const fresh = mode => { newGame(false, mode); setState('play'); simulate(MECH.cardMin + 0.1); action('confirm', 'key'); simulate(0.05); };
+  let refill = 0; // lives the test hands back so a slow bot can finish; crashes are not what is being tested
+  const runUntil = (cond, maxSec, aimFn) => {
+    let t = 0;
+    while (t < (maxSec || 300) && !cond()) {
+      if (state === 'play' && G.lives < 2 && G.p.alive) { refill += 3 - G.lives; G.lives = 3; }
+      if (state === 'play' && G.phase === 'run') G.aim = aimFn ? aimFn() : null;
+      simulate(0.25, true); t += 0.25;
+    }
+    G.aim = null;
+    return cond();
+  };
+  const wrongGate = () => [0, 1, 2, 3].find(i => i !== G.correctGate && G.gate[i] === 'open');
+
+  // BANK: every question is complete, fits its gates, has a gloss for every label, and doesn't hand out its answer
+  const bad = [], per = [0, 0, 0, 0, 0];
+  for (const q of QUESTIONS) {
+    const labels = [q.a, ...q.w];
+    if (!(q.l >= 1 && q.l <= 4) || !q.k || !q.q || !q.f || !q.u || q.w.length !== 3) bad.push('incomplete: ' + q.q);
+    if (new Set(labels).size !== 4) bad.push('repeated label: ' + q.q);
+    for (const lb of labels) {
+      const ls = gateLines(lb);
+      if (ls.length > 2 || ls.some(l => l.length > GATE_CHARS)) bad.push('label too long: ' + lb);
+      if (!GLOSS[lb]) bad.push('no gloss: ' + lb);
+    }
+    const qw = new Set(words(q.q));
+    if (words(q.a).some(w => qw.has(w))) bad.push('answer word in the question: ' + q.q);
+    if (/TODO|VERIFY/i.test(q.f + q.u)) bad.push('unverified: ' + q.q);
+    per[q.l]++;
+  }
+  const applied = QUESTIONS.filter(q => APPLIED_KINDS.includes(q.k)).length;
+  const levelsOk = per.slice(1).every(n => n >= 12) && LEVELS.slice(1).every(L => L.learn.length >= 2 && L.learn.length <= 3);
+  add('bank', !bad.length && levelsOk && applied / QUESTIONS.length >= 0.45,
+    QUESTIONS.length + ' questions, per level ' + per.slice(1).join('/') + ', applied kinds ' + applied + ' (' + Math.round(applied / QUESTIONS.length * 100) + '%)' + (bad.length ? '; problems: ' + bad.slice(0, 5).join(' | ') : '; every label fits and has a gloss, no answer word in its question'));
+
+  // SURFACE: following what the screen shows (positions, lengths, matching words) never earns a passing rating
+  const r = makeRng(7), acc = {};
+  for (const name in SURFACE) {
+    let right = 0, n = 0;
+    for (let rep = 0; rep < 40; rep++) for (const q of QUESTIONS) { const ans = shuffle([q.a, ...q.w], r); if (ans[SURFACE[name](ans, q.q)] === q.a) right++; n++; }
+    acc[name] = Math.round(right / n * 100);
+  }
+  const bankOk = Object.values(acc).every(p => p < 50);
+  fresh('arcade');
+  const played = runUntil(() => state === 'results', 3000, () => SURFACE['shares a word with the question'](G.answers, G.q.q));
+  const E = G.end || {};
+  add('surface', bankOk && played && !E.passed && E.rating !== 'PRO' && E.rating !== 'EXPERT',
+    'accuracy by surface cue over the bank: ' + Object.entries(acc).map(([k, v]) => k + ' ' + v + '%').join(', ') + '; a full Arcade run picking gates by matching words ended ' + (played ? 'with ' + E.pct + '% right first time, rating ' + E.rating + ', passed ' + !!E.passed : 'without finishing (state ' + state + ', phase ' + G.phase + ', answered ' + G.answered + '/' + G.total + ', deaths ' + G.deaths + ', row ' + G.p.row + ')'));
+
+  // CARD: each level opens with its objectives and play waits; How to play is reachable from pause
+  newGame(false, 'arcade'); setState('play');
+  const t0 = G.timer, hopped = (simulate(0.2), tryHop('up'));
+  simulate(3);
+  render();
+  const cardHeld = G.phase === 'card' && G.timer === t0 && !hopped && hudLog.has('level-card');
+  action('confirm', 'key');
+  action('pause', 'key'); action('right', 'key'); render();
+  const help = state === 'paused' && pauseHelp && hudLog.has('pause-help');
+  action('left', 'key'); action('pause', 'key');
+  runUntil(() => G.phase === 'card' && G.card === 2, 400);
+  render();
+  const card2 = G.phase === 'card' && G.card === 2 && hudLog.has('level-card');
+  add('card', cardHeld && help && card2, 'level 1 card holds play (timer ' + t0 + ' -> ' + G.timer.toFixed(1) + ', hop blocked ' + !hopped + '), Enter closes it; pause -> How to play ' + help + '; level 2 opens with its own card: ' + card2);
+
+  // COMEBACK + HOLD: a wrong gate costs points, not a life; the fact card holds with play stopped; the question returns
+  fresh('arcade');
+  refill = 0;
+  const lives0 = G.lives;
+  runUntil(() => G.phase === 'reveal', 600, wrongGate);
+  const livesNow = G.lives, crashLives = G.deaths - refill;
+  const missQ = G.q.q, missAt = G.qi, last = G.log[G.log.length - 1];
+  const lane = G.laneByRow[6], lx = lane.objs[0].x;
+  simulate(5.5);
+  render();
+  const held = G.phase === 'reveal' && lane.objs[0].x === lx && hudLog.has('fact-card');
+  const costOk = last && !last.ok && livesNow === lives0 - crashLives && G.qs[missAt + 1 + MECH.comebackGap] && G.qs[missAt + 1 + MECH.comebackGap].q === missQ;
+  action('confirm', 'key');
+  const back = runUntil(() => G.q.back && G.q.q === missQ && G.phase === 'run', 400);
+  const backAt = G.qi;
+  runUntil(() => G.log.some(l => l.back && l.q === missQ), 120);
+  const fixed = G.log.find(l => l.back && l.q === missQ);
+  add('comeback', held && costOk && back && fixed && fixed.ok && G.recovered === 1,
+    'wrong gate: lives ' + lives0 + ' -> ' + livesNow + ' (' + crashLives + ' lost to crashes on the way, none to the answer), -' + (last ? MECH.pts.wrong : 0) + ' points max; fact card still up after 5.5 s with the road stopped: ' + held + '; the miss (question ' + (missAt + 1) + ') came back as question ' + (backAt + 1) + ' and was answered ' + (fixed && fixed.ok ? 'right' : 'wrong'));
+
+  // END AFTER A LOSS: lose every life in level 1 without answering; the end screen still teaches
+  fresh('arcade');
+  let guard = 0;
+  while (state === 'play' && guard++ < 20) {
+    const tk = G.laneByRow[6].objs.find(o => o.x > 40 && o.x + o.w < W - 40) || G.laneByRow[6].objs[0];
+    G.p.row = 6; G.p.x = tk.x + tk.w / 2; G.p.inv = 0; G.p.shield = 0;
+    simulate(1 / 60); simulate(MECH.dieAnim + 0.1);
+  }
+  const L = G.end;
+  render();
+  const page0 = hudLog.has('end-cannow') && hudLog.has('end-next');
+  action('right', 'key'); render();
+  const page1 = G.resPage === 1 && hudLog.has('end-review');
+  add('endloss', state === 'results' && !G.cleared && L && L.review.length >= 1 && L.review[0].unanswered && L.review[0].a && L.review[0].u && L.canNow.length >= 2 && L.next.length >= 2 && page0 && page1,
+    'lost every life before answering: results shows ' + (L ? L.canNow.length + ' "you can now" lines, ' + L.next.length + ' next steps, and the open question with its answer (' + (L.review[0] || {}).a + ') and docs' : 'nothing') + '; review page drawn: ' + page1);
+
+  // QUIT: ending the run from pause also shows the teaching end screen, then goes to the title
+  fresh('daily');
+  runUntil(() => G.phase === 'reveal', 600, wrongGate);
+  action('confirm', 'key'); simulate(0.1);
+  action('pause', 'key'); action('quit', 'key');
+  const Q = G.end, quitOk = state === 'results' && G.quit && Q && Q.review.some(x => !x.unanswered && x.picked) && Q.canNow.length >= 2;
+  simulate(1.5); action('confirm', 'key');
+  add('quit', quitOk && state === 'title', 'Q from pause -> results with ' + (Q ? Q.review.length : 0) + ' review cards (the miss with your pick, and the open question) -> Enter -> ' + state);
+
+  // SURVIVAL: wrong answers cost no lives; the run ends after the third miss
+  fresh('survival');
+  refill = 0;
+  const sl = G.lives;
+  runUntil(() => state === 'results', 1200, wrongGate);
+  const lostToAnswers = sl - G.deaths + refill - G.lives;
+  add('survival', state === 'results' && G.misses === MECH.survivalMisses && lostToAnswers === 0 && G.end.review.length >= MECH.survivalMisses,
+    'Survival with every answer wrong ended after ' + G.misses + ' misses; lives lost to wrong answers: ' + lostToAnswers + ' (crashes: ' + G.deaths + '); ' + (G.end ? G.end.review.length : 0) + ' review cards');
+  goTitle();
 }
 function runSelfTest() {
   const steps = [];
@@ -1540,7 +1996,9 @@ function runSelfTest() {
     simulate(1);
     add('title', state === 'title' && G.demo, 'title screen with attract demo; demo hops so far: ' + G.hops);
     action('confirm', 'key'); simulate(0.1);
-    add('start', state === 'play' && !G.demo && G.p.row === START_ROW, 'pressed Enter: state=' + state + ', question 1/' + G.total + ': "' + G.q.q + '"');
+    const cardFirst = G.phase === 'card' && G.card === 1;
+    simulate(1); action('confirm', 'key'); simulate(0.1);
+    add('start', cardFirst && G.phase === 'run' && state === 'play' && !G.demo && G.p.row === START_ROW, 'pressed Enter: state=' + state + ', level 1 card first: ' + cardFirst + ', Enter closed it; question 1/' + G.total + ': "' + G.q.q + '"');
     // MOVE: hop left, right, then up when the first lane is clear
     const x0 = G.p.x;
     action('left', 'key'); simulate(0.25);
@@ -1562,8 +2020,8 @@ function runSelfTest() {
     }
     const last = G.log[0];
     add('act', G.correct >= 1 && G.score > score0, last ? 'crossed river and road in ' + (G.time - t0).toFixed(1) + ' s, hopped into gate "' + last.picked + '" (' + (last.ok ? 'correct' : 'wrong') + '), score ' + score0 + ' -> ' + G.score + ', crashes/splashes on the way: ' + (G.deaths - deaths0) : 'never reached a gate in ' + simT + ' s');
-    // finish the reveal and start question 2
-    simulate(4);
+    // finish the fact card and start question 2
+    simulate(MECH.revealOk + 0.5);
     // HAZARD: road and water cost a life
     const lives1 = G.lives;
     const truckLane = G.laneByRow[6], tk = truckLane.objs.find(o => o.x > 40 && o.x + o.w < W - 40) || truckLane.objs[0];
@@ -1604,7 +2062,8 @@ function runSelfTest() {
     while (st < 120 && G.answered < ans0 + 2) { if (G.lives < 2 && G.p.alive) G.lives = 3; simulate(0.5, true); st += 0.5; if (G.phase === 'reveal') simulate(4); }
     add('level4', G.answered >= ans0 + 2, 'at level 4 (speed x' + speedMult(4).toFixed(2) + ', virus on) the autopilot answered ' + (G.answered - ans0) + ' questions in ' + st.toFixed(1) + ' s with ' + (G.deaths - d0) + ' crashes/splashes');
     G.lives = 3; G.level = 1; applyLevel();
-    // END + NAME + HIGH SCORES
+    // END + NAME + HIGH SCORES (close any open fact card or level card first)
+    for (let i = 0; i < 4 && G.phase !== 'run'; i++) { if (G.phase === 'reveal') nextQuestion(); else closeCard(); }
     G.lives = 1; G.p.row = 2; G.p.x = gapX; G.p.inv = 0;
     for (let x = 40; x < W - 40; x += 4) if (!supportAt(2, x)) { G.p.x = x; break; }
     simulate(2);
@@ -1619,6 +2078,7 @@ function runSelfTest() {
     render();
     add('scores', overOk && nameOk && saved && state === 'scores' && topScores(G.mode, 10).some(s => s.id === saved.id), 'game over -> results (score ' + finalScore + ') -> typed name TESTER -> saved; hall of fame shows it: ' + !!saved);
     saveScores(loadScores().filter(s => s.name !== 'TESTER'));
+    learningSteps(add);
   } catch (e) {
     add('error', false, String(e && e.stack || e));
   }
@@ -1638,13 +2098,28 @@ if (MODE_SELFTEST) { Snd.init(); runSelfTest(); }
 else {
   const shot = params.get('shot');
   if (shot === 'play') { state = 'play'; }
+  else if (shot === 'card') { newGame(false); state = 'play'; G.phaseT = 2; }
+  else if (shot === 'fact' || shot === 'factok') {
+    newGame(false); state = 'play'; closeCard();
+    G.q = QUESTIONS.find(q => q.a === 'Skopeo'); G.answers = ['Buildah', 'Skopeo', 'Podman', 'Quay']; G.correctGate = 1;
+    G.p.row = 0; G.p.x = GATES[shot === 'fact' ? 0 : 1] + GATE_W / 2; G.score = 900;
+    answer(shot === 'fact' ? 0 : 1); G.phaseT = 2;
+  }
+  else if (shot === 'help') { state = 'paused'; pauseHelp = true; }
   else if (shot === 'fame' || shot === 'howto') titlePage = shot === 'fame' ? 1 : 2;
   else if (shot === 'results' || shot === 'name' || shot === 'scores') {
     newGame(false); G.score = 4280; G.correct = 9; G.answered = 12; G.bestStreak = 5; G.level = 4;
-    G.log = QUESTIONS.slice(0, 12).map((q, i) => ({ q: q.q, a: q.a, picked: i % 4 ? q.a : q.w[0], ok: i % 4 !== 0, f: q.f }));
+    G.log = [0, 1, 2, 16, 17, 18, 32, 33, 34, 48, 49, 50].map(j => QUESTIONS[j]).map((q, i) => ({ q: q.q, a: q.a, picked: i % 4 ? q.a : q.w[0], ok: i % 4 !== 0, f: q.f, u: q.u, k: q.k, l: q.l, back: false }));
+    G.q = QUESTIONS[50]; G.misses = 3; G.phase = 'reveal';
     endGame(true);
     if (shot !== 'results') { goName(); for (const ch of 'ALEX') nameKey({ key: ch }); }
     if (shot === 'scores') saveName();
+  } else if (shot === 'review') {
+    newGame(false); G.score = 2150; G.correct = 3; G.answered = 7; G.bestStreak = 3; G.level = 4; G.recovered = 1;
+    G.log = [0, 17, 34, 52, 3, 40].map(j => QUESTIONS[j]).map((q, i) => ({ q: q.q, a: q.a, picked: i < 3 ? q.w[i] : q.a, ok: i >= 3, f: q.f, u: q.u, k: q.k, l: q.l, back: false }));
+    G.log.push({ ...G.log[0], picked: G.log[0].a, ok: true, back: true });
+    G.q = QUESTIONS[60]; G.phase = 'run';
+    endGame(false); G.resPage = Number(params.get('page') || 1);
   }
   lastT = performance.now(); frame();
 }
@@ -1652,7 +2127,8 @@ else {
 window.addEventListener('pointerdown', () => Snd.init(), { once: false });
 // Read-only view of the game state, used by the browser tests.
 window.PodHopper = { selfTest: runSelfTest, inspect: () => ({ state, phase: G.phase, demo: G.demo, row: G.p.row, x: G.p.x, alive: G.p.alive, hop: !!G.p.hop,
-  score: G.score, lives: G.lives, answered: G.answered, mode: settings.mode, titlePage, music: settings.music, sfx: settings.sfx }) };
+  score: G.score, lives: G.lives, answered: G.answered, mode: settings.mode, titlePage, music: settings.music, sfx: settings.sfx,
+  card: G.card, q: G.q && G.q.q, back: !!(G.q && G.q.back), resPage: G.resPage, pauseHelp, drawn: [...hudLog], end: G.end }) };
 })();
 </script>
 </body>
