@@ -94,7 +94,7 @@ Five worlds, from Shell Street to Service Harbor. Beat each enemy by typing a re
 </tr>
 <tr>
 <td width="33%" valign="top">
-<a href="https://github.com/befields/reconcile"><img src="hub/peeks/reconcile.webp" alt="Reconcile: a 3D tower defense in a red canyon, with the plan panel open"></a>
+<a href="https://github.com/befields/reconcile"><img src="hub/peeks/reconcile.webp" alt="Reconcile: Tower Defense title screen, an arched logo and Play menu in front of a 3D volcano island"></a>
 <b><a href="https://github.com/befields/reconcile">Reconcile</a></b><br>
 <sub>Tower defense · About 5 min a chapter · Kubernetes, OpenShift</sub><br>
 Don't fix towers by hand: change the plan, and the robot builds until reality matches. Ten chapters, from pods to autoscaling, with a Field Guide that teaches each idea before it's asked.
