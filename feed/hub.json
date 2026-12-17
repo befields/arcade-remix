@@ -51,6 +51,11 @@
       "id": "reconcile",
       "title": "Reconcile",
       "kind": "Tower defense"
+    },
+    {
+      "id": "one-button",
+      "title": "One Button",
+      "kind": "Puzzle"
     }
   ]
 }
