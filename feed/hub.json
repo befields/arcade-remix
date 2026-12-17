@@ -46,6 +46,11 @@
       "id": "command-quest",
       "title": "Command Quest",
       "kind": "Typing"
+    },
+    {
+      "id": "reconcile",
+      "title": "Reconcile",
+      "kind": "Tower defense"
     }
   ]
 }
