@@ -320,6 +320,35 @@
         "Translations"
       ],
       "public": true
+    },
+    {
+      "id": "one-button",
+      "title": "One Button",
+      "file": "one-button.html",
+      "source": "sources/one-button/onebutton.html",
+      "sourceOpen": "sources/one-button/onebutton-open.html",
+      "kind": "Puzzle",
+      "topics": [
+        "Ansible",
+        "Automation"
+      ],
+      "blurb": "Be the lighthouse keeper of the Lantern Isles and keep every stall lit for the Starlight Festival. Fix servers by hand until you can't keep up, then automate them night by night, all the way to one workflow that runs Festival Night.",
+      "learn": "Ansible and Ansible Automation Platform from zero: the inventory, groups and patterns, ad hoc commands, playbooks, idempotence, check mode, variables, facts and conditions, handlers, templates and roles, job templates, credentials, surveys and workflows.",
+      "time": "About 10 min a night",
+      "players": "1P",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch"
+      ],
+      "color": "#e0a526",
+      "build": "npm ci && npm run build (src/ → onebutton.html). Tests: npm test.",
+      "help": [
+        "New requests for a night",
+        "Learn tour cards and Terms book entries, each with an official source",
+        "Translations"
+      ],
+      "public": true
     }
   ]
 }
