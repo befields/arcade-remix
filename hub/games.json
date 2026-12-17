@@ -289,6 +289,37 @@
         "Music and sound effects"
       ],
       "public": true
+    },
+    {
+      "id": "reconcile",
+      "title": "Reconcile",
+      "file": "reconcile.html",
+      "source": "sources/reconcile/reconcile.html",
+      "sourceOpen": "sources/reconcile/reconcile-open.html",
+      "kind": "Tower defense",
+      "topics": [
+        "Kubernetes",
+        "OpenShift"
+      ],
+      "blurb": "A 3D tower defense where you don't fix towers by hand: you change the plan, and a robot builds until reality matches. Ten chapters, ten weapon towers, quick questions in every wave, and a Field Guide that teaches each idea before it is asked.",
+      "learn": "Desired state and controllers: pods, replicas, Deployments, nodes and Pending, rolling updates, ImagePullBackOff and rollback, OOMKilled and CrashLoopBackOff, readiness probes, Jobs, CronJobs, DaemonSets, StatefulSets and autoscaling.",
+      "time": "About 5 min a chapter",
+      "players": "1P",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch",
+        "gamepad"
+      ],
+      "color": "#a3441b",
+      "build": "npm ci && npm run build (src/ → reconcile.html). Tests: npm test, npm run test:browser.",
+      "help": [
+        "New chapters and maps",
+        "Questions for a chapter, each with an official source",
+        "New weapon towers",
+        "Translations"
+      ],
+      "public": true
     }
   ]
 }

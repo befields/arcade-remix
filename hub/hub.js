@@ -88,7 +88,7 @@
   show(0);
 
   /* ---------- catalog ---------- */
-  const KIND_C = { Arcade: '#ee0000', Puzzle: '#a98bff', Adventure: '#5ce1e6', Shooter: '#f5921b', Quiz: '#ffcc33' };
+  const KIND_C = { Arcade: '#ee0000', Puzzle: '#a98bff', Adventure: '#5ce1e6', Shooter: '#f5921b', Quiz: '#ffcc33', 'Tower defense': '#a3441b' };
   const kinds = ['All', ...new Set(G.map((g) => g.kind))];
   const topics = [...new Set(G.flatMap((g) => g.topics))].sort();
   const F = { kind: 'All', topic: null, q: '' };
