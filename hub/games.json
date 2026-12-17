@@ -80,9 +80,9 @@
         "Linux",
         "RHEL"
       ],
-      "blurb": "Walk freely around a 3D home folder. Shrines teach real commands; a gatekeeper, a lost ghost and a sealed crate ask questions you answer with them. Break three seals, cd into the garden and beat the Glitch.",
-      "learn": "Your first Linux commands: whoami, pwd, ls and cd.",
-      "time": "About 10 min",
+      "blurb": "Walk freely around a 3D Linux system. Shrines teach real commands; the people and things in your way ask questions you answer with them. Ten areas, each in the real folder where that part of Linux lives, from your home folder to the services that start at boot.",
+      "learn": "Linux from your very first command: moving around, reading and changing files, man pages, grep and pipes, permissions, installing software with dnf, processes and systemd services.",
+      "time": "About 10 min an area, ten areas",
       "players": "1P",
       "controls": [
         "keyboard",
@@ -93,7 +93,7 @@
       "color": "#37a3a3",
       "build": "node tools/build.mjs (Unity 6 WebGL, packed into userland.html).",
       "help": [
-        "A new area with its own commands",
+        "Playtests on phones and gamepads",
         "Obstacles that ask a question",
         "3D props built from shapes",
         "Easy-mode wording"
