@@ -46,10 +46,10 @@ Guard the gate to the cluster. Let container images through, send them back to b
 Bring a fleet of servers to its desired state with a short Ansible play. Run it again: if nothing changes, you win the gold.
 </td>
 <td width="33%" valign="top">
-<a href="https://github.com/befields/userland"><img src="hub/peeks/userland.webp" alt="Userland: a process exploring a home directory"></a>
+<a href="https://github.com/befields/userland"><img src="hub/peeks/userland.webp" alt="Userland: the gatekeeper asks who you are, with a prompt to answer at"></a>
 <b><a href="https://github.com/befields/userland">Userland</a></b><br>
-<sub>Adventure · 20+ min · Linux, RHEL</sub><br>
-You are a freshly started process. Real commands are your items: <code>cat</code> reads the stones, <code>chmod +x</code> makes a bridge run.
+<sub>Adventure · About 10 min · Linux, RHEL</sub><br>
+Walk a 3D home folder. Shrines teach <code>whoami</code>, <code>pwd</code>, <code>ls</code> and <code>cd</code>; obstacles ask questions you answer with them.
 </td>
 </tr>
 <tr>
