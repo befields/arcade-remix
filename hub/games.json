@@ -11,8 +11,8 @@
       "id": "gatekeeper",
       "title": "Gatekeeper: Lumen Bay",
       "file": "gatekeeper.html",
-      "source": "sources/gatekeeper/gatekeeper.html",
-      "sourceOpen": "sources/gatekeeper/gatekeeper-open.html",
+      "source": "sources/gatekeeper-lumen-bay/gatekeeper.html",
+      "sourceOpen": "sources/gatekeeper-lumen-bay/gatekeeper-open.html",
       "kind": "Arcade",
       "topics": [
         "Networking",
