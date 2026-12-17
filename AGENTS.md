@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for AI coding agents (and the people using them) working on **Arcade Remix**: the arcade website: one offline page per edition (Red Hat Arcade Remix and Open Source Arcade Remix) that plays nine learning games.
+Instructions for AI coding agents (and the people using them) working on **Arcade Remix**: the arcade website: one offline page per edition (Red Hat Arcade Remix and Open Source Arcade Remix) that plays the learning games.
 
 Read `CONTRIBUTING.md` too; everything there applies. If the two ever disagree, the stricter rule wins.
 
