@@ -147,8 +147,8 @@
         "Containers"
       ],
       "blurb": "Hop across traffic and a data stream in 3D, then jump into the gate with the right answer.",
-      "learn": "Quick facts about Linux, containers, OpenShift and Ansible.",
-      "time": "3 min",
+      "learn": "The everyday commands and ideas behind Linux, containers, Kubernetes and Ansible, and why each matters. The beginner tier of the arcade quiz; Pod Hopper is next.",
+      "time": "5 min",
       "players": "1P",
       "controls": [
         "keyboard",
