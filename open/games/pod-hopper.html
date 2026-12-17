@@ -19,6 +19,9 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;outli
 #stage{position:relative;line-height:0}
 #stage canvas{width:100%;height:100%}
 #rhlogo{position:absolute;display:none;pointer-events:none;height:auto}
+html.light,html.light body{background:#e6eaf3}
+html.light .tb{background:rgba(20,24,43,.08);border-color:rgba(20,24,43,.5);color:#14182b}
+html.light .tb:active,html.light .tb.down{background:rgba(0,91,120,.25)}
 </style>
 </head>
 <body>
@@ -363,6 +366,15 @@ const store = {
 };
 const settings = Object.assign({ music: true, sfx: true, mode: 0 }, store.get('podhopper.settings', {}));
 const saveSettings = () => store.set('podhopper.settings', settings);
+// Light mode (L) and Pause motion (R). Until the player picks, the system settings decide:
+// prefers-color-scheme: light turns light mode on, prefers-reduced-motion: reduce turns Pause motion on.
+// ?theme=light|dark and ?motion=paused|on force them (the headless checks stay dark with motion unless asked).
+const mq = q => { try { return !!(window.matchMedia && window.matchMedia(q).matches); } catch (e) { return false; } };
+const THEME_Q = '(prefers-color-scheme: light)', MOTION_Q = '(prefers-reduced-motion: reduce)';
+const pickLight = () => params.has('theme') ? params.get('theme') === 'light' : HEADLESS ? false : typeof settings.light === 'boolean' ? settings.light : mq(THEME_Q);
+const pickCalm = () => params.has('motion') ? params.get('motion') === 'paused' : HEADLESS ? false : typeof settings.calm === 'boolean' ? settings.calm : mq(MOTION_Q);
+let light = pickLight(), calm = pickCalm();
+document.documentElement.classList.toggle('light', light);
 function deviceId() { let d = store.get('podhopper.device', null); if (!d) { d = 'dev-' + Math.random().toString(36).slice(2, 10); store.set('podhopper.device', d); } return d; }
 const loadScores = () => store.get('podhopper.scores', []);
 const saveScores = s => store.set('podhopper.scores', s);
@@ -399,6 +411,31 @@ const ctx = cv.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
+/* Light mode is its own palette, not a filter: each colour the game draws with has a light-mode partner.
+   INK: text colours, dark enough for WCAG AA (4.5:1) on the light panels and HUD. FILL: panels, overlays, HUD
+   and the daytime playfield. EDGE: panel borders. Colours not listed (cars, logs, sprites) stay as they are. */
+const INK_LIGHT = {
+  '#fff': '#14182b', '#ffffff': '#14182b', '#ffd23f': '#7a4d00', '#7fe0ff': '#005b78', '#7dff8a': '#16622a', '#b9ffbf': '#16622a',
+  '#ff7070': '#b00000', '#ffb0b0': '#9a1a1a', '#ffd0d0': '#8a2a2a', '#ffd0a0': '#8a4a00', '#ff9090': '#a31515', '#ff9f43': '#8f4300',
+  '#e48cff': '#6d2a8c', '#c9cde0': '#3a4060', '#7f8bbd': '#46507a', '#8d97c4': '#46507a', '#9aa3c9': '#46507a', '#59607e': '#4f5675',
+  '#555a6a': '#5d6272', '#ff4d6d': '#c4173b', '#ff5050': '#b00000', '#d6dbe8': '#454b63', '#e0945a': '#8a4a1a', '#000': '#ffffff',
+};
+const FILL_LIGHT = {
+  'rgba(5,6,13,0.62)': 'rgba(238,241,248,0.84)', 'rgba(5,6,13,0.55)': 'rgba(238,241,248,0.8)', 'rgba(5,6,13,0.6)': 'rgba(238,241,248,0.82)',
+  'rgba(5,6,13,0.65)': 'rgba(238,241,248,0.85)', 'rgba(5,6,13,0.8)': 'rgba(250,251,255,0.95)', 'rgba(8,10,26,0.92)': 'rgba(250,251,255,0.96)',
+  'rgba(5,6,20,0.85)': 'rgba(250,251,255,0.93)', '#1a1a22': '#d8dae2', '#2b3560': '#c3cbe6', '#3a4a8a': '#a9b6e6', '#1c2240': '#d5dbec',
+  // the daytime playfield
+  '#0b0f1e': '#eef1f8', '#262b40': '#a9afc4', '#323852': '#bcc2d6', '#2d3349': '#b3b9ce', '#141827': '#8a90a6',
+  '#1a4796': '#3f86d6', '#1c4fa3': '#4590de', '#2458b3': '#5aa0e8', '#4f8fe6': '#9ccaf5', '#2f69c4': '#6aa8ec',
+  '#2f8f3a': '#55b85e', '#277a31': '#469e4f', '#3aa547': '#6cc874', '#5b6070': '#9aa0b0', '#7a8092': '#c0c5d2',
+  '#2a2a33': '#6a6d7a', '#33333e': '#757885', '#24242c': '#5f6270', '#c9c39a': '#f2eccc',
+  '#6b6f80': '#c9ccd6', '#5a5e6e': '#b0b4c0', '#8a8fa3': '#dfe2ea',
+};
+const EDGE_LIGHT = { '#7fe0ff': '#0a6f92', '#ffd23f': '#8a5a00', '#7dff8a': '#16622a', '#ff7070': '#b00000', '#ff4d6d': '#c4173b', '#59607e': '#5d6482' };
+let noMap = false;
+const ink = c => (light && !noMap && c && INK_LIGHT[c]) || c;
+const fill = c => (light && FILL_LIGHT[c]) || c;
+const edge = c => (light && EDGE_LIGHT[c]) || c;
 const tcache = new Map();
 function textCanvas(str, color, scale) {
   const key = str + '\u0001' + color + '\u0001' + scale;
@@ -418,6 +455,7 @@ function textCanvas(str, color, scale) {
 const textW = (s, scale = 1) => String(s).length * 6 * scale - scale;
 function text(str, x, y, color = '#fff', scale = 1, align = 'left', shadow = '#000') {
   str = String(str);
+  color = ink(color); if (shadow) shadow = ink(shadow);
   const w = textW(str, scale);
   if (align === 'center') x = Math.round(x - w / 2); else if (align === 'right') x = Math.round(x - w);
   x = Math.round(x); y = Math.round(y);
@@ -425,6 +463,8 @@ function text(str, x, y, color = '#fff', scale = 1, align = 'left', shadow = '#0
   ctx.drawImage(textCanvas(str, color, scale), x, y);
   return w;
 }
+// Text in fixed colours on art that is the same in both themes (a gate sign in How to play, the logo panel).
+function textFixed(...a) { noMap = true; try { return text(...a); } finally { noMap = false; } }
 function gradText(str, x, y, scale, stops, outline) {
   const key = 'G' + str + scale + stops.join();
   let c = tcache.get(key);
@@ -538,8 +578,9 @@ function pring(cx, cy, r, color) {
   const n = Math.max(12, Math.floor(r * 6));
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; ctx.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), 1, 1); }
 }
-function rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function rect(x, y, w, h, c) { ctx.fillStyle = fill(c); ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
 function panel(x, y, w, h, border = '#7fe0ff') {
+  border = edge(border);
   rect(x, y, w, h, 'rgba(8,10,26,0.92)');
   rect(x, y, w, 2, border); rect(x, y + h - 2, w, 2, border); rect(x, y, 2, h, border); rect(x + w - 2, y, 2, h, border);
   rect(x + 4, y + 4, w - 8, 1, '#2b3560'); rect(x + 4, y + h - 5, w - 8, 1, '#2b3560');
@@ -776,6 +817,7 @@ function addScore(n) {
 }
 function floater(x, y, txt, c = '#fff', scale = 1) { G.floaters.push({ x, y, txt, c, scale, t: 0, life: 1.2 }); }
 function burst(x, y, n, colors, spd = 80, grav = 120) {
+  if (calm) return; // Pause motion: no confetti or debris
   for (let i = 0; i < n; i++) { const a = rnd() * Math.PI * 2, v = rr(spd * 0.3, spd); G.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - spd * 0.3, g: grav, t: 0, life: rr(0.5, 1.1), c: colors[i % colors.length], s: rnd() < 0.5 ? 2 : 1 }); }
 }
 
@@ -1044,7 +1086,7 @@ function updateWorld(dt, frozen) {
   G.pickups = G.pickups.filter(pk => pk.life > 0 && pk.x > -20 && pk.x < W + 20);
   for (const q of G.particles) { q.t += dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
   G.particles = G.particles.filter(q => q.t < q.life);
-  for (const f of G.floaters) { f.t += dt; f.y -= 22 * dt; }
+  for (const f of G.floaters) { f.t += dt; if (!calm) f.y -= 22 * dt; }
   G.floaters = G.floaters.filter(f => f.t < f.life);
   if (G.banner) { G.banner.t -= dt; if (G.banner.t <= 0) G.banner = null; }
   G.shake = Math.max(0, G.shake - dt);
@@ -1111,15 +1153,17 @@ function update(dt) {
   if (resetArmed > 0) resetArmed -= dt;
   switch (state) {
     case 'title':
+      // Pause motion: the attract demo and the page carousel stand still (left/right still turn the pages)
+      if (calm) { G.time += dt; break; }
       updateGame(dt);
       titlePageT += dt;
       if (titlePageT > (titlePage === 0 ? 14 : 9)) { titlePage = (titlePage + 1) % 3; titlePageT = 0; }
       break;
     case 'play': updateGame(dt); break;
     case 'paused': break;
-    case 'results': updateWorld(dt); if (idleT > 90) leaveResults(); break;
-    case 'name': updateWorld(dt); if (idleT > 45) saveName(); break;
-    case 'scores': updateWorld(dt); if (idleT > 30) goTitle(); break;
+    case 'results': updateWorld(dt, calm); if (idleT > 90) leaveResults(); break;
+    case 'name': updateWorld(dt, calm); if (idleT > 45) saveName(); break;
+    case 'scores': updateWorld(dt, calm); if (idleT > 30) goTitle(); break;
   }
 }
 
@@ -1217,11 +1261,13 @@ function toast(t) { toastMsg = { text: t, t: 3 }; }
    ===================================================================== */
 const held = { key: {}, pad: {}, touch: {} };
 const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
-  Enter: 'confirm', NumpadEnter: 'confirm', Space: 'confirm', Escape: 'back', KeyP: 'pause', KeyM: 'music', KeyN: 'sfx' };
+  Enter: 'confirm', NumpadEnter: 'confirm', Space: 'confirm', Escape: 'back', KeyP: 'pause', KeyM: 'music', KeyN: 'sfx', KeyL: 'theme', KeyR: 'motion' };
 function action(a, src) {
   idleT = 0;
   if (a === 'music') { settings.music = !settings.music; saveSettings(); Snd.apply(); toast('MUSIC ' + (settings.music ? 'ON' : 'OFF')); return; }
   if (a === 'sfx') { settings.sfx = !settings.sfx; saveSettings(); Snd.apply(); if (settings.sfx) sfx('select'); toast('SOUND EFFECTS ' + (settings.sfx ? 'ON' : 'OFF')); return; }
+  if (a === 'theme') { setLight(!light, true); toast(light ? 'LIGHT MODE' : 'DARK MODE'); return; }
+  if (a === 'motion') { setCalm(!calm, true); toast('PAUSE MOTION ' + (calm ? 'ON' : 'OFF')); return; }
   switch (state) {
     case 'title':
       if (a === 'confirm' || a === 'pause') startGame();
@@ -1250,6 +1296,18 @@ function action(a, src) {
       break;
   }
 }
+function setLight(v, save) {
+  light = !!v; if (save) { settings.light = light; saveSettings(); }
+  document.documentElement.classList.toggle('light', light);
+  bg = buildBg();
+}
+function setCalm(v, save) { calm = !!v; if (save) { settings.calm = calm; saveSettings(); } if (calm) G.particles = []; }
+// Follow the system settings live until the player picks with L or R.
+function followSystem(q, key, fn) {
+  try { window.matchMedia(q).addEventListener('change', e => { if (!HEADLESS && !params.has(key === 'light' ? 'theme' : 'motion') && typeof settings[key] !== 'boolean') fn(e.matches, false); }); } catch (e) {}
+}
+followSystem(THEME_Q, 'light', setLight);
+followSystem(MOTION_Q, 'calm', setCalm);
 window.addEventListener('keydown', e => {
   Snd.init();
   if (state === 'name' && nameKey(e)) { e.preventDefault(); return; }
@@ -1308,6 +1366,8 @@ cv.addEventListener('pointerup', e => {
   if (!ptr) return;
   const q = canvasXY(e), dx = q.x - ptr.x, dy = q.y - ptr.y; ptr = null;
   if (Math.hypot(dx, dy) > 18) { action(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'), 'swipe'); return; }
+  const hit = hits.find(h => q.x >= h.x && q.x <= h.x + h.w && q.y >= h.y && q.y <= h.y + h.h);
+  if (hit) { action(hit.a, 'tap'); return; }
   if (q.y < 14 && q.x > 584) { action(q.x < 606 ? 'music' : 'sfx', 'tap'); return; }
   if (state === 'play') action(G.phase === 'reveal' || G.phase === 'card' ? 'confirm' : 'up', 'tap');
   else action('confirm', 'tap');
@@ -1324,7 +1384,7 @@ window.addEventListener('resize', resize);
 function buildBg() {
   const c = mkCanvas(W, H), x = c.getContext('2d');
   const r = makeRng(99);
-  const R = (X, Y, w, h, col) => { x.fillStyle = col; x.fillRect(X, Y, w, h); };
+  const R = (X, Y, w, h, col) => { x.fillStyle = fill(col); x.fillRect(X, Y, w, h); };
   R(0, 0, W, HUD, '#0b0f1e'); R(0, HUD - 2, W, 2, '#2b3560');
   // goal wall
   const y0 = rowY(0);
@@ -1357,15 +1417,16 @@ function buildBg() {
   for (let i = 0; i < W; i += 32) { R(i, ys, 1, T, '#5a5e6e'); }
   R(0, ys + 15, W, 1, '#5a5e6e'); R(0, ys, W, 2, '#8a8fa3');
   // stage labels: dev -> staging -> prod
-  const lab = (s, X, Y, col) => { x.drawImage(textCanvas(s, '#00000088', 1), X + 1, Y + 1); x.drawImage(textCanvas(s, col, 1), X, Y); };
-  lab('DEV', 6, ys + 20, '#c9cde0');
-  lab('STAGING', W - 48, ym + 12, '#bff5c4');
-  lab('PROD', 308, y0 + 12, '#8d97c4');
+  const lab = (s, X, Y, col) => { x.drawImage(textCanvas(s, light ? '#ffffff99' : '#00000088', 1), X + 1, Y + 1); x.drawImage(textCanvas(s, col, 1), X, Y); };
+  lab('DEV', 6, ys + 20, light ? '#1d2238' : '#c9cde0');
+  lab('STAGING', W - 48, ym + 12, light ? '#0e3d14' : '#bff5c4');
+  lab('PROD', 308, y0 + 12, light ? '#1d2238' : '#8d97c4');
   return c;
 }
 function rint2(r, a, b) { return a + Math.floor(r() * (b - a + 1)); }
 
 function drawWater(t) {
+  if (calm) t = 0; // Pause motion: the ripples hold still
   for (let rw = 1; rw <= 3; rw++) {
     const y = rowY(rw), dir = rw % 2 ? 1 : -1;
     for (let k = 0; k < 26; k++) {
@@ -1390,7 +1451,7 @@ function drawCrates(o, y, t) {
   const st = diveState(o, t), n = Math.round(o.w / T);
   if (st === 'under') { for (let i = 0; i < n; i++) pring(o.x + i * T + 16, y + 16, 6 + Math.sin(t * 6 + i) * 2, '#9fd8ff'); return; }
   const sink = st === 'sinking' ? Math.floor(((t + o.phase) % MECH.diveCycle - MECH.diveUp) / (MECH.diveSink - MECH.diveUp) * 10) : st === 'rising' ? 10 - Math.floor(((t + o.phase) % MECH.diveCycle - MECH.diveRise) / (MECH.diveCycle - MECH.diveRise) * 10) : 0;
-  const blink = st === 'sinking' && Math.floor(t * 10) % 2 === 0;
+  const blink = st === 'sinking' && (calm || Math.floor(t * 10) % 2 === 0); // Pause motion: a steady white warning, no flashing
   for (let i = 0; i < n; i++) {
     const x = Math.round(o.x + i * T + 1), yy = y + 4 + sink;
     const col = blink ? '#ffffff' : o.color;
@@ -1428,24 +1489,24 @@ function drawTruck(o, y, dir) {
 function drawDrone(o, y, t) {
   const x = Math.round(o.x);
   rect(x + 6, y + 27, 20, 2, 'rgba(0,0,0,0.35)');
-  const bob = Math.round(Math.sin(t * 12 + o.seed * 9) * 1.5);
+  const bob = calm ? 0 : Math.round(Math.sin(t * 12 + o.seed * 9) * 1.5);
   const yy = y + 10 + bob;
   rect(x + 1, yy, 30, 6, '#140c1c'); rect(x + 2, yy + 1, 28, 4, '#8a91a8');
   rect(x + 10, yy - 5, 12, 6, '#140c1c'); rect(x + 11, yy - 4, 10, 5, '#ff4d6d');
   rect(x + 13, yy - 3, 3, 2, '#ffd0d8');
-  const sp = Math.floor(t * 20) % 2;
+  const sp = calm ? 1 : Math.floor(t * 20) % 2;
   rect(x + (sp ? 0 : 4), yy - 2, 8, 1, '#d0d4e0'); rect(x + (sp ? 24 : 20), yy - 2, 8, 1, '#d0d4e0');
-  if (Math.floor(t * 4) % 2) rect(x + 15, yy + 6, 2, 2, '#fff36b');
+  if (calm || Math.floor(t * 4) % 2) rect(x + 15, yy + 6, 2, 2, '#fff36b');
 }
 function drawGate(g, t) {
   const x = GATES[g], y = rowY(0), st = G.gate[g];
   rect(x, y, GATE_W, T, '#140c1c');
   let c1 = '#0d6e8a', c2 = '#1fd1c1';
-  if (st === 'right') { const on = Math.floor(t * 8) % 2; c1 = on ? '#1f8f3a' : '#2fbf55'; c2 = '#7dff8a'; }
+  if (st === 'right') { const on = calm ? 1 : Math.floor(t * 8) % 2; c1 = on ? '#1f8f3a' : '#2fbf55'; c2 = '#7dff8a'; }
   else if (st === 'wrong') { c1 = '#8a1f1f'; c2 = '#ff5050'; }
   else if (st === 'closed') { c1 = '#2a2a33'; c2 = '#3a3a46'; }
   rect(x + 3, y + 2, GATE_W - 6, T - 4, c1);
-  if (st !== 'closed') for (let i = 0; i < 6; i++) { const yy = y + 2 + ((i * 5 + Math.floor(t * 20)) % (T - 4)); rect(x + 3, yy, GATE_W - 6, 1, c2); }
+  if (st !== 'closed') for (let i = 0; i < 6; i++) { const yy = y + 2 + ((i * 5 + (calm ? 0 : Math.floor(t * 20))) % (T - 4)); rect(x + 3, yy, GATE_W - 6, 1, c2); }
   rect(x, y, 3, T, '#59607e'); rect(x + GATE_W - 3, y, 3, T, '#59607e'); rect(x, y, GATE_W, 2, '#7a83a8');
   const lines = gateLines(G.answers[g] || '');
   const sc = lines.length === 1 && lines[0].length <= 7 ? 2 : 1, lh = 9 * sc;
@@ -1465,12 +1526,17 @@ function gateLines(label) {
   return best || [label];
 }
 function drawPickup(pk, t) {
-  if (pk.life < 2 && Math.floor(t * 10) % 2) return;
+  const fading = pk.life < 2;
+  if (fading && !calm && Math.floor(t * 10) % 2) return;
+  if (fading && calm) ctx.globalAlpha = 0.5; // Pause motion: about to vanish shows faded, not flashing
+  try { drawPickupArt(pk, calm ? 0 : pk.t); } finally { ctx.globalAlpha = 1; }
+}
+function drawPickupArt(pk, pt) {
   const baseY = pk.py != null ? pk.py : rowY(pk.row);
-  const cx = Math.round(pk.x), cy = Math.round(baseY + 16 + Math.sin(pk.t * 5) * 2);
+  const cx = Math.round(pk.x), cy = Math.round(baseY + 16 + Math.sin(pt * 5) * 2);
   rect(cx - 6, baseY + 26, 12, 2, 'rgba(0,0,0,0.3)');
   if (pk.type === 'token') {
-    const sq = Math.abs(Math.cos(pk.t * 4));
+    const sq = Math.abs(Math.cos(pt * 4));
     const w = Math.max(1, Math.round(7 * sq));
     rect(cx - w, cy - 7, w * 2, 14, '#c7901a'); rect(cx - w + 1, cy - 6, Math.max(1, w * 2 - 2), 12, '#ffd23f');
     if (w > 3) { rect(cx - 1, cy - 4, 2, 8, '#c7901a'); rect(cx - w + 2, cy - 5, 2, 3, '#fff6c0'); }
@@ -1482,11 +1548,12 @@ function drawPickup(pk, t) {
     rect(cx - 1, cy - 4, 2, 8, '#ffffff'); rect(cx - 3, cy - 2, 6, 2, '#ffffff');
   } else {
     pcircle(cx, cy, 8, '#140c1c'); pcircle(cx, cy, 7, '#9a5cf0');
-    text('?', cx - 2, cy - 3, '#ffffff', 1, 'left', null);
+    textFixed('?', cx - 2, cy - 3, '#ffffff', 1, 'left', null);
   }
 }
 function drawVirus(t) {
   const v = G.virus, cx = Math.round(v.x), cy = rowY(MEDIAN_ROW) + 16;
+  if (calm) t = 0; // Pause motion: it still roams, but stops pulsing and spinning
   const r = 7 + Math.round(Math.sin(t * 8));
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + t * 2; rect(cx + Math.cos(a) * (r + 3) - 1, cy + Math.sin(a) * (r + 3) - 1, 3, 3, '#ff3b6b'); }
   pcircle(cx, cy, r, '#140c1c'); pcircle(cx, cy, r - 1, '#d1204f');
@@ -1496,21 +1563,26 @@ function drawPlayer(t) {
   const p = G.p;
   let x = p.x - 16, y = rowY(p.row);
   if (p.hop) { const k = Math.min(1, p.hop.t); y = rowY(p.hop.fr) + (rowY(p.hop.tr) - rowY(p.hop.fr)) * k - Math.sin(Math.PI * k) * 7; }
-  if (p.bump > 0) x += Math.sin(p.bump * 80) * 2;
+  if (p.bump > 0 && !calm) x += Math.sin(p.bump * 80) * 2;
   if (!p.alive) {
     const k = p.deadT / MECH.dieAnim;
     if (p.death === 'splash' || p.death === 'swept') { for (let i = 0; i < 3; i++) pring(p.x, y + 16, 3 + (k * 22 + i * 6) % 18, '#cfeaff'); }
     else if (p.death === 'time') { ctx.globalAlpha = Math.max(0, 1 - k); drawSprite(SPR.hero, x, y - k * 24); ctx.globalAlpha = 1; text('TIME!', p.x, y - 8, '#ffd23f', 1, 'center'); }
     else { ctx.save(); ctx.translate(Math.round(p.x), Math.round(y + 30)); ctx.scale(1.3, 0.35); ctx.drawImage(SPR.hero, -16, -32, 32, 32); ctx.restore();
-      for (let i = 0; i < 5; i++) { const a = t * 6 + i * 1.25; rect(p.x + Math.cos(a) * 12, y + 10 + Math.sin(a) * 4, 2, 2, '#ffd23f'); } }
+      for (let i = 0; i < 5; i++) { const a = (calm ? 0 : t * 6) + i * 1.25; rect(p.x + Math.cos(a) * 12, y + 10 + Math.sin(a) * 4, 2, 2, '#ffd23f'); } }
     return;
   }
-  if (p.inv > 0 && G.phase === 'run' && Math.floor(t * 14) % 2) return;
+  const ghost = p.inv > 0 && G.phase === 'run';
+  if (ghost && !calm && Math.floor(t * 14) % 2) return;
+  if (ghost && calm) ctx.globalAlpha = 0.5; // Pause motion: a see-through hero instead of flicker
+  try { drawHero(p, x, y, t); } finally { ctx.globalAlpha = 1; }
+}
+function drawHero(p, x, y, t) {
   rect(p.x - 8, rowY(p.hop ? p.hop.tr : p.row) + 28, 16, 2, 'rgba(0,0,0,0.35)');
   let spr = p.hop ? SPR.heroHop : SPR.hero;
-  if (G.phase === 'reveal' && G.revealOk) { spr = Math.floor(t * 6) % 2 ? SPR.heroHop : SPR.hero; y -= Math.abs(Math.sin(t * 9)) * 4; }
+  if (G.phase === 'reveal' && G.revealOk && !calm) { spr = Math.floor(t * 6) % 2 ? SPR.heroHop : SPR.hero; y -= Math.abs(Math.sin(t * 9)) * 4; }
   drawSprite(spr, x, y, 2, p.face < 0);
-  if (p.shield > 0) { const n = 10; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + t * 3; rect(p.x + Math.cos(a) * 17 - 1, y + 16 + Math.sin(a) * 17 - 1, 3, 3, i % 2 ? '#7fe0ff' : '#ffffff'); } }
+  if (p.shield > 0) { const n = 10; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (calm ? 0 : t * 3); rect(p.x + Math.cos(a) * 17 - 1, y + 16 + Math.sin(a) * 17 - 1, 3, 3, i % 2 ? '#7fe0ff' : '#ffffff'); } }
 }
 function drawWorld(showPlayer) {
   const t = G.time;
@@ -1525,7 +1597,7 @@ function drawWorld(showPlayer) {
       else if (l.kind === 'car') drawCar(o, y, l.dir, t);
       else if (l.kind === 'truck') drawTruck(o, y, l.dir);
       else if (l.kind === 'drone') drawDrone(o, y, t);
-      else if (l.kind === 'bug') { rect(o.x + 4, y + 25, 24, 2, 'rgba(0,0,0,0.35)'); drawSprite(Math.floor(t * 8 + o.seed * 4) % 2 ? SPR.bug : SPR.bug2, o.x, y + 5, 2, l.dir < 0); }
+      else if (l.kind === 'bug') { rect(o.x + 4, y + 25, 24, 2, 'rgba(0,0,0,0.35)'); drawSprite(!calm && Math.floor(t * 8 + o.seed * 4) % 2 ? SPR.bug : SPR.bug2, o.x, y + 5, 2, l.dir < 0); }
     }
   }
   for (let g = 0; g < 4; g++) drawGate(g, t);
@@ -1575,10 +1647,12 @@ function drawHUD() {
   // timer bar
   const frac = Math.max(0, Math.min(1, G.timer / MECH.crossTime));
   rect(6, 50, W - 12, 4, '#1c2240');
-  const tc = frac > 0.5 ? '#3be070' : frac > 0.2 ? '#ffd23f' : (Math.floor(G.time * 8) % 2 ? '#ff4040' : '#ff9090');
+  const tc = frac > 0.5 ? '#3be070' : frac > 0.2 ? '#ffd23f' : (calm || Math.floor(G.time * 8) % 2 ? '#ff4040' : '#ff9090');
   rect(6, 50, (W - 12) * Math.min(1, frac), 4, tc);
   hudLog.add('timer');
 }
+// Blinking prompts and flashes: with Pause motion they hold steady on their first colour.
+const blinkOn = (t, hz) => calm || Math.floor(t * hz) % 2 === 0;
 function drawCenterBanner(title, sub, c) {
   const y = rowY(MEDIAN_ROW) - 18;
   panel(120, y, 400, sub ? 64 : 44, c);
@@ -1612,7 +1686,7 @@ function drawRevealBanner() {
   if (!ok) text(G.comesBack ? 'THIS QUESTION COMES BACK LATER FOR A SECOND TRY.' : 'IT GOES ON YOUR REVIEW LIST AT THE END.', x + 16, y, '#ffd23f', 1);
   hudLog.add('fact-card');
   const ready = G.phaseT > revealMin();
-  text(ready ? 'ENTER / OK / TAP: NEXT QUESTION' : ' ', cx, H - 24, Math.floor(G.time * 2.5) % 2 ? '#ffffff' : '#ffd23f', 1, 'center');
+  text(ready ? 'ENTER / OK / TAP: NEXT QUESTION' : ' ', cx, H - 24, blinkOn(G.time, 2.5) ? '#ffffff' : '#ffd23f', 1, 'center');
 }
 // The opening card of a level: what you'll learn in it.
 function drawLevelCard() {
@@ -1629,14 +1703,14 @@ function drawLevelCard() {
   text('QUESTIONS: ' + kinds, x + 20, y + 4, '#e48cff', 1); y += 18;
   if (G.level > 1) text('THE TRAFFIC IS FASTER NOW.', x + 20, y, '#ff9f43', 1);
   hudLog.add('level-card');
-  if (G.phaseT > MECH.cardMin) text('ENTER / OK / TAP: GO', cx, H - 30, Math.floor(G.time * 2.5) % 2 ? '#ffffff' : '#ffd23f', 2, 'center');
+  if (G.phaseT > MECH.cardMin) text('ENTER / OK / TAP: GO', cx, H - 30, blinkOn(G.time, 2.5) ? '#ffffff' : '#ffd23f', 2, 'center');
 }
 function drawTitle(t) {
   rect(0, 0, W, H, titlePage === 0 ? 'rgba(5,6,13,0.62)' : 'rgba(5,6,13,0.55)');
   if (titlePage === 0) {
     gradText('POD HOPPER', 320, 52, 6, ['#ffffff', '#ff5a5a', '#ee0000'], '#151515');
-    const hx = 112 + Math.round(Math.sin(t * 2) * 2), hop = Math.abs(Math.sin(t * 4)) * 8;
-    drawSprite(Math.floor(t * 4) % 2 ? SPR.heroHop : SPR.hero, 64, 58 - hop, 3);
+    const hop = calm ? 0 : Math.abs(Math.sin(t * 4)) * 8;
+    drawSprite(!calm && Math.floor(t * 4) % 2 ? SPR.heroHop : SPR.hero, 64, 58 - hop, 3);
     drawSprite(SPR.bug, 528, 66, 3, true);
     text('AN OPEN SOURCE CROSSING QUIZ', 320, 106, '#7fe0ff', 2, 'center');
     // what you'll learn (the same lines as the README's "What you'll learn")
@@ -1649,13 +1723,11 @@ function drawTitle(t) {
     text(m.name, 320, 176, '#ffd23f', 2, 'center');
     text(m.desc(), 320, 197, '#ffffff', 1, 'center');
     text('|', 320, 214, '#ffd23f', 1, 'center', null);
-    text('PRESS ENTER OR TAP TO START', 320, 226, Math.floor(t * 2.5) % 2 === 0 ? '#ffffff' : '#ffd23f', 2, 'center');
-    text('ARROWS / WASD / D-PAD / SWIPE TO HOP INTO THE RIGHT GATE    UP / DOWN: MODE    P: PAUSE', 320, 246, '#c9cde0', 1, 'center');
-    const on = v => v ? 'ON ' : 'OFF';
-    text('M  MUSIC: ' + on(settings.music), 236, 258, settings.music ? '#7dff8a' : '#ff7070', 1, 'center');
-    text('N  SOUND FX: ' + on(settings.sfx), 404, 258, settings.sfx ? '#7dff8a' : '#ff7070', 1, 'center');
+    text('PRESS ENTER OR TAP TO START', 320, 226, blinkOn(t, 2.5) ? '#ffffff' : '#ffd23f', 2, 'center');
+    text('ARROWS / WASD / D-PAD / SWIPE TO HOP INTO THE RIGHT GATE    UP / DOWN: MODE    P: PAUSE', 320, 243, '#c9cde0', 1, 'center');
+    toggleRow(256);
     const best = topScores(m.id, 1)[0];
-    text(best ? 'TOP SCORE ' + String(best.score).padStart(6, '0') + '  ' + best.name : 'NO HIGH SCORES YET - BE THE FIRST!', 320, 270, '#ffd23f', 1, 'center');
+    text(best ? 'TOP SCORE ' + String(best.score).padStart(6, '0') + '  ' + best.name : 'NO HIGH SCORES YET - BE THE FIRST!', 320, 272, '#ffd23f', 1, 'center');
     brandLockup(320, 294, 2);
     text('LEARN OPEN SOURCE TECH IN 5 MINUTES  -  WORKS OFFLINE', 320, 356, '#c9cde0', 1, 'center');
   } else if (titlePage === 1) {
@@ -1663,13 +1735,36 @@ function drawTitle(t) {
   } else drawHowTo(t);
   text('{ }  MORE', 632, 366, '#59607e', 1, 'right', null);
 }
+// The settings toggles: M music, N sound effects, L light mode, R Pause motion. Each is a button you can click or tap.
+const TOGGLES = [['M: MUSIC', 'music', () => settings.music], ['N: SOUND FX', 'sfx', () => settings.sfx],
+  ['L: LIGHT MODE', 'theme', () => light], ['R: PAUSE MOTION', 'motion', () => calm]];
+let hits = [];
+function toggleRow(y, perRow = 4) {
+  const ws = TOGGLES.map(([l]) => textW(l + ' OFF') + 12), gap = 8;
+  for (let r = 0; r * perRow < TOGGLES.length; r++) {
+    const idx = TOGGLES.map((_, i) => i).slice(r * perRow, (r + 1) * perRow);
+    const total = idx.reduce((s, i) => s + ws[i], 0) + gap * (idx.length - 1);
+    let x = Math.round(320 - total / 2);
+    const yy = y + r * 18;
+    for (const i of idx) {
+      const [label, a, get] = TOGGLES[i], on = get();
+      rect(x, yy, ws[i], 13, 'rgba(8,10,26,0.92)');
+      const b = edge(on ? '#7dff8a' : '#59607e');
+      rect(x, yy, ws[i], 1, b); rect(x, yy + 12, ws[i], 1, b); rect(x, yy, 1, 13, b); rect(x + ws[i] - 1, yy, 1, 13, b);
+      text(label + (on ? ' ON' : ' OFF'), x + ws[i] / 2, yy + 3, on ? '#7dff8a' : '#ffffff', 1, 'center', null);
+      hits.push({ x: x - 2, y: yy - 3, w: ws[i] + 4, h: 19, a });
+      hudLog.add('toggle-' + a);
+      x += ws[i] + gap;
+    }
+  }
+}
 function brandLockup(cx, y, sc) {
   // General edition: the game's own name in its pixel font, no logo image.
   const lh = 16 * sc, lw = 72 * sc, pad = 10 * sc;
   rect(cx - lw / 2 - pad, y - pad / 2, lw + 2 * pad, lh + pad + 2 * sc, 'rgba(10,10,14,0.88)');
   rect(cx - lw / 2 - pad, y + lh + pad / 2 + sc, lw + 2 * pad, sc, '#ee0000');
-  text('OPEN SOURCE', cx, y + sc, '#ffffff', sc, 'center', null);
-  text('ARCADE', cx, y + sc + 9 * sc, '#ffd23f', sc, 'center', null);
+  textFixed('OPEN SOURCE', cx, y + sc, '#ffffff', sc, 'center', null);
+  textFixed('ARCADE', cx, y + sc + 9 * sc, '#ffd23f', sc, 'center', null);
   logoWant = null;
 }
 let logoWant = null;
@@ -1690,7 +1785,7 @@ function drawScoresTable(mode, highlight, y) {
   const medal = ['#ffd23f', '#d6dbe8', '#e0945a'];
   list.forEach((s, i) => {
     const yy = y + 72 + i * 19, hl = s.id === highlight;
-    if (hl) rect(104, yy - 4, 432, 15, Math.floor(G.time * 4) % 2 ? '#2b3560' : '#3a4a8a');
+    if (hl) rect(104, yy - 4, 432, 15, calm || Math.floor(G.time * 4) % 2 ? '#2b3560' : '#3a4a8a');
     const c = hl ? '#ffffff' : medal[i] || '#c9cde0';
     const ord = ['1ST', '2ND', '3RD'][i] || (i + 1) + 'TH';
     text(ord, cols[0], yy, c); text(s.name, cols[1], yy, c, 1);
@@ -1706,7 +1801,7 @@ function drawHowTo(t) {
   let y = 76;
   const line = (s, c = '#ffffff') => { text(s, 196, y, c, 1); y += 13; };
   // gate icon
-  rect(84, y - 4, 96, 22, '#0d6e8a'); rect(84, y - 4, 3, 22, '#59607e'); rect(177, y - 4, 3, 22, '#59607e'); text('Ansible', 132, y + 3, '#fff', 1, 'center', null);
+  rect(84, y - 4, 96, 22, '#0d6e8a'); rect(84, y - 4, 3, 22, '#59607e'); rect(177, y - 4, 3, 22, '#59607e'); textFixed('Ansible', 132, y + 3, '#fff', 1, 'center', null);
   line('1. READ THE QUESTION AT THE TOP.'); line('2. HOP INTO THE GATE WITH THE RIGHT ANSWER!', '#7dff8a'); y += 10;
   drawSprite(SPR.bug, 84, y - 6, 2); drawCar({ x: 120, car: '#20c0b0' }, y - 12, 1, t);
   line('DODGE BUGS, DATA PACKETS, OUTAGES AND DRONES.'); line('THE VIRUS ROAMS THE GRASS FROM LEVEL 3.'); y += 10;
@@ -1719,7 +1814,7 @@ function drawHowTo(t) {
   text('+250 PER RIGHT ANSWER, PLUS TIME LEFT AND STREAKS.', 320, y, '#ffd23f', 1, 'center'); y += 11;
   text('A WRONG GATE COSTS 100 POINTS: READ WHY, AND IT COMES BACK LATER.', 320, y, '#ffd23f', 1, 'center'); y += 11;
   text('A CRASH, A SPLASH OR THE TIMER COSTS A LIFE.', 320, y, '#ff9090', 1, 'center'); y += 11;
-  text('M: MUSIC ON/OFF    N: SOUND EFFECTS ON/OFF    P: PAUSE', 320, y, '#7fe0ff', 1, 'center');
+  text('M: MUSIC   N: SOUND FX   L: LIGHT MODE   R: PAUSE MOTION   P: PAUSE', 320, y, '#7fe0ff', 1, 'center');
 }
 function drawResults(t) {
   rect(0, 0, W, H, 'rgba(5,6,13,0.6)');
@@ -1750,7 +1845,7 @@ function drawResults(t) {
     text(n ? '{ } REVIEW YOUR ' + n + (n === 1 ? ' MISS' : ' MISSES') + ': THE QUESTION, YOUR PICK, THE ANSWER AND WHY' : 'NO MISSES TO REVIEW - A PERFECT RUN!', 320, y, n ? '#ffd23f' : '#7dff8a', 1, 'center');
   }
   if (pages > 1) text('PAGE ' + (G.resPage + 1) + ' OF ' + pages + '   { } TURN', 320, 322, '#8d97c4', 1, 'center');
-  if (stateT > 1.2 && Math.floor(t * 2.5) % 2 === 0) text(G.quit ? 'PRESS ENTER FOR THE TITLE SCREEN' : 'PRESS ENTER TO SIGN THE HALL OF FAME', 320, 334, '#ffffff', 1, 'center');
+  if (stateT > 1.2 && blinkOn(t, 2.5)) text(G.quit ? 'PRESS ENTER FOR THE TITLE SCREEN' : 'PRESS ENTER TO SIGN THE HALL OF FAME', 320, 334, '#ffffff', 1, 'center');
 }
 // One page of the end review: two misses, each with the question, your pick, the answer, the fact and the docs.
 function drawReview(page, pages) {
@@ -1782,8 +1877,8 @@ function drawName(t) {
   const n = nameBuf.length, slotW = 34, x0 = 320 - n * slotW / 2;
   for (let i = 0; i < n; i++) {
     const x = x0 + i * slotW, cur = i === nameCur;
-    if (cur && Math.floor(t * 4) % 2 === 0) rect(x + 2, 150, slotW - 4, 32, '#2b3560');
-    rect(x + 4, 184, slotW - 8, 3, cur ? '#ffd23f' : '#59607e');
+    if (cur && blinkOn(t, 4)) rect(x + 2, 150, slotW - 4, 32, '#2b3560');
+    rect(x + 4, 184, slotW - 8, 3, edge(cur ? '#ffd23f' : '#59607e'));
     text(nameBuf[i], x + slotW / 2, 156, cur ? '#ffd23f' : '#ffffff', 3, 'center');
   }
   text('TYPE YOUR NAME, OR PICK LETTERS WITH ^ | AND MOVE WITH { }', 320, 208, '#c9cde0', 1, 'center');
@@ -1809,14 +1904,15 @@ function drawPaused() {
   text('P OR ENTER: RESUME', 320, 170, '#ffffff', 1, 'center');
   text('H OR { }: HOW TO PLAY', 320, 184, '#ffffff', 1, 'center');
   text('Q: END THE RUN AND SEE YOUR REVIEW', 320, 198, '#ffffff', 1, 'center');
-  text('M: MUSIC ' + (settings.music ? 'ON' : 'OFF') + '     N: SOUND FX ' + (settings.sfx ? 'ON' : 'OFF'), 320, 222, '#ffd23f', 1, 'center');
+  toggleRow(214, 2);
 }
 function render() {
   hudLog.clear();
+  hits = [];
   logoWant = null;
   const t = G.time;
   ctx.save();
-  if (G.shake > 0 && state === 'play') ctx.translate(Math.round((rnd() - 0.5) * 4), Math.round((rnd() - 0.5) * 4));
+  if (G.shake > 0 && state === 'play' && !calm) ctx.translate(Math.round((rnd() - 0.5) * 4), Math.round((rnd() - 0.5) * 4));
   drawWorld(state === 'play' || state === 'paused' || state === 'title');
   ctx.restore();
   drawHUD();
@@ -2129,7 +2225,7 @@ else {
 window.addEventListener('pointerdown', () => Snd.init(), { once: false });
 // Read-only view of the game state, used by the browser tests.
 window.PodHopper = { selfTest: runSelfTest, inspect: () => ({ state, phase: G.phase, demo: G.demo, row: G.p.row, x: G.p.x, alive: G.p.alive, hop: !!G.p.hop,
-  score: G.score, lives: G.lives, answered: G.answered, mode: settings.mode, titlePage, music: settings.music, sfx: settings.sfx,
+  score: G.score, lives: G.lives, answered: G.answered, mode: settings.mode, titlePage, music: settings.music, sfx: settings.sfx, light, calm, shake: G.shake, particles: G.particles.length, hits: hits.map(h => ({ ...h })),
   card: G.card, q: G.q && G.q.q, back: !!(G.q && G.q.back), resPage: G.resPage, pauseHelp, drawn: [...hudLog], end: G.end }) };
 })();
 </script>
