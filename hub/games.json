@@ -80,9 +80,9 @@
         "Linux",
         "RHEL"
       ],
-      "blurb": "You are a freshly started process in someone's home directory. Real commands are your items: cat reads the stones, kill stops runaways, chmod +x makes a bridge run.",
-      "learn": "Shell basics, processes, permissions, systemd units, rpm and dnf.",
-      "time": "20+ min",
+      "blurb": "Walk freely around a 3D home folder. Shrines teach real commands; a gatekeeper, a lost ghost and a sealed crate ask questions you answer with them. Break three seals, cd into the garden and beat the Glitch.",
+      "learn": "Your first Linux commands: whoami, pwd, ls and cd.",
+      "time": "About 10 min",
       "players": "1P",
       "controls": [
         "keyboard",
@@ -93,10 +93,10 @@
       "color": "#37a3a3",
       "build": "node tools/build.mjs (Unity 6 WebGL, packed into userland.html).",
       "help": [
-        "A new region of the file system",
-        "Puzzles for a command",
+        "A new area with its own commands",
+        "Obstacles that ask a question",
         "3D props built from shapes",
-        "Hints and lessons"
+        "Easy-mode wording"
       ],
       "public": true
     },
