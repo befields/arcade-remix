@@ -48,8 +48,8 @@ Bring a fleet of servers to its desired state with a short Ansible play. Run it 
 <td width="33%" valign="top">
 <a href="https://github.com/befields/userland"><img src="hub/peeks/userland.webp" alt="Userland: the gatekeeper asks who you are, with a prompt to answer at"></a>
 <b><a href="https://github.com/befields/userland">Userland</a></b><br>
-<sub>Adventure · About 10 min · Linux, RHEL</sub><br>
-Walk a 3D home folder. Shrines teach <code>whoami</code>, <code>pwd</code>, <code>ls</code> and <code>cd</code>; obstacles ask questions you answer with them.
+<sub>Adventure · About 10 min an area, ten areas · Linux, RHEL</sub><br>
+Walk a 3D Linux system. Ten areas take you from <code>whoami</code> to <code>systemctl</code>; shrines teach each command, and the things in your way ask questions you answer with it.
 </td>
 </tr>
 <tr>
