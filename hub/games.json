@@ -171,11 +171,12 @@
       "topics": [
         "Open source",
         "Linux",
-        "Kubernetes"
+        "Kubernetes",
+        "Ansible"
       ],
-      "blurb": "A retro pixel crossing quiz with chiptune music. Arcade, Daily Five and Survival modes.",
-      "learn": "Upstream projects, Red Hat products and the commands behind them.",
-      "time": "3 min",
+      "blurb": "A retro pixel crossing quiz with chiptune music. Hop into the gate with the right answer; a fact card shows why after every gate, and a missed question comes back for a second try. Arcade, Daily Five and Survival modes.",
+      "learn": "Pick the right tool or product for a job or a customer problem, name the open source project behind a product, and tell which command printed a line of output.",
+      "time": "About 5 min",
       "players": "1P",
       "controls": [
         "keyboard",

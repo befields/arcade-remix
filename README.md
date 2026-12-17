@@ -68,8 +68,8 @@ Hop across traffic and a data stream in 3D, then jump into the gate with the rig
 <td width="33%" valign="top">
 <a href="https://github.com/befields/pod-hopper"><img src="hub/peeks/pod-hopper.webp" alt="Pod Hopper: a retro pixel crossing quiz"></a>
 <b><a href="https://github.com/befields/pod-hopper">Pod Hopper</a></b><br>
-<sub>Quiz · 3 min · Open source, Linux, Kubernetes</sub><br>
-A retro pixel crossing quiz with chiptune music. Arcade, Daily Five and Survival modes.
+<sub>Quiz · About 5 min · Open source, Linux, Kubernetes, Ansible</sub><br>
+A retro pixel crossing quiz with chiptune music. Hop into the gate with the right answer; a fact card shows why after every gate, and a missed question comes back for a second try. Arcade, Daily Five and Survival modes.
 </td>
 </tr>
 <tr>
