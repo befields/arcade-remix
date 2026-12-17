@@ -50,7 +50,7 @@
         "Automation"
       ],
       "blurb": "Bring a fleet of servers to its desired state with a short Ansible play. Then run it again: if nothing changes, you win the gold.",
-      "learn": "Ansible modules, idempotence, handlers, inventories and job templates in Ansible Automation Platform.",
+      "learn": "Why a good Ansible play changes nothing the second time it runs, how to read a PLAY RECAP, and modules, handlers, host groups and job templates in Ansible Automation Platform.",
       "time": "5–15 min",
       "players": "1P",
       "controls": [
@@ -110,11 +110,14 @@
       "topics": [
         "OpenShift",
         "Edge",
-        "Ansible"
+        "Ansible",
+        "RHEL",
+        "Security",
+        "AI"
       ],
-      "blurb": "Take back hybrid infrastructure in a 3D arcade shooter. Six stages, five weapon kits, power-ups that each do a real product's job, and a quick debrief quiz between stages. Two players on one keyboard.",
-      "learn": "What OpenShift, Edge Manager, Ansible, Advanced Cluster Security and Red Hat AI each do.",
-      "time": "3–15 min",
+      "blurb": "Take back hybrid infrastructure in a 3D arcade shooter. When a threat appears, pick the Red Hat product that fixes it: the right one strikes, a wrong one shows why and the threat comes back. Six stages, a debrief quiz, and an end report on what you learned. Two players on one keyboard.",
+      "learn": "Which Red Hat product fits which problem: Edge Manager, Ansible, Satellite, Lightspeed, kernel live patching, Advanced Cluster Management, OpenShift Virtualization, Service Mesh, Trusted Artifact Signer, Advanced Cluster Security, OpenShift AI and more.",
+      "time": "Booth about 5 min, full run up to 15 min",
       "players": "1–2P",
       "controls": [
         "keyboard",
@@ -122,7 +125,7 @@
         "gamepad"
       ],
       "color": "#f5921b",
-      "build": "npm install && npm run build (Vite, single file). Tests: npm run test:e2e.",
+      "build": "npm ci && npm run build:both (Vite, single file). Tests: npm run test:e2e.",
       "help": [
         "GLB models for enemies",
         "Debrief questions",
