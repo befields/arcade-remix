@@ -45,8 +45,11 @@ async function check(browser, file, title) {
   if (requests.length) fails.push('network requests: ' + requests.join(', '));
   // a renamed game's old #play= link still opens it (oldIds in games.json)
   for (const g of games) for (const old of g.oldIds || []) {
+    if (!/^[\w-]+$/.test(old)) { fails.push(`oldIds entry "${old}" is not a plain id`); continue; }
     const p2 = await browser.newPage();
-    await p2.goto('file://' + path.resolve(file) + '#play=' + old);
+    await p2.goto('file://' + path.resolve(file));
+    await sleep(1500);
+    await p2.evaluate((h) => { location.hash = h; }, '#play=' + old);
     await sleep(1500);
     const s2 = await p2.$eval('iframe', (f) => f.getAttribute('src') || '').catch(() => '');
     if (s2 !== 'games/' + g.file) fails.push(`#play=${old} opened "${s2}", expected games/${g.file}`);
