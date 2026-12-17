@@ -9,7 +9,7 @@
   "games": [
     {
       "id": "gatekeeper",
-      "title": "Gatekeeper",
+      "title": "Gatekeeper: Lumen Bay",
       "file": "gatekeeper.html",
       "source": "sources/gatekeeper/gatekeeper.html",
       "sourceOpen": "sources/gatekeeper/gatekeeper-open.html",

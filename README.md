@@ -35,7 +35,7 @@ Docs teach you what a command does. A game makes you use it under a timer, get i
 <tr>
 <td width="33%" valign="top">
 <a href="https://github.com/befields/gatekeeper"><img src="hub/peeks/gatekeeper.webp" alt="Gatekeeper: Lumen Bay, the title screen over a dark 3D city, listing the eight districts and the networking each one teaches"></a>
-<b><a href="https://github.com/befields/gatekeeper">Gatekeeper</a></b><br>
+<b><a href="https://github.com/befields/gatekeeper">Gatekeeper: Lumen Bay</a></b><br>
 <sub>Arcade · 5–10 min a district · Networking, Security, Ansible, OpenShift</sub><br>
 A storm has taken the city offline. Bring its network back district by district in 3D, from the cables up, then hold the Gate until sunrise.
 </td>
