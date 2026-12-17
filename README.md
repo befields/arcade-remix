@@ -99,6 +99,12 @@ Five worlds, from Shell Street to Service Harbor. Beat each enemy by typing a re
 <sub>Tower defense · About 5 min a chapter · Kubernetes, OpenShift</sub><br>
 Don't fix towers by hand: change the plan, and the robot builds until reality matches. Ten chapters, from pods to autoscaling, with a Field Guide that teaches each idea before it's asked.
 </td>
+<td width="33%" valign="top">
+<a href="https://github.com/befields/one-button"><img src="hub/peeks/one-button.webp" alt="One Button: the title screen, a lighthouse island with server towers and a big red Start button"></a>
+<b><a href="https://github.com/befields/one-button">One Button</a></b><br>
+<sub>Puzzle · About 10 min a night · Ansible, Automation</sub><br>
+Keep the Lantern Isles lit for the Starlight Festival. Fix servers by hand until you can't keep up, then automate them night by night, up to one workflow that runs Festival Night.
+</td>
 </tr>
 </table>
 
