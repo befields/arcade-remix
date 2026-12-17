@@ -74,8 +74,8 @@ A retro pixel crossing quiz with chiptune music. Hop into the gate with the righ
 </tr>
 <tr>
 <td width="33%" valign="top">
-<a href="https://github.com/befields/signed-and-sealed"><img src="hub/peeks/signed-and-sealed.webp" alt="Model Behavior: Hatbot, a small robot in a red fedora, in a puzzle room"></a>
-<b><a href="https://github.com/befields/signed-and-sealed">Model Behavior</a></b><br>
+<a href="https://github.com/befields/model-behavior"><img src="hub/peeks/model-behavior.webp" alt="Model Behavior: Hatbot, a small robot in a red fedora, in a puzzle room"></a>
+<b><a href="https://github.com/befields/model-behavior">Model Behavior</a></b><br>
 <sub>Puzzle · 5–30 min · AI</sub><br>
 Hatbot collects true data cards, trains an AI model in the lab and walks it out through the gate. 25 rooms, each proven solvable.
 </td>

@@ -99,6 +99,9 @@
   document.body.append(P, SH);
 
   const plays = store.get('plays', {});
+  // A renamed game keeps its old #play= link and its play count (oldIds in games.json).
+  for (const g of D.games) for (const o of g.oldIds || []) if (plays[o]) { plays[g.id] = (plays[g.id] || 0) + plays[o]; delete plays[o]; store.set('plays', plays); }
+  const byId = (id) => D.games.find((x) => x.id === id || (x.oldIds || []).includes(id));
   let lastFocus = null, current = null;
   const onPlayChange = [];
   function play(g) {
@@ -125,7 +128,7 @@
   fullBtn.addEventListener('click', () => { (stage.requestFullscreen ? stage.requestFullscreen() : Promise.reject()).catch(() => {}); });
   pconBtn.addEventListener('click', () => current && contribute(current, pconBtn));
   window.addEventListener('popstate', () => { if (!location.hash.startsWith('#play=')) exitPlay(true); else fromHash(); });
-  function fromHash() { const m = location.hash.match(/^#play=([\w-]+)$/); const g = m && D.games.find((x) => x.id === m[1]); if (g && P.hidden) play(g); }
+  function fromHash() { const m = location.hash.match(/^#play=([\w-]+)$/); const g = m && byId(m[1]); if (g && P.hidden) play(g); }
 
   let sheetReturn = null;
   function contribute(g, from) {

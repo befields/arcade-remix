@@ -108,6 +108,9 @@
   $('#n-games').textContent = String(G.length);
 
   const plays = store.get('plays', {});
+  // A renamed game keeps its old #play= link and its play count (oldIds in games.json).
+  for (const g of G) for (const o of g.oldIds || []) if (plays[o]) { plays[g.id] = (plays[g.id] || 0) + plays[o]; delete plays[o]; store.set('plays', plays); }
+  const byId = (id) => G.find((x) => x.id === id || (x.oldIds || []).includes(id));
   const showPlays = () => { const n = document.getElementById('n-plays'); if (n) n.textContent = Object.values(plays).reduce((x, y) => x + y, 0); };
   showPlays();
   function card(g) {
@@ -178,7 +181,7 @@
   $('#play-full').addEventListener('click', () => { const t = $('.play-stage'); (t.requestFullscreen ? t.requestFullscreen() : Promise.reject()).catch(() => {}); });
   $('#play-contrib').addEventListener('click', (e) => current && contribute(current, e.currentTarget));
   window.addEventListener('popstate', () => { if (!location.hash.startsWith('#play=')) exitPlay(true); else openFromHash(); });
-  function openFromHash() { const m = location.hash.match(/^#play=([\w-]+)$/); const g = m && G.find((x) => x.id === m[1]); if (g && P.hidden) play(g); }
+  function openFromHash() { const m = location.hash.match(/^#play=([\w-]+)$/); const g = m && byId(m[1]); if (g && P.hidden) play(g); }
 
   /* ---------- contribute sheet ---------- */
   const SH = $('#sheet');
