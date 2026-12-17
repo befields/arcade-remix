@@ -20,12 +20,16 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;outli
 #stage canvas{width:100%;height:100%}
 #rhlogo{position:absolute;display:none;pointer-events:none;height:auto}
 html.light,html.light body{background:#e6eaf3}
+#turn{display:none}
+@media (orientation:portrait) and (max-width:600px) and (max-aspect-ratio:3/4) and (pointer:coarse){#turn{display:flex;align-items:center;gap:12px;position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 24px);width:min(88vw,360px);box-sizing:border-box;padding:12px 16px;border:2px solid #59607e;border-radius:10px;background:#0d1020;color:#e8ebf6;font:600 17px/1.35 system-ui,sans-serif;pointer-events:none}#turn svg{flex:none}}
+html.light #turn{background:#fff;color:#14182b;border-color:#5d6482}
 html.light .tb{background:rgba(20,24,43,.08);border-color:rgba(20,24,43,.5);color:#14182b}
 html.light .tb:active,html.light .tb.down{background:rgba(0,91,120,.25)}
 </style>
 </head>
 <body>
 <div id="stage"><canvas id="c" width="640" height="376" tabindex="0"></canvas><img id="rhlogo" alt=""></div>
+<div id="turn" role="note"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="4" width="16" height="28" rx="3"/><path d="M6 30a14 14 0 0 0 10 6"/><path d="M13 33l3 3-3.5 2"/></svg><span>Turn your phone sideways for a bigger game. You can still play this way.</span></div>
 <div id="touch">
   <div class="tb" id="tu" data-a="up">&#9650;</div>
   <div class="tb" id="td" data-a="down">&#9660;</div>
@@ -1343,6 +1347,7 @@ function pollGamepad() {
     st.up = st.up || b(12) || ay < -0.55; st.down = st.down || b(13) || ay > 0.55;
     st.left = st.left || b(14) || ax < -0.55; st.right = st.right || b(15) || ax > 0.55;
     st.confirm = st.confirm || b(0); st.back = st.back || b(1); st.pause = st.pause || b(9);
+    st.theme = st.theme || b(8); st.motion = st.motion || b(3); // Select (View/Back): light or dark; Y (triangle): Pause motion
   }
   for (const k in st) { if (st[k] && !gpPrev[k]) action(k, 'pad'); if (DIRS.includes(k)) held.pad[k] = !!st[k]; }
   gpPrev = st;
