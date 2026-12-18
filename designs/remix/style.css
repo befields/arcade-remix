@@ -312,7 +312,7 @@ html[data-theme=light] .info .eyebrow{color:#00636a}
 .radio-top{display:flex;align-items:center;gap:6px;min-width:0}
 .r-now{max-width:240px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:500 13px/1.3 var(--ft);color:var(--mut)}
 .r-now b{color:var(--fg);font-weight:700}
-.r-ch{flex:none;min-width:44px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:600 14px var(--ft);cursor:pointer}
+.r-ch{flex:none;white-space:nowrap;min-width:44px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:600 14px var(--ft);cursor:pointer}
 .r-ch:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 @media (max-width:1366px){.radio-top .r-now{display:none}}
 @media (max-width:600px){.brand{gap:8px}.brand img{height:20px}.brand .logo-mark{height:26px;width:26px}.top{gap:8px;padding-left:12px;padding-right:12px}.tools{gap:4px}}

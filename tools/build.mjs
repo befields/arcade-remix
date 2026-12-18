@@ -62,7 +62,7 @@ for (const g of [...games]) {
 // Every entry must say CC0 and instrumental and link its source page (kept in the repo, not in the page).
 const music = [];
 if (existsSync(join(root, 'hub/music/tracks.json'))) {
-  const CH = ['Chill', 'Upbeat', 'Boss'];
+  const CH = ['Chill', 'Upbeat', 'Boss', 'Retro game'];
   for (const t of JSON.parse(rd('hub/music/tracks.json')).tracks) {
     const where = `hub/music/tracks.json: ${t.file}`;
     if (t.licence !== 'CC0') throw new Error(`${where}: licence must be CC0, got ${t.licence}`);

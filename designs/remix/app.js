@@ -249,7 +249,7 @@
   // Off until the visitor turns sound on; each track is its own file, fetched only when it plays.
   // It shuffles the chosen channel with a crossfade, and pauses while a game is open (games have their own music).
   if (A.settings.sound) A.toggle.sound(); // sound and music start off on every visit, whatever was chosen last time
-  const TRACKS = (window.ARCADE.music || []), CHANNELS = ['Mix', 'Chill', 'Upbeat', 'Boss'], VOL = .45, FADE = 2500;
+  const TRACKS = (window.ARCADE.music || []), CHANNELS = ['Mix', 'Chill', 'Upbeat', 'Boss', 'Retro game'], VOL = .45, FADE = 2500;
   let channel = CHANNELS.includes(A.store.get('radio', 'Mix')) ? A.store.get('radio', 'Mix') : 'Mix';
   const decks = [0, 1].map(() => { const a = new Audio(); a.preload = 'none'; return a; });
   let deck = 0, cur = null, queue = [], radioOn = false, errors = 0, fresh = true;

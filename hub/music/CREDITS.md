@@ -50,3 +50,18 @@ Files here are re-encoded copies (MP3, loudness evened out, metadata removed); t
 | Determined Pursuit | Emma_MA | https://opengameart.org/content/determined-pursuit-epic-orchestra-loop | `determined-pursuit.mp3` |
 | AI Fight | tricksntraps | https://opengameart.org/content/t-t-free-cyberpunk-pack-2 | `ai-fight.mp3` |
 | SZ Evil | Fupi | https://opengameart.org/content/sz-evil | `sz-evil.mp3` |
+
+## Retro game
+
+| Track | Artist | Page | File |
+|---|---|---|---|
+| Flowerbed Fields | Zane Little Music | https://opengameart.org/content/flowerbed-fields-loop | `flowerbed-fields.mp3` |
+| Sideways City | Zane Little Music | https://opengameart.org/content/sideways-city | `sideways-city.mp3` |
+| Lasso Lady | congusbongus | https://opengameart.org/content/lasso-lady-seamless-loop | `lasso-lady.mp3` |
+| Keep Your Dream Alive! | congusbongus | https://opengameart.org/content/keep-your-dream-alive-seamless-loop | `keep-your-dream-alive.mp3` |
+| Australis Frontier | celestialghost8 | https://opengameart.org/content/australis-frontier | `australis-frontier.mp3` |
+| 8-bit Epic Space Shooter Music | HydroGene | https://opengameart.org/content/8-bit-epic-space-shooter-music | `epic-space-shooter.mp3` |
+| Free Fall | TAD | https://opengameart.org/content/free-fall | `free-fall.mp3` |
+| Time to Puzzle it Up! | Spring Spring | https://opengameart.org/content/time-to-puzzle-it-up | `time-to-puzzle-it-up.mp3` |
+| Great Boss | Spring Spring | https://opengameart.org/content/great-boss | `great-boss.mp3` |
+| Boss Fight | SubspaceAudio | https://opengameart.org/content/4-chiptunes-adventure | `boss-fight.mp3` |

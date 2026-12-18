@@ -132,7 +132,7 @@ Its own mark, neutral wording, and each game's general edition.
 ### Plays everywhere
 
 - **Phone, tablet or desktop.** The layout reflows; touch, mouse, keyboard and gamepad all work.
-- **Remix Radio.** Turn on sound for background music: chill, upbeat and boss channels of instrumental CC0 tracks, shuffled, with a skip button. It's off until you turn it on, and pauses while a game plays.
+- **Remix Radio.** Turn on sound for background music: chill, upbeat, boss and retro game channels of instrumental CC0 tracks, shuffled, with a skip button. It's off until you turn it on, and pauses while a game plays.
 - **Keys:** `←` `→` browse · `Enter` play · `C` contribute · `L` light or dark · `M` pause motion.
 - **Accessible by default.** Reduced-motion settings are respected and every control has a label.
 - **Offline.** Each game is a single HTML file. Grab one from `games/` and double-click it.
