@@ -9,7 +9,7 @@ Read `CONTRIBUTING.md` too; everything there applies. If the two ever disagree, 
 - The page: `designs/`, `hub/` (the game list is `hub/games.json`) and `tools/build.mjs`.
 - Brand files live in `brand/`. They are official files, unaltered; `brand/SOURCES.md` records where each came from.
 - Never commit `sources/`, `dist/`, `dist-open/` or `work/`. These hold game builds and output.
-- The live site is the `gh-pages` branch, and only a maintainer publishes it.
+- The live site is the `gh-pages` branch, and only a maintainer publishes it, from the build CI made and tested (see "Publish" in `README.md`).
 
 ```bash
 npm ci
