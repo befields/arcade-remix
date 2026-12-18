@@ -89,6 +89,13 @@ async function checkReturn(browser, file) {
   }
   await page.hover('#h-play');
   await moving('after leaving a game');
+  // reloading while a game is open comes back to the arcade, not into the game
+  await page.click('#h-play');
+  await sleep(1500);
+  await page.reload();
+  await sleep(2000);
+  const reloaded = await page.evaluate(() => ({ hash: location.hash, open: [...document.querySelectorAll('iframe')].some((f) => (f.getAttribute('src') || '').startsWith('games/')) }));
+  if (reloaded.open || reloaded.hash.startsWith('#play=')) fails.push(`a reload went back into the game (${JSON.stringify(reloaded)})`);
   // maximising the window, with the mouse resting on the hero: the gameplay clip still plays (Red Hat edition: it has clips)
   const hasClips = await page.evaluate(() => window.ARCADE.games.some((g) => g.clip));
   if (hasClips) {

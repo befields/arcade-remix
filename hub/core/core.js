@@ -132,6 +132,12 @@
   fullBtn.addEventListener('click', () => { (stage.requestFullscreen ? stage.requestFullscreen() : Promise.reject()).catch(() => {}); });
   pconBtn.addEventListener('click', () => current && contribute(current, pconBtn));
   window.addEventListener('popstate', () => { if (!location.hash.startsWith('#play=')) exitPlay(true); else fromHash(); });
+  // A reload lands on the arcade, not inside the game that was open: only a fresh visit to a #play= link opens it.
+  function startHash() {
+    const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    if (nav && nav.type === 'reload' && location.hash.startsWith('#play=')) { history.replaceState(null, '', location.pathname + location.search); return; }
+    fromHash();
+  }
   function fromHash() { const m = location.hash.match(/^#play=([\w-]+)$/); const g = m && byId(m[1]); if (g && P.hidden) play(g); }
 
   let sheetReturn = null;
@@ -205,6 +211,6 @@
     onPlay(f) { onPlayChange.push(f); }, play, ctrls, totalPlays, contribute, plays, blip, coin, el, svg, ICON, $, $$, store, filterGames,
     logo: { dark: D.logo.reverse, light: D.logo.standard }
   };
-  document.addEventListener('DOMContentLoaded', () => { apply(); switcher(); fromHash(); });
-  if (document.readyState !== 'loading') { apply(); switcher(); setTimeout(fromHash); }
+  document.addEventListener('DOMContentLoaded', () => { apply(); switcher(); startHash(); });
+  if (document.readyState !== 'loading') { apply(); switcher(); setTimeout(startHash); }
 })();
