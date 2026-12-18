@@ -71,6 +71,11 @@ async function fit(browser, file) {
       await page.keyboard.press('ArrowRight');
       await sleep(60);
     }
+    // big screens scale everything up, not only the screen behind it: past 1600x900 the console outgrows its old 640 px cap
+    if (w > 1600 && h > 900) {
+      const cw = await page.$eval('#console', (e) => e.getBoundingClientRect().width);
+      if (cw <= 640) fails.push(`${file} ${w}x${h} ${theme}: the console stays ${Math.round(cw)} px wide on a big screen`);
+    }
     // sound on: Remix Radio's controls fit in the header, or in the open menu on narrow screens
     const narrow = w <= 900;
     if (narrow) { await page.click('#menu'); await sleep(150); }
