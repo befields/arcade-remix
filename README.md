@@ -164,6 +164,20 @@ Every push and pull request runs on GitHub-hosted runners: **CI** clones every g
 - Other designs kept for reference: `designs/{cabinets,bento,map,magazine}/`, the Console variants (Console Neon Glass was the design before Remix Console), and the first design in `hub/hub.*` with its looks.
 - `brand/`: the official Red Hat logo, the Red Hat hat (the tab icon) and Red Hat fonts, unaltered (see `brand/SOURCES.md`).
 
+## Publish (maintainers only)
+
+The live site is the `gh-pages` branch. Publish the build CI made and tested, not a local one. CI clones every game fresh from its repository, so its build always has the current games, and its `npm test` has already played both editions. Local copies of the games can fall behind without anyone noticing.
+
+1. Merge to `main` and wait for the **CI** run on that commit to pass.
+2. Download that run's built site (CI keeps it for 7 days; for an older commit, run CI again from the Actions tab):
+
+   ```bash
+   run=$(gh run list --workflow ci.yml --commit "$(git rev-parse origin/main)" --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+   gh run download "$run" --name site --dir /tmp/site
+   ```
+
+3. In a worktree of `gh-pages`, copy `/tmp/site/dist/` to the root and `/tmp/site/dist-open/` to `open/` without deleting anything else (keep `.nojekyll`). Commit as `Publish: CI's tested build of <commit> (run <run id>)` and push.
+
 ## Licences
 
 The site code, designs, screenshots and text: Apache License 2.0 (`LICENSE`); to help, see `CONTRIBUTING.md`. Each game has its own repository and licence, and the files in `dist/games/` come from those. Red Hat fonts: SIL Open Font License 1.1 (`brand/fonts/OFL-LICENSE.txt`). The Red Hat logo and hat are trademarks of Red Hat, Inc. and aren't covered by an open source licence. The Open Source Arcade Remix mark in `brand/open/` is original and under Apache 2.0. Remix Radio's tracks in `hub/music/` are CC0 1.0, by the artists credited in `hub/music/CREDITS.md`.
