@@ -17,7 +17,7 @@ No install, no sign-in, no tracking. Every game is one file that runs offline.
 [![Security](https://github.com/befields/arcade-remix/actions/workflows/security.yml/badge.svg)](https://github.com/befields/arcade-remix/actions/workflows/security.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/befields/arcade-remix/badge)](https://scorecard.dev/viewer/?uri=github.com/befields/arcade-remix)
 
-[![The Red Hat Arcade Remix in dark mode: Operator Force selected, with its topics, a Play now button and a row of game screenshots](docs/screenshots/hero.webp)](https://befields.github.io/arcade-remix/)
+[![The Red Hat Arcade Remix in dark mode: Operator Force's cartridge seated in the console with its title glowing, gameplay playing behind it, a Play now button and a shelf of game cartridges](docs/screenshots/hero.webp)](https://befields.github.io/arcade-remix/)
 
 </div>
 
@@ -115,19 +115,19 @@ Click a screenshot to open that game's repository, or [play them all in the arca
 <table>
 <tr>
 <td width="50%" valign="top">
-<a href="https://befields.github.io/arcade-remix/"><img src="docs/screenshots/light.webp" alt="The Red Hat edition in light mode"></a>
+<a href="https://befields.github.io/arcade-remix/"><img src="docs/screenshots/light.webp" alt="The Red Hat edition in light mode, with Reconcile in the console"></a>
 <b>Red Hat Arcade Remix</b><br>
 The official Red Hat logo and fonts, in dark or light.
 </td>
 <td width="50%" valign="top">
-<a href="https://befields.github.io/arcade-remix/open/"><img src="docs/screenshots/open-edition.webp" alt="The Open Source edition with its own mark, showing Pod Hopper"></a>
+<a href="https://befields.github.io/arcade-remix/open/"><img src="docs/screenshots/open-edition.webp" alt="The Open Source edition with its own mark, with Pod Hopper in the console"></a>
 <b>Open Source Arcade Remix</b><br>
 Its own mark, neutral wording, and each game's general edition.
 </td>
 </tr>
 </table>
 
-<img align="right" width="200" src="docs/screenshots/phone.webp" alt="The arcade on a phone, showing Command Quest">
+<img align="right" width="200" src="docs/screenshots/phone.webp" alt="The arcade on a phone, with Command Quest in the console">
 
 ### Plays everywhere
 
