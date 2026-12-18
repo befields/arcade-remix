@@ -21,6 +21,7 @@
         "OpenShift"
       ],
       "blurb": "A storm has taken Lumen Bay offline. You're the night-shift network engineer: bring the city back district by district in 3D, from the cables up, then hold the Gate until sunrise.",
+      "line": "A storm has taken Lumen Bay offline. Bring the city back district by district, from the cables up.",
       "learn": "Networking from the cable up: copper, fiber and Wi-Fi, switches and VLANs, IP addresses and DHCP, routers and TTL, ports and TCP or UDP, DNS and TLS, then Ansible network automation, OpenShift routes and network policies, firewalld and Event-Driven Ansible.",
       "time": "5–10 min a district",
       "players": "1P",
@@ -50,6 +51,7 @@
         "Automation"
       ],
       "blurb": "Bring a fleet of servers to its desired state with a short Ansible play. Then run it again: if nothing changes, you win the gold.",
+      "line": "Bring a fleet of servers to its desired state. Run it again: if nothing changes, you win the gold.",
       "learn": "Why a good Ansible play changes nothing the second time it runs, how to read a PLAY RECAP, and modules, handlers, host groups and job templates in Ansible Automation Platform.",
       "time": "5–15 min",
       "players": "1P",
@@ -81,6 +83,7 @@
         "RHEL"
       ],
       "blurb": "Walk freely around a 3D Linux system. Shrines teach real commands; the people and things in your way ask questions you answer with them. Ten areas, each in the real folder where that part of Linux lives, from your home folder to the services that start at boot.",
+      "line": "Walk freely around a 3D Linux system and answer what stands in your way with real commands.",
       "learn": "Linux from your very first command: moving around, reading and changing files, man pages, grep and pipes, permissions, installing software with dnf, processes and systemd services.",
       "time": "About 10 min an area, ten areas",
       "players": "1P",
@@ -116,6 +119,7 @@
         "AI"
       ],
       "blurb": "Take back hybrid infrastructure in a 3D arcade shooter. When a threat appears, pick the Red Hat product that fixes it: the right one strikes, a wrong one shows why and the threat comes back. Six stages, a debrief quiz, and an end report on what you learned. Two players on one keyboard.",
+      "line": "Take back hybrid infrastructure: pick the Red Hat product that fixes each threat.",
       "learn": "Which Red Hat product fits which problem: Edge Manager, Ansible, Satellite, Lightspeed, kernel live patching, Advanced Cluster Management, OpenShift Virtualization, Service Mesh, Trusted Artifact Signer, Advanced Cluster Security, OpenShift AI and more.",
       "time": "Booth about 5 min, full run up to 15 min",
       "players": "1–2P",
@@ -147,6 +151,7 @@
         "Containers"
       ],
       "blurb": "Hop across traffic and a data stream in 3D, then jump into the gate with the right answer.",
+      "line": "Hop across traffic and a data stream, then jump into the gate with the right answer.",
       "learn": "The everyday commands and ideas behind Linux, containers, Kubernetes and Ansible, and why each matters. The beginner tier of the arcade quiz; Pod Hopper is next.",
       "time": "5 min",
       "players": "1P",
@@ -178,6 +183,7 @@
         "Ansible"
       ],
       "blurb": "A retro pixel crossing quiz with chiptune music. Hop into the gate with the right answer; a fact card shows why after every gate, and a missed question comes back for a second try. Arcade, Daily Five and Survival modes.",
+      "line": "A retro pixel crossing quiz: hop into the gate with the right answer.",
       "learn": "Pick the right tool or product for a job or a customer problem, name the open source project behind a product, and tell which command printed a line of output.",
       "time": "About 5 min",
       "players": "1P",
@@ -210,6 +216,7 @@
         "AI"
       ],
       "blurb": "Hatbot collects true data cards, trains an AI model in the lab and walks it out through the gate. A 3D block-pushing puzzle with 25 rooms, each proven solvable.",
+      "line": "Hatbot collects true data cards, trains an AI model and walks it out through the gate.",
       "learn": "The AI words everyone is using, in plain words: AI model, training data, LLM, open model, inference, prompt, prompt injection, hallucination, RAG, guardrails and fine-tuning.",
       "time": "5–30 min",
       "players": "1P",
@@ -241,6 +248,7 @@
         "Ansible"
       ],
       "blurb": "Study a train of commands and what each one does. Then the sentences go blank: name the command for each job and that carriage departs, while a missed one waits on the siding for a second try. Eight trains from Linux basics to deep cuts, with review trains between, then the 60-second Expert rush.",
+      "line": "Study a train of commands, then name the command for each job and its carriage departs.",
       "learn": "Which command does which job across Linux, containers, OpenShift and Ansible (podman, skopeo, oc, helm, ansible-navigator and more), the common form of each one, and where to read more (man, --help, ansible-doc).",
       "time": "2 min a train",
       "players": "1P",
@@ -273,6 +281,7 @@
         "Services"
       ],
       "blurb": "Walk the Operator through five worlds, from Shell Street to Service Harbor, and beat each enemy by typing a real Linux command before the timer runs out. Your answer runs in a simulated shell, so any form that does the job wins.",
+      "line": "Beat each enemy by typing a real Linux command before the timer runs out.",
       "learn": "Files and folders, pipes and text, users and permissions with sudo, finding things with find and grep, and services and packages with systemctl and dnf.",
       "time": "Up to 15 min a world",
       "players": "1P",
@@ -302,6 +311,7 @@
         "OpenShift"
       ],
       "blurb": "A 3D tower defense where you don't fix towers by hand: you change the plan, and a robot builds until reality matches. Ten chapters, ten weapon towers, quick questions in every wave, and a Field Guide that teaches each idea before it is asked.",
+      "line": "Don't fix towers by hand: change the plan, and a robot builds until reality matches.",
       "learn": "Desired state and controllers: pods, replicas, Deployments, nodes and Pending, rolling updates, ImagePullBackOff and rollback, OOMKilled and CrashLoopBackOff, readiness probes, Jobs, CronJobs, DaemonSets, StatefulSets and autoscaling.",
       "time": "About 5 min a chapter",
       "players": "1P",
@@ -333,6 +343,7 @@
         "Automation"
       ],
       "blurb": "Be the lighthouse keeper of the Lantern Isles and keep every stall lit for the Starlight Festival. Fix servers by hand until you can't keep up, then automate them night by night, all the way to one workflow that runs Festival Night.",
+      "line": "Keep every stall in the Lantern Isles lit, then automate it all down to one workflow.",
       "learn": "Ansible and Ansible Automation Platform from zero: the inventory, groups and patterns, ad hoc commands, playbooks, idempotence, check mode, variables, facts and conditions, handlers, templates and roles, job templates, credentials, surveys and workflows.",
       "time": "About 10 min a night",
       "players": "1P",

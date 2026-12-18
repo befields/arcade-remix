@@ -17,7 +17,7 @@ No install, no sign-in, no tracking. Every game is one file that runs offline.
 [![Security](https://github.com/befields/arcade-remix/actions/workflows/security.yml/badge.svg)](https://github.com/befields/arcade-remix/actions/workflows/security.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/befields/arcade-remix/badge)](https://scorecard.dev/viewer/?uri=github.com/befields/arcade-remix)
 
-[![The Red Hat Arcade Remix in dark mode: Operator Force selected, with its topics, a Play now button and a row of game screenshots](docs/screenshots/hero.webp)](https://befields.github.io/arcade-remix/)
+[![The Red Hat Arcade Remix in dark mode: Operator Force's cartridge seated in the console with its title glowing, gameplay playing behind it, a Play now button and a shelf of game cartridges](docs/screenshots/hero.webp)](https://befields.github.io/arcade-remix/)
 
 </div>
 
@@ -115,19 +115,19 @@ Click a screenshot to open that game's repository, or [play them all in the arca
 <table>
 <tr>
 <td width="50%" valign="top">
-<a href="https://befields.github.io/arcade-remix/"><img src="docs/screenshots/light.webp" alt="The Red Hat edition in light mode"></a>
+<a href="https://befields.github.io/arcade-remix/"><img src="docs/screenshots/light.webp" alt="The Red Hat edition in light mode, with Reconcile in the console"></a>
 <b>Red Hat Arcade Remix</b><br>
 The official Red Hat logo and fonts, in dark or light.
 </td>
 <td width="50%" valign="top">
-<a href="https://befields.github.io/arcade-remix/open/"><img src="docs/screenshots/open-edition.webp" alt="The Open Source edition with its own mark, showing Pod Hopper"></a>
+<a href="https://befields.github.io/arcade-remix/open/"><img src="docs/screenshots/open-edition.webp" alt="The Open Source edition with its own mark, with Pod Hopper in the console"></a>
 <b>Open Source Arcade Remix</b><br>
 Its own mark, neutral wording, and each game's general edition.
 </td>
 </tr>
 </table>
 
-<img align="right" width="200" src="docs/screenshots/phone.webp" alt="The arcade on a phone, showing Command Quest">
+<img align="right" width="200" src="docs/screenshots/phone.webp" alt="The arcade on a phone, with Command Quest in the console">
 
 ### Plays everywhere
 
@@ -158,9 +158,9 @@ npm ci && npm test              # browse both editions and open a game in headle
 Every push and pull request runs on GitHub-hosted runners: **CI** clones every game from its repository, builds both editions, scans the result for private text and plays it in headless Chrome; **CodeQL** and **Security** (dependency review and a gitleaks secret scan, plus an OWASP ZAP baseline scan of the published site that runs on pushes to main and weekly) look for security problems; **OpenSSF Scorecard** checks the project's own practices. To report a security problem, see [`SECURITY.md`](SECURITY.md).
 
 - **Two editions.** `--brand redhat` (the default) is Red Hat Arcade Remix, with the official logo. `--brand open` is Open Source Arcade Remix: its own mark, neutral wording, and each game's general edition (`sourceOpen` in `hub/games.json`) with the general screenshots in `hub/peeks-open/`. A game with no general edition yet is left out of the general arcade, and the build fails if a Red Hat logo turns up in it.
-- **The design** is Console Neon Glass: `designs/console/` (`body.html`, `style.css`, `app.js`, `v-neonglass.css`), on the shared core in `hub/core/` (play cabinet, Contribute panel, settings, keys).
-- `designs/shell.html`: the page shell. `hub/games.json`: the catalog. `hub/peeks/`: game screenshots (`hub/peeks-open/`: the general editions'). `docs/screenshots/`: the images in this README.
-- Other designs kept for reference: `designs/{cabinets,bento,map,magazine}/`, the other Console variants, and the first design in `hub/hub.*` with its looks.
+- **The design** is Remix Console: `designs/remix/` (`body.html`, `style.css`, `app.js`), on the shared core in `hub/core/` (play cabinet, Contribute panel, settings, keys). The hero plays each game's title still and gameplay clip from `hub/clips/` (Red Hat edition only; they show the Red Hat logo).
+- `designs/shell.html`: the page shell. `hub/games.json`: the catalog. `hub/peeks/`: game screenshots (`hub/peeks-open/`: the general editions'). `hub/clips/`: the hero's gameplay clips and title stills. `docs/screenshots/`: the images in this README.
+- Other designs kept for reference: `designs/{cabinets,bento,map,magazine}/`, the Console variants (Console Neon Glass was the design before Remix Console), and the first design in `hub/hub.*` with its looks.
 - `brand/`: the official Red Hat logo, the Red Hat hat (the tab icon) and Red Hat fonts, unaltered (see `brand/SOURCES.md`).
 
 ## Licences

@@ -1,5 +1,7 @@
 // Builds the Red Hat Arcade Remix into dist/:
-//   dist/index.html        the arcade: the chosen design, Console Neon Glass (one file: CSS, JS, fonts, logos and screenshots inlined)
+//   dist/index.html        the arcade: the chosen design, Remix Console (one file: CSS, JS, fonts, logos and screenshots inlined)
+//   dist/clips/            Red Hat edition only: each game's gameplay clip (<id>.webm) and title still (<id>-title.webp) for the hero,
+//                          loaded on demand; without them the page falls back to the inlined screenshots
 // Usage: node tools/build.mjs --public   only index.html + games, no design switcher (what gets published)
 //        node tools/build.mjs            review build: every design and look, with the switcher
 //   dist/games/<id>.html   each game's cleaned build, unchanged
@@ -43,6 +45,14 @@ for (const g of [...games]) {
   const peek = (n) => [...(brandId === 'open' ? ['hub/peeks-open/'] : []), 'hub/peeks/'].map((d) => d + n).find((f) => existsSync(join(root, f)));
   g.peek = 'data:image/webp;base64,' + b64(peek(`${g.id}.webp`));
   if (peek(`${g.id}-play.webp`)) g.peek2 = 'data:image/webp;base64,' + b64(peek(`${g.id}-play.webp`));
+  // Hero media: the clips and title stills come from the Red Hat editions and show the Red Hat logo,
+  // so only the Red Hat arcade gets them; the general arcade keeps its logo-free screenshots.
+  const clip = `hub/clips/${g.id}.webm`, still = `hub/clips/${g.id}-title.webp`;
+  if (brandId === 'redhat' && existsSync(join(root, clip)) && existsSync(join(root, still))) {
+    mkdirSync(join(dist, 'clips'), { recursive: true });
+    copyFileSync(join(root, clip), join(dist, 'clips', `${g.id}.webm`)); copyFileSync(join(root, still), join(dist, 'clips', `${g.id}-title.webp`));
+    g.clip = `clips/${g.id}.webm`; g.still = `clips/${g.id}-title.webp`;
+  }
   delete g.source; delete g.sourceOpen;
   if (g.public) delete g.hold;
 }
@@ -70,15 +80,17 @@ const FONTS_NOTE = 'Red Hat Display, Text and Mono fonts: SIL Open Font License 
 const BRANDS = {
   redhat: { title: 'Red Hat Arcade Remix',
     mark: (u) => `<img class="logo logo-dark" src="${u.rev}" alt="Red Hat" width="104" height="25">\n    <img class="logo logo-light" src="${u.std}" alt="Red Hat" width="104" height="25">\n    <span class="name">Arcade Remix</span>`,
+    markRemix: (u) => `<img class="logo logo-dark" src="${u.rev}" alt="Red Hat" width="104" height="25">\n    <img class="logo logo-light" src="${u.std}" alt="Red Hat" width="104" height="25">\n    <span class="bar" aria-hidden="true"></span><span class="name">Arcade <b class="rx-word">Remix</b></span>`,
     about: 'Red Hat Arcade Remix is a collection of learning games about Red Hat and open source technology. Each game runs in your browser, works offline, and stores scores only on your device.',
     fine: 'Red Hat and the Red Hat logo are trademarks or registered trademarks of Red Hat, Inc. in the U.S. and other countries. ' + FONTS_NOTE },
   open: { title: 'Open Source Arcade Remix',
     mark: (u) => `<img class="logo-mark" src="${u.mark}" alt="" width="34" height="34">\n    <span class="name name-open">Open Source <b>Arcade Remix</b></span>`,
+    markRemix: (u) => `<img class="logo-mark" src="${u.mark}" alt="" width="34" height="34">\n    <span class="name name-open"><span class="os">Open Source</span> Arcade <b class="rx-word">Remix</b></span>`,
     about: 'Open Source Arcade Remix is a collection of learning games about Linux, containers, Kubernetes and automation. Each game runs in your browser, works offline, and stores scores only on your device.',
     fine: 'An independent project, not affiliated with or endorsed by Red Hat, Inc. Red Hat, RHEL, OpenShift and Ansible are trademarks of Red Hat, Inc.; other product names belong to their owners. ' + FONTS_NOTE }
 };
 const BRAND = BRANDS[brandId];
-const MAIN = 'console-neonglass';
+const MAIN = 'remix';
 const data = { site: cfg.site, games, looks };
 let out = rd('hub/hub.html');
 const fill = { TITLE: esc(cfg.site.title), DESC: esc(cfg.site.intro), TAGLINE: esc(cfg.site.tagline), INTRO: esc(cfg.site.intro),
@@ -91,7 +103,7 @@ const allowed = urls.filter((u) => !u.startsWith('http://www.w3.org/') && !u.sta
 if (allowed.length) throw new Error('unexpected URLs in the arcade page: ' + [...new Set(allowed)].join(', '));
 // Review switcher on the original page too (only while choosing a design).
 // A variant reuses a base design and adds designs/<base>/v-<variant>.css on top (html gets data-variant).
-const DESIGNS = [['original', 'Original', 'original.html'], ['cabinets', 'Cabinet Row', 'cabinets.html'], ['console', 'Console', 'console.html'],
+const DESIGNS = [['original', 'Original', 'original.html'], ['remix', 'Remix Console', 'remix.html'], ['cabinets', 'Cabinet Row', 'cabinets.html'], ['console', 'Console', 'console.html'],
   ['console-neon', 'Console Neon', 'console-neon.html', 'console', 'neon'], ['console-glass', 'Console Glass', 'console-glass.html', 'console', 'glass'],
   ['console-neonglass', 'Console Neon Glass', 'console-neonglass.html', 'console', 'neonglass'], ['console-showcase', 'Console Showcase', 'console-showcase.html', 'console', 'showcase'],
   ['bento', 'Bento', 'bento.html'], ['map', 'Mission Map', 'map.html'], ['magazine', 'Magazine', 'magazine.html']]
@@ -106,13 +118,13 @@ if (!pub && brandId === 'redhat') writeFileSync(join(dist, 'original.html'), out
 
 // The redesigns: designs/<id>/{body.html, style.css, app.js}, sharing hub/core.
 const shell = rd('designs/shell.html');
-// The general edition exists only for the Console designs (they carry the brand placeholders).
-for (const d of DESIGNS.filter((x) => x.id !== 'original' && (!pub || x.id === MAIN) && (brandId === 'redhat' || x.base === 'console'))) {
+// The general edition exists only for the Console and Remix designs (they carry the brand placeholders).
+for (const d of DESIGNS.filter((x) => x.id !== 'original' && (!pub || x.id === MAIN) && (brandId === 'redhat' || x.base === 'console' || x.base === 'remix'))) {
   const dd = { site: { ...cfg.site, title: BRAND.title }, games, design: d.id, variant: d.variant, designs: looks ? DESIGNS.map(({ id, name, href }) => ({ id, name, href })) : null,
     logo: brandId === 'redhat' ? { reverse: svgUri('brand/logo-redhat-reverse.svg'), standard: svgUri('brand/logo-redhat-standard.svg') } : { reverse: '', standard: '' } };
   let page = shell;
   const f = { BRAND_TITLE: esc(BRAND.title), BRAND_ABOUT: esc(BRAND.about), BRAND_FINE: esc(BRAND.fine),
-    BRAND_MARK: BRAND.mark({ rev: dd.logo.reverse, std: dd.logo.standard, mark: svgUri('brand/open/mark.svg') }), TITLE: esc(BRAND.title), DESC: esc(cfg.site.intro), FAVICON: favicon, FAVICON_PNG: faviconPng, TOUCH_ICON: touchIcon, FONTS: fonts, CORECSS: pub ? rd('hub/core/core.css').split('/* review switcher between designs */')[0] : rd('hub/core/core.css'),
+    BRAND_MARK: BRAND[d.base === 'remix' ? 'markRemix' : 'mark']({ rev: dd.logo.reverse, std: dd.logo.standard, mark: svgUri('brand/open/mark.svg') }), TITLE: esc(BRAND.title), DESC: esc(cfg.site.intro), FAVICON: favicon, FAVICON_PNG: faviconPng, TOUCH_ICON: touchIcon, FONTS: fonts, CORECSS: pub ? rd('hub/core/core.css').split('/* review switcher between designs */')[0] : rd('hub/core/core.css'),
     CSS: rd(`designs/${d.base}/style.css`) + (d.variant ? '\n' + rd(`designs/${d.base}/v-${d.variant}.css`) : ''), BODY: rd(`designs/${d.base}/body.html`), DATA: 'window.ARCADE=' + JSON.stringify(dd).replace(/</g, '\\u003c') + ';',
     COREJS: rd('hub/core/core.js'), JS: rd(`designs/${d.base}/app.js`), LOGO_REVERSE: dd.logo.reverse, LOGO_STANDARD: dd.logo.standard, VARIANT: d.variant || '' };
   for (const [k, v] of Object.entries(f)) page = page.split(`/*${k}*/`).join(v);
