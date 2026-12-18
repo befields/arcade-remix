@@ -1,4 +1,4 @@
-// Fit test for the landing page (run after the build): at eight screen sizes, in dark and light, in both editions,
+// Fit test for the landing page (run after the build): at eleven screen sizes, in dark and light, in both editions,
 // the page is one screen with no vertical or sideways scroll, nothing is cut off at the edges, every control is a
 // 44 px touch target, and every game's seated title fits its cartridge label. With sound on, Remix Radio's controls
 // fit too (in the open menu on narrow screens). Then the swap sequence: a game change ejects, flies a cartridge in
@@ -9,7 +9,9 @@ const puppeteer = require('puppeteer-core');
 
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
 const EDITIONS = ['dist/index.html', 'dist-open/index.html'];
-const SIZES = [[390, 844], [844, 390], [768, 1024], [1024, 768], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440]];
+// the eight sizes, then very wide maximised windows (a super-ultrawide, a window across two screens) and a 21:9 one
+const SIZES = [[390, 844], [844, 390], [768, 1024], [1024, 768], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440],
+  [5120, 1300], [3840, 1000], [3440, 1330]];
 const THEMES = ['dark', 'light'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const url = (file, q) => 'file://' + path.resolve(file) + q;
@@ -75,6 +77,11 @@ async function fit(browser, file) {
     if (w > 1600 && h > 900) {
       const cw = await page.$eval('#console', (e) => e.getBoundingClientRect().width);
       if (cw <= 640) fails.push(`${file} ${w}x${h} ${theme}: the console stays ${Math.round(cw)} px wide on a big screen`);
+    }
+    // a very wide window doesn't let the hero's screen outgrow the arcade: the games view keeps to about 2.4:1, centred
+    if (w / h > 2.4) {
+      const v = await page.$eval('#view-games', (e) => e.getBoundingClientRect().width);
+      if (v > h * 2.4 + 2) fails.push(`${file} ${w}x${h} ${theme}: the games view is ${Math.round(v)} px wide, wider than 2.4 x the height, so the screen dwarfs the console`);
     }
     // sound on: Remix Radio's controls fit in the header, or in the open menu on narrow screens
     const narrow = w <= 900;
