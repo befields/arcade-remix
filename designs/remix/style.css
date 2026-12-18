@@ -347,3 +347,16 @@ html[data-theme=light] .info .eyebrow{color:#00636a}
   .ctl .tool{width:calc(44px * var(--k));height:calc(44px * var(--k))}
   .col .shelf-h{max-width:min(calc(100vw - 2 * clamp(16px,4vw,64px) - 230px * var(--k)),calc(980px * var(--k)))}
 }
+
+/* Very wide windows (wider than about 2.4:1, such as a maximised super-ultrawide or a window across two screens): the
+   console and cartridges are sized by the height, so the hero's screen would stretch with the width and dwarf them.
+   Keep the arcade itself to that shape, centred, with the header lined up over it. */
+@media (min-aspect-ratio:12/5) and (min-width:1281px){
+  #view-games{width:100%;max-width:calc(100svh * 2.4);margin-inline:auto}
+  .top{padding-inline:max(calc(40px * var(--k, 1)),calc((100vw - 100svh * 2.4) / 2 + 24px))}
+  /* soft side edges, so the screen and the shelf fade into the page instead of stopping at a hard line */
+  .art{-webkit-mask-image:linear-gradient(90deg,#0000 0,#000 16%,#000 90%,#0000);mask-image:linear-gradient(90deg,#0000 0,#000 16%,#000 90%,#0000)}
+  .carts{-webkit-mask-image:linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000);mask-image:linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000)}
+  .stage{background:none}
+  main{background:radial-gradient(40% 70% at 0 40%,color-mix(in srgb,var(--glow,#ee0000) 18%,transparent),transparent 70%)} /* the red glow starts at the window's edge */
+}
