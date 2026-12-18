@@ -1,6 +1,6 @@
 # Contributing to the Arcade Remix
 
-This repository holds the arcade page: the catalog, the Console Neon Glass design and the build. Each game lives in its own repository; to change a game, contribute there (the Contribute button on each game links to it).
+This repository holds the arcade page: the catalog, the Remix Console design and the build. Each game lives in its own repository; to change a game, contribute there (the Contribute button on each game links to it).
 
 ## Good ways to help
 

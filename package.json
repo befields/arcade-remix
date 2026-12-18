@@ -5,7 +5,9 @@
   "license": "Apache-2.0",
   "scripts": {
     "build": "node tools/build.mjs --public && node tools/build.mjs --public --brand open --out dist-open",
-    "test": "node tests/smoke.cjs"
+    "test": "node tests/smoke.cjs && node tests/fit.cjs",
+    "test:smoke": "node tests/smoke.cjs",
+    "test:fit": "node tests/fit.cjs"
   },
   "devDependencies": {
     "puppeteer-core": "26.1.0"

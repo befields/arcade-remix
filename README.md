@@ -158,9 +158,9 @@ npm ci && npm test              # browse both editions and open a game in headle
 Every push and pull request runs on GitHub-hosted runners: **CI** clones every game from its repository, builds both editions, scans the result for private text and plays it in headless Chrome; **CodeQL** and **Security** (dependency review and a gitleaks secret scan, plus an OWASP ZAP baseline scan of the published site that runs on pushes to main and weekly) look for security problems; **OpenSSF Scorecard** checks the project's own practices. To report a security problem, see [`SECURITY.md`](SECURITY.md).
 
 - **Two editions.** `--brand redhat` (the default) is Red Hat Arcade Remix, with the official logo. `--brand open` is Open Source Arcade Remix: its own mark, neutral wording, and each game's general edition (`sourceOpen` in `hub/games.json`) with the general screenshots in `hub/peeks-open/`. A game with no general edition yet is left out of the general arcade, and the build fails if a Red Hat logo turns up in it.
-- **The design** is Console Neon Glass: `designs/console/` (`body.html`, `style.css`, `app.js`, `v-neonglass.css`), on the shared core in `hub/core/` (play cabinet, Contribute panel, settings, keys).
-- `designs/shell.html`: the page shell. `hub/games.json`: the catalog. `hub/peeks/`: game screenshots (`hub/peeks-open/`: the general editions'). `docs/screenshots/`: the images in this README.
-- Other designs kept for reference: `designs/{cabinets,bento,map,magazine}/`, the other Console variants, and the first design in `hub/hub.*` with its looks.
+- **The design** is Remix Console: `designs/remix/` (`body.html`, `style.css`, `app.js`), on the shared core in `hub/core/` (play cabinet, Contribute panel, settings, keys). The hero plays each game's title still and gameplay clip from `hub/clips/` (Red Hat edition only; they show the Red Hat logo).
+- `designs/shell.html`: the page shell. `hub/games.json`: the catalog. `hub/peeks/`: game screenshots (`hub/peeks-open/`: the general editions'). `hub/clips/`: the hero's gameplay clips and title stills. `docs/screenshots/`: the images in this README.
+- Other designs kept for reference: `designs/{cabinets,bento,map,magazine}/`, the Console variants (Console Neon Glass was the design before Remix Console), and the first design in `hub/hub.*` with its looks.
 - `brand/`: the official Red Hat logo, the Red Hat hat (the tab icon) and Red Hat fonts, unaltered (see `brand/SOURCES.md`).
 
 ## Licences
