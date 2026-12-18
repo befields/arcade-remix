@@ -1,7 +1,7 @@
 // Headless smoke test for both built editions of the arcade (run after the build):
 // every page loads with no errors, makes no network requests, lists every game,
 // browses with the keyboard, opens the selected game in the play cabinet, and opens a renamed
-// game from its old #play= link, and plays, skips, pauses and stops Remix Radio.
+// game from its old #play= link, keeps rotating after a game, and plays, skips, pauses and stops Remix Radio.
 // Usage: node tests/smoke.cjs   (CHROME_PATH overrides /usr/bin/google-chrome)
 const fs = require('fs');
 const path = require('path');
@@ -55,9 +55,53 @@ async function check(browser, file, title) {
     if (s2 !== 'games/' + g.file) fails.push(`#play=${old} opened "${s2}", expected games/${g.file}`);
     await p2.close();
   }
+  fails.push(...await checkReturn(browser, file));
   fails.push(...await checkRadio(browser, file));
   console.log(`${fails.length ? 'FAIL' : 'ok  '} ${file}: ${tiles.length} games, opened ${src || 'nothing'}`);
   return fails.map((f) => `${file}: ${f}`);
+}
+
+// The rotation keeps going with the mouse resting on the hero, and again after leaving a game; leaving a game
+// unloads it (it must not come back in a hidden frame and keep playing its music).
+async function checkReturn(browser, file) {
+  const fails = [];
+  const ctx = await browser.createBrowserContext();
+  const page = await ctx.newPage();
+  await page.setViewport({ width: 1440, height: 900 });
+  await page.goto('file://' + path.resolve(file));
+  await sleep(1000);
+  const prog = () => page.$eval('#prog', (e) => parseFloat(e.style.width) || 0);
+  const moving = async (what) => {
+    const a = await prog(); await sleep(1500); const b = await prog();
+    if (!(b > a)) fails.push(`the game rotation is stuck ${what} (progress ${a.toFixed(1)}% then ${b.toFixed(1)}%)`);
+  };
+  await page.hover('#stage');
+  await moving('with the mouse over the hero');
+  for (const round of ['first', 'second']) { // the second game of a visit is the one that used to come back
+    await page.click('#h-play');
+    await sleep(1500);
+    await page.click('.ax-exit');
+    await sleep(2500); // long enough for a game that came back in a hidden frame to load again
+    const gameFrames = page.frames().filter((f) => /\/games\//.test(f.url()));
+    if (gameFrames.length) fails.push(`after leaving the ${round} game it is still running in a hidden frame: ${gameFrames.map((f) => f.url().split('/').pop()).join(', ')}`);
+    const hash = await page.evaluate(() => location.hash);
+    if (hash.startsWith('#play=')) fails.push(`after leaving the ${round} game the address still says ${hash}`);
+  }
+  await page.hover('#h-play');
+  await moving('after leaving a game');
+  // maximising the window, with the mouse resting on the hero: the gameplay clip still plays (Red Hat edition: it has clips)
+  const hasClips = await page.evaluate(() => window.ARCADE.games.some((g) => g.clip));
+  if (hasClips) {
+    await page.setViewport({ width: 2560, height: 1440 });
+    await page.mouse.move(1280, 500);
+    await page.click('#next'); // a fresh game, so its title then its clip
+    await page.mouse.move(1280, 500);
+    await sleep(6000);
+    const clip = await page.evaluate(() => { const v = document.querySelector('#artbox video'); return { playing: document.querySelector('#artbox').classList.contains('playing'), t: v ? v.currentTime : 0 }; });
+    if (!clip.playing || !(clip.t > 0)) fails.push(`after the window grew, the gameplay clip did not play (${JSON.stringify(clip)})`);
+  }
+  await ctx.close();
+  return fails;
 }
 
 // Remix Radio: silent until the sound button is pressed, then plays a music/ file that exists,
@@ -114,6 +158,25 @@ async function checkRadio(browser, file) {
   const off = await p2.evaluate(() => ({ playing: [...window.__audio].filter((a) => !a.paused).length, top: !document.querySelector('#radio-top').hidden }));
   if (off.playing || off.top) fails.push('Remix Radio kept playing or showing after sound was turned off');
   await ctx2.close();
+  // a visitor who left with music on comes back to silence: music starts off every visit
+  {
+    const ctx3 = await browser.createBrowserContext();
+    const p3 = await ctx3.newPage();
+    await p3.evaluateOnNewDocument(() => {
+      window.__audio = new Set();
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () { if (this instanceof HTMLAudioElement) window.__audio.add(this); return play.call(this); };
+    });
+    await p3.goto('file://' + path.resolve(file));
+    await p3.evaluate(() => localStorage.setItem('rhar.sound', 'true'));
+    await p3.reload();
+    await sleep(1200);
+    await p3.mouse.click(5, 300); // a first click, which is when a remembered setting could start audio
+    await sleep(1200);
+    const r = await p3.evaluate(() => ({ pressed: document.querySelector('.tools .snd').getAttribute('aria-pressed'), audio: [...window.__audio].some((a) => !a.paused) }));
+    if (r.pressed !== 'false' || r.audio) fails.push('a remembered "sound on" turned music on at the next visit');
+    await ctx3.close();
+  }
   if (errors.length) fails.push('page errors with Remix Radio: ' + errors.join(' | '));
   return fails;
 }

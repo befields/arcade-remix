@@ -82,7 +82,8 @@
 
   /* ---------- play cabinet + contribute panel (markup added by the core) ---------- */
   const P = el('div', { class: 'ax-play', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ax-play-title', hidden: true });
-  const frame = el('iframe', { title: 'Game', allow: 'fullscreen; gamepad; autoplay', allowfullscreen: true });
+  const makeFrame = () => el('iframe', { title: 'Game', allow: 'fullscreen; gamepad; autoplay', allowfullscreen: true });
+  let frame = makeFrame();
   const exitBtn = el('button', { type: 'button', class: 'ax-btn ax-exit' }, [svg(ICON.left), 'Exit']);
   const fullBtn = el('button', { type: 'button', class: 'ax-tool', title: 'Full screen', 'aria-label': 'Full screen' }, [svg(ICON.full)]);
   const tabLink = el('a', { class: 'ax-tool', href: '#', target: '_blank', rel: 'noopener', title: 'Open in a new tab', 'aria-label': 'Open in a new tab' }, [svg(ICON.ext)]);
@@ -118,7 +119,10 @@
   }
   function exitPlay(fromHistory) {
     if (P.hidden) return;
-    frame.src = 'about:blank'; P.hidden = true; document.body.style.overflow = '';
+    // A fresh frame, not frame.src = 'about:blank': blanking adds a history entry, and history.back() below would then
+    // bring the game back in the hidden frame, still playing its music.
+    const old = frame; frame = makeFrame(); old.replaceWith(frame);
+    P.hidden = true; document.body.style.overflow = '';
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     if (!fromHistory && location.hash.startsWith('#play=')) history.back();
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus();

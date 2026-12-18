@@ -33,6 +33,7 @@
   setAccent(A.store.get('accent', 0));
   const soundBtn = A.toggleButton('sound', 'tool snd');
   soundBtn.title = 'Sound and music'; soundBtn.setAttribute('aria-label', 'Sound and music');
+  soundBtn.append(el('span', { class: 'snd-label', text: 'Music', 'aria-hidden': 'true' }));
   $('#tools').append(soundBtn, accBtn, A.toggleButton('still', 'tool'), A.toggleButton('theme', 'tool'));
 
   /* ---------- sections ---------- */
@@ -85,7 +86,10 @@
   }
   let settle = 0;
   carts.addEventListener('scroll', () => { clearTimeout(settle); settle = setTimeout(recenter, 140); }, { passive: true });
-  addEventListener('resize', () => { place(false); if (ic.classList.contains('seated')) fitGlow(); });
+  // the big-screen size factor the stylesheet multiplies by (1 up to 1600x900, at most 2.4)
+  const scale = () => document.documentElement.style.setProperty('--k', Math.min(2.4, Math.max(1, Math.min(innerWidth / 1600, innerHeight / 900))).toFixed(3));
+  scale();
+  addEventListener('resize', () => { scale(); place(false); if (ic.classList.contains('seated')) fitGlow(); resume(); });
 
   /* ---------- the hero art: the title still, then a muted, looping gameplay clip ---------- */
   const box = $('#artbox'), art = $('#art'), vid = $('#vid'), crt = $('#crt');
@@ -98,7 +102,9 @@
     clearTimeout(phaseT);
     const g = G[i], my = seq;
     if (!g.clip || quiet()) return;
-    phaseT = setTimeout(() => { if (my === seq && !held()) vid.play().catch(() => box.classList.remove('playing')); }, TITLE_MS);
+    // if the rotation is held right then (a game open, a hidden tab), keep checking rather than giving up on the clip
+    const start = () => { if (my !== seq || quiet()) return; if (held()) { phaseT = setTimeout(start, 400); return; } vid.play().catch(() => box.classList.remove('playing')); };
+    phaseT = setTimeout(start, TITLE_MS);
   }
   function showTitle(g, my) {
     if (my !== seq) return;
@@ -188,14 +194,13 @@
   $('#h-contrib').addEventListener('click', (e) => A.contribute(G[i], e.currentTarget));
   $('#mbox').addEventListener('click', () => A.play(G[i]));
 
-  /* ---------- rotation: 11 s a game; held while hovered, focused, paused, in a game or on another section ---------- */
-  let elapsed = 0, last = performance.now(), hover = false, focusIn = false, playing = false;
-  const held = () => A.settings.still || hover || focusIn || playing || document.hidden || document.body.dataset.view !== 'games';
+  /* ---------- rotation: 11 s a game; held while paused, in a game, on another section, or while the keyboard is in the hero or shelf ---------- */
+  // A resting mouse or a clicked button doesn't hold it, so it always keeps going; Pause motion stops it.
+  let elapsed = 0, last = performance.now(), focusIn = false, playing = false;
+  const held = () => A.settings.still || focusIn || playing || document.hidden || document.body.dataset.view !== 'games';
   const stage = $('#stage'), shelf = $('.shelf');
-  stage.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hover = true; });
-  stage.addEventListener('pointerleave', () => { hover = false; });
   for (const r of [stage, shelf]) {
-    r.addEventListener('focusin', () => { focusIn = true; });
+    r.addEventListener('focusin', (e) => { focusIn = e.target.matches(':focus-visible'); });
     r.addEventListener('focusout', (e) => { if (!stage.contains(e.relatedTarget) && !shelf.contains(e.relatedTarget)) focusIn = false; });
   }
   const prog = $('#prog');
@@ -208,7 +213,7 @@
     requestAnimationFrame(tick);
   })(last);
   function resume() { if (!held() && box.classList.contains('playing')) vid.play().catch(() => {}); else if (!box.classList.contains('playing')) clipOn(); }
-  A.onPlay((on) => { playing = on; if (on) vid.pause(); else { $('#h-play').textContent = 'Continue playing'; resume(); } });
+  A.onPlay((on) => { playing = on; if (on) vid.pause(); else { const f = document.activeElement; focusIn = !!f && f.matches(':focus-visible') && (stage.contains(f) || shelf.contains(f)); elapsed = 0; $('#h-play').textContent = 'Continue playing'; resume(); } }); // back from a game: focus returns to Play; only a keyboard visitor's focus holds the rotation
   document.addEventListener('visibilitychange', () => { if (document.hidden) vid.pause(); else resume(); });
   let wasQuiet = quiet();
   A.onSettings(() => {
@@ -243,6 +248,7 @@
   /* ---------- Remix Radio: public-domain instrumental tracks, behind the sound button ---------- */
   // Off until the visitor turns sound on; each track is its own file, fetched only when it plays.
   // It shuffles the chosen channel with a crossfade, and pauses while a game is open (games have their own music).
+  if (A.settings.sound) A.toggle.sound(); // sound and music start off on every visit, whatever was chosen last time
   const TRACKS = (window.ARCADE.music || []), CHANNELS = ['Mix', 'Chill', 'Upbeat', 'Boss'], VOL = .45, FADE = 2500;
   let channel = CHANNELS.includes(A.store.get('radio', 'Mix')) ? A.store.get('radio', 'Mix') : 'Mix';
   const decks = [0, 1].map(() => { const a = new Audio(); a.preload = 'none'; return a; });
@@ -306,6 +312,7 @@
     return { box, menuBox, ...kids };
   });
   function renderRadio() {
+    document.documentElement.classList.toggle('music-on', !!(A.settings.sound && TRACKS.length));
     for (const u of radioUI) {
       u.box.hidden = !TRACKS.length || (!u.menuBox && !A.settings.sound);
       for (const k of [u.now, u.ch, u.skip]) k.hidden = !A.settings.sound;
