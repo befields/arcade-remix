@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-VmKalphBiavlPUlFye1ijBUdfEqA0VHYxgilm68j5s4=' 'sha256-bSUMdkH/Vs4Fh6oqiTDZF8zwaPExBJfBEfNu/KaiFhE=' 'sha256-wLwhM4KHACOAcJwgkjggCcfEyxBdZOGdtJFvsYM7MZs=' 'sha256-SiVYJ2wKrPQS6r9IxX8ip9qPUJKBBm/y5YJYoZdSmLU='; font-src data:; img-src data: 'self'; media-src 'self'; frame-src 'self'; child-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-VmKalphBiavlPUlFye1ijBUdfEqA0VHYxgilm68j5s4=' 'sha256-bSUMdkH/Vs4Fh6oqiTDZF8zwaPExBJfBEfNu/KaiFhE=' 'sha256-ETlDf/EIHjG9VQ1ec3CkJymzuy6mdQQITQr7SDGPG0w=' 'sha256-rZeImWMzjr/GuWNuxaWraxr5EjWdbouuuNxM4VL7Sc0='; font-src data:; img-src data: 'self'; media-src 'self'; frame-src 'self'; child-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Free browser games about Linux, containers, Kubernetes and automation. Every game runs offline in one file, every fact is checked against the docs, and every game is open for your art, levels, questions and code.">
 <meta name="theme-color" content="#07080c">
 <title>Open Source Arcade Remix</title>
@@ -110,6 +110,21 @@ kbd{font:600 12px var(--fm);border:1px solid currentColor;border-radius:6px;padd
 .chip{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-weight:600;cursor:pointer;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 @media (max-width:600px){.brand .name{font-size:15px}.tools .tool.snd,.tools .tool.acc{display:none}}
+/* the sound button doubles as the music switch: a "Music" pill that glows and pulses while music is off, inviting a
+   click, and turns teal with moving bars while it plays (steady when motion is paused) */
+.tool.snd{width:auto;padding:0 14px 0 11px;gap:7px;display:flex;align-items:center;border-radius:999px;position:relative;animation:snd-pulse 2.4s ease-in-out infinite}
+.snd-label{font:700 13px/1 var(--ft);letter-spacing:.02em}
+@keyframes snd-pulse{0%,100%{box-shadow:0 0 0 0 rgb(238 0 0/.0),0 0 10px rgb(238 0 0/.25)}50%{box-shadow:0 0 0 5px rgb(238 0 0/.18),0 0 18px rgb(238 0 0/.45)}}
+html.still .tool.snd{box-shadow:0 0 0 2px rgb(238 0 0/.35)}
+html.music-on .tool.snd{animation:none;border-color:var(--teal);color:var(--teal);box-shadow:0 0 14px color-mix(in srgb,var(--teal) 35%,transparent)}
+html.music-on .snd-label::after{content:'';display:inline-block;width:12px;height:10px;margin-left:6px;vertical-align:-1px;background:linear-gradient(currentColor,currentColor) 0 100%/2px 40% no-repeat,linear-gradient(currentColor,currentColor) 5px 100%/2px 90% no-repeat,linear-gradient(currentColor,currentColor) 10px 100%/2px 60% no-repeat;animation:snd-eq .9s steps(3) infinite}
+@keyframes snd-eq{33%{background-size:2px 90%,2px 50%,2px 80%}66%{background-size:2px 60%,2px 100%,2px 30%}}
+/* phones: the music switch lives in the menu, so the menu button carries the pulsing dot until music is on */
+@media (max-width:600px){.tool.menu{position:relative}
+  .tool.menu::after{content:'';position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);animation:snd-dot 2.4s ease-in-out infinite}
+  html.music-on .tool.menu::after{background:var(--teal);box-shadow:0 0 8px var(--teal);animation:none}}
+@keyframes snd-dot{50%{transform:scale(1.35);opacity:.6}}
+
 
 /* REMIX: our own angular lettering in SVG (no font file), with a short glitch and a switchable accent */
 .remix{height:1em;width:auto;overflow:visible;vertical-align:-.12em;animation:rx-glitch 6s steps(1) infinite}
@@ -385,6 +400,34 @@ html[data-theme=light] .info .eyebrow{color:#00636a}
 /* phones: the general edition's mark stands for "Open Source"; the full name stays in the link's label */
 @media (max-width:440px){.name-open .os{display:none}}
 @media (max-height:560px) and (orientation:landscape){.top .tool{width:44px;height:44px}}
+
+/* Big screens: past 1600x900 everything grows together (header, text, buttons, console, cartridges), not just the
+   screen behind them. app.js sets --k from the window size: 1 up to 1600x900, up to 2.4 on a 4K screen. */
+@media (min-width:1601px) and (min-height:901px){
+  .top{padding:calc(10px * var(--k)) calc(40px * var(--k));gap:calc(28px * var(--k))}
+  .brand{font-size:calc(17px * var(--k));gap:calc(12px * var(--k))}
+  .brand img{height:calc(24px * var(--k))}.brand .logo-mark{height:calc(30px * var(--k));width:calc(30px * var(--k))}
+  .brand .rx-brand{height:calc(21px * var(--k))}
+  .tabs button{padding:calc(10px * var(--k)) calc(14px * var(--k));font-size:calc(16px * var(--k));min-height:calc(44px * var(--k))}
+  .tools{gap:calc(6px * var(--k))}
+  .tool{width:calc(44px * var(--k));height:calc(44px * var(--k));border-radius:calc(12px * var(--k))}
+  .tool svg{width:calc(20px * var(--k));height:calc(20px * var(--k))}
+  .tool.snd{width:auto;padding:0 calc(14px * var(--k)) 0 calc(11px * var(--k));gap:calc(7px * var(--k));border-radius:999px}
+  .snd-label{font-size:calc(13px * var(--k))}
+  .r-now{font-size:calc(13px * var(--k));max-width:calc(240px * var(--k))}
+  .r-ch{min-width:calc(44px * var(--k));min-height:calc(44px * var(--k));padding:0 calc(14px * var(--k));font-size:calc(14px * var(--k))}
+  .eyebrow{font-size:calc(12px * var(--k))}
+  .eyebrow::before{width:calc(26px * var(--k));height:calc(3px * var(--k))}
+  .info .line{font-size:calc(18px * var(--k))}
+  .btn{min-height:calc(48px * var(--k));padding:0 calc(22px * var(--k));font-size:calc(17px * var(--k))}
+  .chip{min-height:calc(44px * var(--k));padding:0 calc(16px * var(--k));font-size:calc(16px * var(--k))}
+  .shelf-h h2{font-size:calc(20px * var(--k))}
+  .carts{--w:clamp(170px,min(17vw,26vh),calc(290px * var(--k)))}
+  .label b{font-size:calc(15px * var(--k))}
+  .console{width:clamp(320px,40vw,calc(640px * var(--k)));height:clamp(260px,min(54vh,46vw),calc(520px * var(--k)))}
+  .ctl .tool{width:calc(44px * var(--k));height:calc(44px * var(--k))}
+  .col .shelf-h{max-width:min(calc(100vw - 2 * clamp(16px,4vw,64px) - 230px * var(--k)),calc(980px * var(--k)))}
+}
 </style>
 </head>
 <body>
@@ -590,7 +633,8 @@ html[data-theme=light] .info .eyebrow{color:#00636a}
 
   /* ---------- play cabinet + contribute panel (markup added by the core) ---------- */
   const P = el('div', { class: 'ax-play', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ax-play-title', hidden: true });
-  const frame = el('iframe', { title: 'Game', allow: 'fullscreen; gamepad; autoplay', allowfullscreen: true });
+  const makeFrame = () => el('iframe', { title: 'Game', allow: 'fullscreen; gamepad; autoplay', allowfullscreen: true });
+  let frame = makeFrame();
   const exitBtn = el('button', { type: 'button', class: 'ax-btn ax-exit' }, [svg(ICON.left), 'Exit']);
   const fullBtn = el('button', { type: 'button', class: 'ax-tool', title: 'Full screen', 'aria-label': 'Full screen' }, [svg(ICON.full)]);
   const tabLink = el('a', { class: 'ax-tool', href: '#', target: '_blank', rel: 'noopener', title: 'Open in a new tab', 'aria-label': 'Open in a new tab' }, [svg(ICON.ext)]);
@@ -626,7 +670,10 @@ html[data-theme=light] .info .eyebrow{color:#00636a}
   }
   function exitPlay(fromHistory) {
     if (P.hidden) return;
-    frame.src = 'about:blank'; P.hidden = true; document.body.style.overflow = '';
+    // A fresh frame, not frame.src = 'about:blank': blanking adds a history entry, and history.back() below would then
+    // bring the game back in the hidden frame, still playing its music.
+    const old = frame; frame = makeFrame(); old.replaceWith(frame);
+    P.hidden = true; document.body.style.overflow = '';
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     if (!fromHistory && location.hash.startsWith('#play=')) history.back();
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
@@ -636,6 +683,12 @@ html[data-theme=light] .info .eyebrow{color:#00636a}
   fullBtn.addEventListener('click', () => { (stage.requestFullscreen ? stage.requestFullscreen() : Promise.reject()).catch(() => {}); });
   pconBtn.addEventListener('click', () => current && contribute(current, pconBtn));
   window.addEventListener('popstate', () => { if (!location.hash.startsWith('#play=')) exitPlay(true); else fromHash(); });
+  // A reload lands on the arcade, not inside the game that was open: only a fresh visit to a #play= link opens it.
+  function startHash() {
+    const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    if (nav && nav.type === 'reload' && location.hash.startsWith('#play=')) { history.replaceState(null, '', location.pathname + location.search); return; }
+    fromHash();
+  }
   function fromHash() { const m = location.hash.match(/^#play=([\w-]+)$/); const g = m && byId(m[1]); if (g && P.hidden) play(g); }
 
   let sheetReturn = null;
@@ -709,8 +762,8 @@ html[data-theme=light] .info .eyebrow{color:#00636a}
     onPlay(f) { onPlayChange.push(f); }, play, ctrls, totalPlays, contribute, plays, blip, coin, el, svg, ICON, $, $$, store, filterGames,
     logo: { dark: D.logo.reverse, light: D.logo.standard }
   };
-  document.addEventListener('DOMContentLoaded', () => { apply(); switcher(); fromHash(); });
-  if (document.readyState !== 'loading') { apply(); switcher(); setTimeout(fromHash); }
+  document.addEventListener('DOMContentLoaded', () => { apply(); switcher(); startHash(); });
+  if (document.readyState !== 'loading') { apply(); switcher(); setTimeout(startHash); }
 })();
 </script>
 <script>/* Remix Console (landing page J): the hero rotates through every game (title still, then real gameplay),
@@ -748,6 +801,7 @@ html[data-theme=light] .info .eyebrow{color:#00636a}
   setAccent(A.store.get('accent', 0));
   const soundBtn = A.toggleButton('sound', 'tool snd');
   soundBtn.title = 'Sound and music'; soundBtn.setAttribute('aria-label', 'Sound and music');
+  soundBtn.append(el('span', { class: 'snd-label', text: 'Music', 'aria-hidden': 'true' }));
   $('#tools').append(soundBtn, accBtn, A.toggleButton('still', 'tool'), A.toggleButton('theme', 'tool'));
 
   /* ---------- sections ---------- */
@@ -800,7 +854,10 @@ html[data-theme=light] .info .eyebrow{color:#00636a}
   }
   let settle = 0;
   carts.addEventListener('scroll', () => { clearTimeout(settle); settle = setTimeout(recenter, 140); }, { passive: true });
-  addEventListener('resize', () => { place(false); if (ic.classList.contains('seated')) fitGlow(); });
+  // the big-screen size factor the stylesheet multiplies by (1 up to 1600x900, at most 2.4)
+  const scale = () => document.documentElement.style.setProperty('--k', Math.min(2.4, Math.max(1, Math.min(innerWidth / 1600, innerHeight / 900))).toFixed(3));
+  scale();
+  addEventListener('resize', () => { scale(); place(false); if (ic.classList.contains('seated')) fitGlow(); resume(); });
 
   /* ---------- the hero art: the title still, then a muted, looping gameplay clip ---------- */
   const box = $('#artbox'), art = $('#art'), vid = $('#vid'), crt = $('#crt');
@@ -813,7 +870,9 @@ html[data-theme=light] .info .eyebrow{color:#00636a}
     clearTimeout(phaseT);
     const g = G[i], my = seq;
     if (!g.clip || quiet()) return;
-    phaseT = setTimeout(() => { if (my === seq && !held()) vid.play().catch(() => box.classList.remove('playing')); }, TITLE_MS);
+    // if the rotation is held right then (a game open, a hidden tab), keep checking rather than giving up on the clip
+    const start = () => { if (my !== seq || quiet()) return; if (held()) { phaseT = setTimeout(start, 400); return; } vid.play().catch(() => box.classList.remove('playing')); };
+    phaseT = setTimeout(start, TITLE_MS);
   }
   function showTitle(g, my) {
     if (my !== seq) return;
@@ -903,14 +962,13 @@ html[data-theme=light] .info .eyebrow{color:#00636a}
   $('#h-contrib').addEventListener('click', (e) => A.contribute(G[i], e.currentTarget));
   $('#mbox').addEventListener('click', () => A.play(G[i]));
 
-  /* ---------- rotation: 11 s a game; held while hovered, focused, paused, in a game or on another section ---------- */
-  let elapsed = 0, last = performance.now(), hover = false, focusIn = false, playing = false;
-  const held = () => A.settings.still || hover || focusIn || playing || document.hidden || document.body.dataset.view !== 'games';
+  /* ---------- rotation: 11 s a game; held while paused, in a game, on another section, or while the keyboard is in the hero or shelf ---------- */
+  // A resting mouse or a clicked button doesn't hold it, so it always keeps going; Pause motion stops it.
+  let elapsed = 0, last = performance.now(), focusIn = false, playing = false;
+  const held = () => A.settings.still || focusIn || playing || document.hidden || document.body.dataset.view !== 'games';
   const stage = $('#stage'), shelf = $('.shelf');
-  stage.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hover = true; });
-  stage.addEventListener('pointerleave', () => { hover = false; });
   for (const r of [stage, shelf]) {
-    r.addEventListener('focusin', () => { focusIn = true; });
+    r.addEventListener('focusin', (e) => { focusIn = e.target.matches(':focus-visible'); });
     r.addEventListener('focusout', (e) => { if (!stage.contains(e.relatedTarget) && !shelf.contains(e.relatedTarget)) focusIn = false; });
   }
   const prog = $('#prog');
@@ -923,7 +981,7 @@ html[data-theme=light] .info .eyebrow{color:#00636a}
     requestAnimationFrame(tick);
   })(last);
   function resume() { if (!held() && box.classList.contains('playing')) vid.play().catch(() => {}); else if (!box.classList.contains('playing')) clipOn(); }
-  A.onPlay((on) => { playing = on; if (on) vid.pause(); else { $('#h-play').textContent = 'Continue playing'; resume(); } });
+  A.onPlay((on) => { playing = on; if (on) vid.pause(); else { const f = document.activeElement; focusIn = !!f && f.matches(':focus-visible') && (stage.contains(f) || shelf.contains(f)); elapsed = 0; $('#h-play').textContent = 'Continue playing'; resume(); } }); // back from a game: focus returns to Play; only a keyboard visitor's focus holds the rotation
   document.addEventListener('visibilitychange', () => { if (document.hidden) vid.pause(); else resume(); });
   let wasQuiet = quiet();
   A.onSettings(() => {
@@ -958,6 +1016,7 @@ html[data-theme=light] .info .eyebrow{color:#00636a}
   /* ---------- Remix Radio: public-domain instrumental tracks, behind the sound button ---------- */
   // Off until the visitor turns sound on; each track is its own file, fetched only when it plays.
   // It shuffles the chosen channel with a crossfade, and pauses while a game is open (games have their own music).
+  if (A.settings.sound) A.toggle.sound(); // sound and music start off on every visit, whatever was chosen last time
   const TRACKS = (window.ARCADE.music || []), CHANNELS = ['Mix', 'Chill', 'Upbeat', 'Boss'], VOL = .45, FADE = 2500;
   let channel = CHANNELS.includes(A.store.get('radio', 'Mix')) ? A.store.get('radio', 'Mix') : 'Mix';
   const decks = [0, 1].map(() => { const a = new Audio(); a.preload = 'none'; return a; });
@@ -1021,6 +1080,7 @@ html[data-theme=light] .info .eyebrow{color:#00636a}
     return { box, menuBox, ...kids };
   });
   function renderRadio() {
+    document.documentElement.classList.toggle('music-on', !!(A.settings.sound && TRACKS.length));
     for (const u of radioUI) {
       u.box.hidden = !TRACKS.length || (!u.menuBox && !A.settings.sound);
       for (const k of [u.now, u.ch, u.skip]) k.hidden = !A.settings.sound;
