@@ -645,12 +645,13 @@ const Snd = {
     const w = this.want; this.want = null; this.play(w);
   },
   apply() {
-    this.musTarget = settings.music ? 0.42 : 0;
-    this.fxTarget = settings.sfx ? 0.8 : 0;
+    this.musTarget = settings.music && !this.hushed ? 0.42 : 0;
+    this.fxTarget = settings.sfx && !this.hushed ? 0.8 : 0;
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     for (const [g, v] of [[this.mus, this.musTarget], [this.fx, this.fxTarget]]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(v, t, 0.03); }
   },
+  hush(v) { this.hushed = !!v; this.apply(); }, // the attract demo plays silently; hush saves nothing
   play(name) {
     if (this.want === name && this.song) return;
     this.want = name;
@@ -1076,6 +1077,50 @@ function autopilot() {
   return null;
 }
 
+// The attract demo's player: a short look-ahead search (A* over time, row and x) through the game's own lane model.
+// It waits or hops only onto spots that stay clear of traffic, on a log or container that won't sink or carry it off
+// the edge, and hops into the gate with the right answer. If it finds no plan it falls back to autopilot().
+const heapPush = (h, n) => { h.push(n); let i = h.length - 1; while (i > 0) { const j = (i - 1) >> 1; if (h[j].f <= h[i].f) break; [h[i], h[j]] = [h[j], h[i]]; i = j; } };
+const heapPop = h => { const top = h[0], last = h.pop(); if (h.length) { h[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < h.length && h[l].f < h[m].f) m = l; if (r < h.length && h[r].f < h[m].f) m = r; if (m === i) break; [h[i], h[m]] = [h[m], h[i]]; i = m; } } return top; };
+let planClock = 0;
+function demoMove(dt) {
+  const p = G.p;
+  if (!p.alive || p.hop || G.phase !== 'run') return null;
+  planClock += dt;
+  if (planClock < 0.05) return null;
+  planClock = 0;
+  const aim = G.gate[G.correctGate] !== 'closed' ? G.correctGate : G.gate.indexOf('open');
+  const h = MECH.hopTime, gx = GATES[aim] + GATE_W / 2, WAIT = 0.1, MAXT = 9, NODES = 5000;
+  const laneV = row => isRiver(row) ? G.laneByRow[row].v : 0;
+  const est = (t, row, x) => t + row * h + Math.max(0, Math.abs(x - gx) - 36) / T * h;
+  const open = [], seen = new Set();
+  let best = null; // if no plan reaches the gate in time, head for the spot that got closest
+  heapPush(open, { t: 0, row: p.row, x: p.x, first: null, f: est(0, p.row, p.x) });
+  for (let n = 0; open.length && n < NODES; n++) {
+    const s = heapPop(open);
+    const key = s.row + ',' + Math.round(s.x / 6) + ',' + Math.round(s.t / WAIT);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (s.t > MAXT) continue;
+    if (s.first && (!best || s.f - s.t < best.f - best.t - 1e-6)) best = s;
+    const v = laneV(s.row);
+    if (spotSafe(s.row, s.x, s.t, s.t + WAIT, v)) {
+      const nx = s.x + v * WAIT;
+      heapPush(open, { t: s.t + WAIT, row: s.row, x: nx, first: s.first || 'wait', f: est(s.t + WAIT, s.row, nx) });
+    }
+    for (const d of ['up', 'left', 'right', 'down']) {
+      let tr = s.row, tx = s.x;
+      if (d === 'up') tr--; else if (d === 'down') tr++; else tx += d === 'left' ? -T : T;
+      if (tr > START_ROW) continue;
+      tx = Math.max(16, Math.min(W - 16, tx));
+      if (tr === GOAL_ROW) { if (gateAt(tx) === aim) return s.first && s.first !== 'wait' ? s.first : s.first ? null : 'up'; continue; }
+      if (!spotSafe(tr, tx, s.t + h, s.t + h + 0.06, laneV(tr))) continue;
+      heapPush(open, { t: s.t + h, row: tr, x: tx, first: s.first || d, f: est(s.t + h, tr, tx) });
+    }
+  }
+  return best ? (best.first === 'wait' ? null : best.first) : autopilot();
+}
+
 /* ---------- update ---------- */
 function setState(s) { state = s; stateT = 0; idleT = 0; }
 function updateWorld(dt, frozen) {
@@ -1110,7 +1155,7 @@ function updateGame(dt) {
   }
   if (G.phase === 'card') { if (G.phaseT >= MECH.cardAuto) closeCard(); return; }
   if (G.phase !== 'run') return;
-  if (G.demo) { const a = autopilot(); if (a) tryHop(a); }
+  if (G.demo) { const a = demoMove(dt); if (a) tryHop(a); }
   else {
     // hold to keep hopping
     const hd = heldDir();
@@ -1157,12 +1202,14 @@ function update(dt) {
   if (resetArmed > 0) resetArmed -= dt;
   switch (state) {
     case 'title':
-      // Pause motion: the attract demo and the page carousel stand still (left/right still turn the pages)
+      // idle on the title: the attract demo takes over the screen (never by itself with Pause motion or reduced motion)
+      if (demoDue()) { startDemo(); break; }
+      // Pause motion: the road behind the title stands still (left/right still turn the pages)
       if (calm) { G.time += dt; break; }
       updateGame(dt);
       titlePageT += dt;
-      if (titlePageT > (titlePage === 0 ? 14 : 9)) { titlePage = (titlePage + 1) % 3; titlePageT = 0; }
       break;
+    case 'demo': updateGame(dt); DEMO.t += dt; if (DEMO.t >= DEMO_LEN) endDemo(false); break;
     case 'play': updateGame(dt); break;
     case 'paused': break;
     case 'results': updateWorld(dt, calm); if (idleT > 90) leaveResults(); break;
@@ -1184,6 +1231,41 @@ function goTitle() {
   setState('title'); titlePage = 0; titlePageT = 0;
   Snd.tempoMul = 1; Snd.play('title');
 }
+/* ---------- attract demo ----------
+   Idle on the title for 20 s and the game plays itself for about 35 s: the autopilot crosses the road and the
+   river and hops into the gate with the right answer, with the question and the HUD on screen. Any key, click, tap
+   or gamepad button ends it at once and returns to the title; that input does nothing else. ?demo=1 starts it after
+   2 s of title and loops it; &label=0 hides the DEMO label. The demo is silent and saves nothing. */
+const DEMO = { loop: params.get('demo') === '1', label: params.get('label') !== '0', t: 0, swallow: 0 };
+const DEMO_IDLE = 20, DEMO_LOOP = 2, DEMO_LEN = 36;
+const demoDue = () => !HEADLESS && !document.hidden && (DEMO.loop ? idleT >= DEMO_LOOP : !calm && !mq(MOTION_Q) && idleT >= DEMO_IDLE);
+function startDemo() {
+  newGame(true);
+  setState('demo'); DEMO.t = 0;
+  Snd.hush(true);
+}
+function endDemo(byPlayer) {
+  if (state !== 'demo') return;
+  if (byPlayer) DEMO.loop = false; // a player took over: back to the normal 20 s idle
+  Snd.hush(false);
+  goTitle();
+}
+// any key, click or tap ends the demo before the game sees it (gamepad buttons arrive through action())
+function demoInput(e) {
+  if (state !== 'demo') {
+    if (performance.now() < DEMO.swallow && /^(click|keyup|pointerup|mouseup|touchend)$/.test(e.type)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    else if (state === 'title') idleT = 0; // any input on the title restarts the idle timer
+    return;
+  }
+  if (!/^(keydown|pointerdown|mousedown|touchstart)$/.test(e.type)) return;
+  if (!(e.type === 'keydown' && (e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.key)))) e.preventDefault();
+  e.stopImmediatePropagation();
+  DEMO.swallow = performance.now() + 700; ptr = null;
+  endDemo(true);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) endDemo(false); });
+for (const t of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'wheel', 'pointermove'])
+  window.addEventListener(t, demoInput, { capture: true, passive: false });
 function leaveResults() { if (G.quit) goTitle(); else goName(); }
 function goName() {
   nameBuf = new Array(GAME_CONFIG.maxNameLength).fill(' ');
@@ -1268,6 +1350,7 @@ const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Arr
   Enter: 'confirm', NumpadEnter: 'confirm', Space: 'confirm', Escape: 'back', KeyP: 'pause', KeyM: 'music', KeyN: 'sfx', KeyL: 'theme', KeyR: 'motion' };
 function action(a, src) {
   idleT = 0;
+  if (state === 'demo') { endDemo(true); return; } // a gamepad button ends the demo and does nothing else
   if (a === 'music') { settings.music = !settings.music; saveSettings(); Snd.apply(); toast('MUSIC ' + (settings.music ? 'ON' : 'OFF')); return; }
   if (a === 'sfx') { settings.sfx = !settings.sfx; saveSettings(); Snd.apply(); if (settings.sfx) sfx('select'); toast('SOUND EFFECTS ' + (settings.sfx ? 'ON' : 'OFF')); return; }
   if (a === 'theme') { setLight(!light, true); toast(light ? 'LIGHT MODE' : 'DARK MODE'); return; }
@@ -1656,6 +1739,17 @@ function drawHUD() {
   rect(6, 50, (W - 12) * Math.min(1, frac), 4, tc);
   hudLog.add('timer');
 }
+// The attract demo's label, bottom right: a red DEMO plate (the same in both themes) and how to take over.
+function drawDemoTag() {
+  if (!DEMO.label) return;
+  const msg = matchMedia('(hover: none) and (pointer: coarse)').matches ? 'TAP TO PLAY' : 'PRESS ANY KEY';
+  const w = textW('DEMO', 2) + textW(msg) + 30, x = W - w - 6, y = H - 30;
+  panel(x, y, w, 24, '#ffd23f');
+  rect(x + 5, y + 4, textW('DEMO', 2) + 8, 16, '#b00000');
+  textFixed('DEMO', x + 9, y + 5, '#ffffff', 2, 'left', null);
+  text(msg, x + textW('DEMO', 2) + 20, y + 9, '#ffd23f', 1);
+  hudLog.add('demo-label');
+}
 // Blinking prompts and flashes: with Pause motion they hold steady on their first colour.
 const blinkOn = (t, hz) => calm || Math.floor(t * hz) % 2 === 0;
 function drawCenterBanner(title, sub, c) {
@@ -1916,10 +2010,11 @@ function render() {
   const t = G.time;
   ctx.save();
   if (G.shake > 0 && state === 'play' && !calm) ctx.translate(Math.round((rnd() - 0.5) * 4), Math.round((rnd() - 0.5) * 4));
-  drawWorld(state === 'play' || state === 'paused' || state === 'title');
+  drawWorld(state === 'play' || state === 'paused' || state === 'title' || state === 'demo');
   ctx.restore();
   drawHUD();
-  if (state === 'play' || state === 'paused') {
+  if (state === 'demo') { drawRevealBanner(); if (G.banner && G.phase === 'run') drawCenterBanner(G.banner.text, G.banner.sub, G.banner.c); drawDemoTag(); }
+  else if (state === 'play' || state === 'paused') {
     drawRevealBanner();
     drawLevelCard();
     if (G.banner && G.phase === 'run') drawCenterBanner(G.banner.text, G.banner.sub, G.banner.c);
@@ -2229,6 +2324,7 @@ window.addEventListener('pointerdown', () => Snd.init(), { once: false });
 // Read-only view of the game state, used by the browser tests.
 window.PodHopper = { selfTest: runSelfTest, inspect: () => ({ state, phase: G.phase, demo: G.demo, row: G.p.row, x: G.p.x, alive: G.p.alive, hop: !!G.p.hop,
   score: G.score, lives: G.lives, answered: G.answered, mode: settings.mode, titlePage, music: settings.music, sfx: settings.sfx, light, calm, shake: G.shake, particles: G.particles.length, hits: hits.map(h => ({ ...h })),
+  demoOn: state === 'demo', demoT: DEMO.t, hushed: !!Snd.hushed, hops: G.hops, label: DEMO.label, deaths: G.deaths, correct: G.correct, log: G.log.map(l => l.ok),
   card: G.card, q: G.q && G.q.q, back: !!(G.q && G.q.back), resPage: G.resPage, pauseHelp, drawn: [...hudLog], end: G.end }) };
 })();
 </script>
