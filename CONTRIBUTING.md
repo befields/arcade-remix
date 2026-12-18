@@ -23,7 +23,7 @@ The build needs each game's built file under `sources/` (see `source` and `sourc
 
 - One offline page: CSS, scripts, fonts and images inlined. No network calls, no tracking, no external scripts.
 - The Red Hat edition uses the official logo unaltered; the general edition shows no Red Hat logo. The build checks this.
-- Original art and ideas only.
+- Original art and ideas only. The one exception is Remix Radio's music: instrumental tracks released under CC0, each listed in `hub/music/tracks.json` and credited in `hub/music/CREDITS.md`. Remix Radio stays off until the visitor turns sound on, and each track is a separate file, loaded only while it plays.
 - Keyboard, touch, light and dark modes, and Pause motion must keep working.
 
 ## Licence

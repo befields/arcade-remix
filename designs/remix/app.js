@@ -31,7 +31,9 @@
   }
   accBtn.addEventListener('click', () => { setAccent(acc + 1); A.store.set('accent', acc); });
   setAccent(A.store.get('accent', 0));
-  $('#tools').append(A.toggleButton('sound', 'tool snd'), accBtn, A.toggleButton('still', 'tool'), A.toggleButton('theme', 'tool'));
+  const soundBtn = A.toggleButton('sound', 'tool snd');
+  soundBtn.title = 'Sound and music'; soundBtn.setAttribute('aria-label', 'Sound and music');
+  $('#tools').append(soundBtn, accBtn, A.toggleButton('still', 'tool'), A.toggleButton('theme', 'tool'));
 
   /* ---------- sections ---------- */
   const tabs = $$('[role="tab"]');
@@ -45,7 +47,8 @@
   const top = $('.top'), menu = $('#menu');
   const showMenu = (on) => { top.classList.toggle('menu-open', on); menu.setAttribute('aria-expanded', String(on)); };
   menu.addEventListener('click', () => { showMenu(!top.classList.contains('menu-open')); if (top.classList.contains('menu-open')) $('[role="tab"][aria-selected="true"]').focus(); });
-  document.addEventListener('click', (e) => { if (!top.contains(e.target)) showMenu(false); });
+  // composedPath: a button that swaps its own icon on click has already detached e.target by the time this runs
+  document.addEventListener('click', (e) => { if (!e.composedPath().includes(top)) showMenu(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && top.classList.contains('menu-open')) { showMenu(false); menu.focus(); } });
   tabs.forEach((t, k) => {
     t.addEventListener('click', () => { openTab(t); showMenu(false); });
@@ -236,6 +239,85 @@
   });
   $('#chips').append(...chips);
   $('#shelf-title').textContent = `All ${N} games`;
+
+  /* ---------- Remix Radio: public-domain instrumental tracks, behind the sound button ---------- */
+  // Off until the visitor turns sound on; each track is its own file, fetched only when it plays.
+  // It shuffles the chosen channel with a crossfade, and pauses while a game is open (games have their own music).
+  const TRACKS = (window.ARCADE.music || []), CHANNELS = ['Mix', 'Chill', 'Upbeat', 'Boss'], VOL = .45, FADE = 2500;
+  let channel = CHANNELS.includes(A.store.get('radio', 'Mix')) ? A.store.get('radio', 'Mix') : 'Mix';
+  const decks = [0, 1].map(() => { const a = new Audio(); a.preload = 'none'; return a; });
+  let deck = 0, cur = null, queue = [], radioOn = false, errors = 0, fresh = true;
+  const fades = new Map();
+  function fade(a, to, ms, done) {
+    clearInterval(fades.get(a));
+    const from = a.volume, t0 = performance.now();
+    fades.set(a, setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      a.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+      if (k >= 1) { clearInterval(fades.get(a)); if (done) done(); }
+    }, 50));
+  }
+  const shuffle = (list) => { const l = [...list]; for (let k = l.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [l[k], l[j]] = [l[j], l[k]]; } return l; };
+  function nextTrack() {
+    if (!queue.length) {
+      queue = shuffle(TRACKS.filter((t) => channel === 'Mix' || t.channel === channel));
+      if (channel === 'Mix' && fresh) { const c = queue.findIndex((t) => t.channel === 'Chill'); if (c > 0) queue.unshift(queue.splice(c, 1)[0]); } // start calm
+      if (cur && queue.length > 1 && queue[0] === cur) queue.push(queue.shift());
+    }
+    fresh = false;
+    return queue.shift();
+  }
+  function waitForGesture() { // a remembered "sound on" can't start audio before the visitor touches the page
+    const go = () => { removeEventListener('pointerdown', go, true); removeEventListener('keydown', go, true); if (radioOn && !playing && decks[deck].paused) decks[deck].play().then(() => fade(decks[deck], VOL, FADE)).catch(() => {}); };
+    addEventListener('pointerdown', go, true); addEventListener('keydown', go, true);
+  }
+  function playTrack(t) {
+    if (!t) return;
+    const old = decks[deck]; deck ^= 1; const a = decks[deck];
+    fade(old, 0, FADE, () => old.pause());
+    cur = t; a.src = t.src; a.volume = 0; a.dataset.handoff = '';
+    a.onended = () => { if (a === decks[deck] && radioOn) playTrack(nextTrack()); };
+    a.ontimeupdate = () => { if (a === decks[deck] && radioOn && !a.dataset.handoff && a.duration && a.duration - a.currentTime < FADE / 1000) { a.dataset.handoff = '1'; playTrack(nextTrack()); } };
+    a.onerror = () => { if (a !== decks[deck] || !radioOn) return; if (++errors < TRACKS.length) setTimeout(() => playTrack(nextTrack()), 400); }; // a missing file: try the next one
+    a.onplaying = () => { errors = 0; };
+    if (!playing) a.play().then(() => fade(a, VOL, FADE)).catch(() => waitForGesture());
+    renderRadio();
+  }
+  function radio(on) {
+    if (on === radioOn || !TRACKS.length) return;
+    radioOn = on;
+    if (on) playTrack(cur && decks[deck].src ? cur : nextTrack());
+    else decks.forEach((a) => fade(a, 0, 600, () => a.pause()));
+    renderRadio();
+  }
+  // the controls: in the header on wide screens, in the menu (with its own sound switch) up to 900 px
+  const radioUI = [$('#radio-top'), $('#radio-menu')].map((box) => {
+    const menuBox = box.id === 'radio-menu', kids = {};
+    if (menuBox) {
+      kids.sound = A.toggleButton('sound', 'tool'); kids.sound.title = 'Sound and music'; kids.sound.setAttribute('aria-label', 'Sound and music');
+      box.append(kids.sound, el('span', { class: 'r-label', text: 'Sound and music' }));
+    }
+    kids.now = el('span', { class: 'r-now' });
+    kids.ch = el('button', { type: 'button', class: 'r-ch', title: 'Change channel' });
+    kids.ch.addEventListener('click', () => { channel = CHANNELS[(CHANNELS.indexOf(channel) + 1) % CHANNELS.length]; A.store.set('radio', channel); queue = []; if (radioOn) playTrack(nextTrack()); else renderRadio(); });
+    kids.skip = el('button', { type: 'button', class: 'tool r-skip', title: 'Next track', 'aria-label': 'Next track' }, [A.svg('<path d="M6 5l9 7-9 7z" fill="currentColor" stroke="none"/><path d="M18 5v14"/>')]);
+    kids.skip.addEventListener('click', () => { if (radioOn) playTrack(nextTrack()); });
+    box.append(kids.now, kids.ch, kids.skip);
+    return { box, menuBox, ...kids };
+  });
+  function renderRadio() {
+    for (const u of radioUI) {
+      u.box.hidden = !TRACKS.length || (!u.menuBox && !A.settings.sound);
+      for (const k of [u.now, u.ch, u.skip]) k.hidden = !A.settings.sound;
+      u.now.replaceChildren(...(cur ? [el('b', { text: cur.title }), ` · ${cur.artist}`] : ['Remix Radio']));
+      u.now.title = cur ? `${cur.title} · ${cur.artist}` : '';
+      u.ch.textContent = channel; u.ch.setAttribute('aria-label', `Channel: ${channel}. Change channel`);
+    }
+  }
+  A.onSettings((S) => { radio(!!S.sound); if (!S.sound) renderRadio(); });
+  A.onPlay((open) => { if (!radioOn) return; if (open) decks.forEach((a) => fade(a, 0, 400, () => a.pause())); else { const a = decks[deck]; if (a.src) a.play().then(() => fade(a, VOL, FADE)).catch(() => waitForGesture()); } });
+  $('#music-credits').append(...TRACKS.map((t) => el('li', {}, [el('b', { text: t.title }), ` by ${t.artist} (${t.channel}, CC0, ${t.source})`])));
+  renderRadio();
 
   /* ---------- Contribute section ---------- */
   if (!A.site.reposPublic) {

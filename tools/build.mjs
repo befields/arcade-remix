@@ -2,6 +2,7 @@
 //   dist/index.html        the arcade: the chosen design, Remix Console (one file: CSS, JS, fonts, logos and screenshots inlined)
 //   dist/clips/            Red Hat edition only: each game's gameplay clip (<id>.webm) and title still (<id>-title.webp) for the hero,
 //                          loaded on demand; without them the page falls back to the inlined screenshots
+//   dist/music/            both editions: Remix Radio's tracks (hub/music/tracks.json), fetched only while sound is on
 // Usage: node tools/build.mjs --public   only index.html + games, no design switcher (what gets published)
 //        node tools/build.mjs            review build: every design and look, with the switcher
 //   dist/games/<id>.html   each game's cleaned build, unchanged
@@ -55,6 +56,24 @@ for (const g of [...games]) {
   }
   delete g.source; delete g.sourceOpen;
   if (g.public) delete g.hold;
+}
+
+// Remix Radio: public-domain (CC0) instrumental tracks listed in hub/music/tracks.json, one file each.
+// Every entry must say CC0 and instrumental and link its source page (kept in the repo, not in the page).
+const music = [];
+if (existsSync(join(root, 'hub/music/tracks.json'))) {
+  const CH = ['Chill', 'Upbeat', 'Boss'];
+  for (const t of JSON.parse(rd('hub/music/tracks.json')).tracks) {
+    const where = `hub/music/tracks.json: ${t.file}`;
+    if (t.licence !== 'CC0') throw new Error(`${where}: licence must be CC0, got ${t.licence}`);
+    if (t.instrumental !== true) throw new Error(`${where}: only instrumental tracks (no vocals or lyrics)`);
+    if (!CH.includes(t.channel)) throw new Error(`${where}: channel must be one of ${CH.join(', ')}`);
+    if (!/^https:\/\//.test(t.page || '')) throw new Error(`${where}: needs the https page it came from`);
+    if (!/^[\w-]+\.(mp3|ogg|m4a)$/.test(t.file) || !existsSync(join(root, 'hub/music', t.file))) throw new Error(`${where}: missing file`);
+    mkdirSync(join(dist, 'music'), { recursive: true });
+    copyFileSync(join(root, 'hub/music', t.file), join(dist, 'music', t.file));
+    music.push({ src: `music/${t.file}`, title: t.title, artist: t.artist, channel: t.channel, source: t.source });
+  }
 }
 
 const fonts = [
@@ -120,7 +139,7 @@ if (!pub && brandId === 'redhat') writeFileSync(join(dist, 'original.html'), out
 const shell = rd('designs/shell.html');
 // The general edition exists only for the Console and Remix designs (they carry the brand placeholders).
 for (const d of DESIGNS.filter((x) => x.id !== 'original' && (!pub || x.id === MAIN) && (brandId === 'redhat' || x.base === 'console' || x.base === 'remix'))) {
-  const dd = { site: { ...cfg.site, title: BRAND.title }, games, design: d.id, variant: d.variant, designs: looks ? DESIGNS.map(({ id, name, href }) => ({ id, name, href })) : null,
+  const dd = { site: { ...cfg.site, title: BRAND.title }, games, music, design: d.id, variant: d.variant, designs: looks ? DESIGNS.map(({ id, name, href }) => ({ id, name, href })) : null,
     logo: brandId === 'redhat' ? { reverse: svgUri('brand/logo-redhat-reverse.svg'), standard: svgUri('brand/logo-redhat-standard.svg') } : { reverse: '', standard: '' } };
   let page = shell;
   const f = { BRAND_TITLE: esc(BRAND.title), BRAND_ABOUT: esc(BRAND.about), BRAND_FINE: esc(BRAND.fine),

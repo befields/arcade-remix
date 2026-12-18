@@ -3,11 +3,15 @@
   <a class="brand" href="#" aria-label="/*BRAND_TITLE*/">
 /*BRAND_MARK*/
   </a>
-  <div class="tabs" id="sections" role="tablist" aria-label="Sections">
+  <div class="menu-panel" id="sections">
+  <div class="tabs" role="tablist" aria-label="Sections">
     <button role="tab" id="tab-games" aria-controls="view-games" aria-selected="true" type="button">Games</button>
     <button role="tab" id="tab-contribute" aria-controls="view-contribute" aria-selected="false" tabindex="-1" type="button">Contribute</button>
     <button role="tab" id="tab-about" aria-controls="view-about" aria-selected="false" tabindex="-1" type="button">About</button>
   </div>
+  <div class="radio radio-menu" id="radio-menu" role="group" aria-label="Remix Radio"></div>
+  </div>
+  <div class="radio radio-top" id="radio-top" role="group" aria-label="Remix Radio" hidden></div>
   <button class="tool menu" id="menu" type="button" aria-expanded="false" aria-controls="sections" aria-label="Sections"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <div class="tools" id="tools"></div>
 </header>
@@ -103,6 +107,9 @@
     <h2>About the Remix</h2>
     <p class="lede">/*BRAND_ABOUT*/</p>
     <p>Shortcuts: <kbd>←</kbd> <kbd>→</kbd> change game · <kbd>Enter</kbd> play · <kbd>C</kbd> contribute · <kbd>L</kbd> light or dark · <kbd>M</kbd> pause motion. Inside a game, <kbd>Esc</kbd> belongs to the game; use <b>Exit</b> to come back. A gamepad works too.</p>
+    <h3>Remix Radio</h3>
+    <p>Turn on sound (the speaker button, or <b>Sound and music</b> in the menu on a phone) and the arcade plays instrumental music: calm, upbeat or boss. Choose a channel or skip a track; turn sound off to stop it. It pauses while you play a game. Every track is public domain (CC0); thanks to the artists:</p>
+    <ul class="credits" id="music-credits"></ul>
     <p class="fine">/*BRAND_FINE*/</p>
   </section>
 </main>
