@@ -111,7 +111,8 @@ async function checkReturn(browser, file) {
   return fails;
 }
 
-// Remix Radio: silent until the sound button is pressed, then plays a music/ file that exists,
+// Remix Radio: silent until the sound button is pressed, then plays a music/ file that exists (a first visit on the
+// Retro game channel, a later one on the channel the visitor picked),
 // skips to a different track, pauses while a game is open, and goes quiet when sound is turned off.
 async function checkRadio(browser, file) {
   const fails = [], dir = path.dirname(file), errors = [];
@@ -145,6 +146,9 @@ async function checkRadio(browser, file) {
   const first = s.playing[s.playing.length - 1] || '';
   if (!s.top) fails.push('Remix Radio controls did not show with sound on');
   if (!music.some((t) => t.src === first)) fails.push(`sound on did not play a Remix Radio track (playing "${s.playing.join(', ')}")`);
+  const ch = await page.$eval('#radio-top .r-ch', (e) => e.textContent);
+  if (ch !== 'Retro game') fails.push(`a first visit starts on the "${ch}" channel, not Retro game`);
+  else if ((music.find((t) => t.src === first) || {}).channel !== 'Retro game') fails.push(`a first visit on Retro game played "${first}", which is not a Retro game track`);
   if (music.length > 1) {
     await page.click('#radio-top .r-skip');
     await sleep(1200);
@@ -183,6 +187,22 @@ async function checkRadio(browser, file) {
     const r = await p3.evaluate(() => ({ pressed: document.querySelector('.tools .snd').getAttribute('aria-pressed'), audio: [...window.__audio].some((a) => !a.paused) }));
     if (r.pressed !== 'false' || r.audio) fails.push('a remembered "sound on" turned music on at the next visit');
     await ctx3.close();
+  }
+  // the channel a visitor picks is the one they get at their next visit
+  {
+    const [p4, ctx4] = await open();
+    await p4.click('.tools .snd');
+    await sleep(600);
+    await p4.click('#radio-top .r-ch');
+    await sleep(600);
+    const picked = await p4.$eval('#radio-top .r-ch', (e) => e.textContent);
+    await p4.reload();
+    await sleep(1200);
+    await p4.click('.tools .snd');
+    await sleep(600);
+    const back = await p4.$eval('#radio-top .r-ch', (e) => e.textContent);
+    if (picked === 'Retro game' || back !== picked) fails.push(`a picked channel was not kept for the next visit (picked "${picked}", came back to "${back}")`);
+    await ctx4.close();
   }
   if (errors.length) fails.push('page errors with Remix Radio: ' + errors.join(' | '));
   return fails;
