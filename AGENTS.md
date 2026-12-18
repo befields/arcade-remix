@@ -51,7 +51,7 @@ These apply to every agent and every task in this repository. If a task seems to
 
 **Tests and CI are not obstacles.**
 - Never delete, skip or loosen a test, raise a timeout, or add a retry just to make CI pass. Find the cause.
-- Never weaken a workflow: no wider `permissions`, no removed security job, no new entry in `.zap/rules.tsv`, and no unpinned action. Every action stays pinned to a full commit SHA.
+- Never weaken a workflow: no wider `permissions`, no removed security job, no new entry in `.zap/rules.tsv` unless the maintainer approves it, scoped as narrowly as ZAP allows (one rule, one file) and with its reason, and no unpinned action. Every action stays pinned to a full commit SHA.
 - If a test is wrong, fix it and explain why in the pull request.
 - Change files under `.github/` only when the task is about CI, and say so.
 
