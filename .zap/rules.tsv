@@ -14,8 +14,6 @@
 10027	IGNORE	(Suspicious comments: matches plain English words such as select, from, where and later in code comments)
 10055	IGNORE	(CSP directives: frame-ancestors only works as a host header; single-file games need inline styles, and inline scripts unless the build hashes them, as the arcade page does)
 10099	IGNORE	(Java source disclosure: false positive on minified JavaScript such as three.js)
-# False positives in two games' own content, each scoped to that one file (approved by the maintainer):
+# A false positive in a game's own content, scoped to that one file (approved by the maintainer):
 # Lumen Bay teaches networking with made-up private addresses such as 10.1.0.21; they are lesson data, not real hosts.
 2	OUTOFSCOPE	.*/games/gatekeeper\.html
-# Reconcile's random-number generator adds the constant 1831565813 (0x6D2B79F5); ZAP mistakes it for a Unix timestamp.
-10096	OUTOFSCOPE	.*/games/reconcile\.html
