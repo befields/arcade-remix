@@ -1,7 +1,8 @@
 // Fit test for the landing page (run after the build): at eight screen sizes, in dark and light, in both editions,
 // the page is one screen with no vertical or sideways scroll, nothing is cut off at the edges, every control is a
-// 44 px touch target, and every game's seated title fits its cartridge label. Then the swap sequence: a game change
-// ejects, flies a cartridge in and seats it with the power light on; with reduced motion it swaps at once.
+// 44 px touch target, and every game's seated title fits its cartridge label. With sound on, Remix Radio's controls
+// fit too (in the open menu on narrow screens). Then the swap sequence: a game change ejects, flies a cartridge in
+// and seats it with the power light on; with reduced motion it swaps at once.
 // Usage: node tests/fit.cjs   (CHROME_PATH overrides /usr/bin/google-chrome)
 const path = require('path');
 const puppeteer = require('puppeteer-core');
@@ -53,7 +54,8 @@ async function fit(browser, file) {
   let checks = 0;
   const seen = {}; // one line per problem, naming the games it affects
   for (const [w, h] of SIZES) for (const theme of THEMES) {
-    const page = await browser.newPage();
+    const ctx = await browser.createBrowserContext(); // fresh storage, so the sound setting starts off every time
+    const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.setViewport({ width: w, height: h });
@@ -69,8 +71,17 @@ async function fit(browser, file) {
       await page.keyboard.press('ArrowRight');
       await sleep(60);
     }
+    // sound on: Remix Radio's controls fit in the header, or in the open menu on narrow screens
+    const narrow = w <= 900;
+    if (narrow) { await page.click('#menu'); await sleep(150); }
+    await page.click(narrow ? '#radio-menu [data-toggle="sound"]' : '.tools .snd');
+    await sleep(300);
+    const box = narrow ? '#radio-menu' : '#radio-top';
+    const radio = await page.$eval(box, (b) => [...b.querySelectorAll('.r-now, .r-ch, .r-skip')].filter((e) => e.getBoundingClientRect().width > 0 && !e.closest('[hidden]')).length);
+    if (!radio) fails.push(`${file} ${w}x${h} ${theme}: Remix Radio controls are not shown with sound on`);
+    for (const b of await page.evaluate(measure)) fails.push(`${file} ${w}x${h} ${theme} with sound on${narrow ? ' and the menu open' : ''}: ${b}`);
     if (errors.length) fails.push(`${file} ${w}x${h} ${theme}: page errors: ${errors.join(' | ')}`);
-    await page.close();
+    await ctx.close();
   }
   for (const [k, t] of Object.entries(seen)) fails.push(`${k} (${t.length === checks / (SIZES.length * THEMES.length) ? 'every game' : t.join(', ')})`);
   return { fails, checks };

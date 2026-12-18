@@ -1,7 +1,7 @@
 // Headless smoke test for both built editions of the arcade (run after the build):
 // every page loads with no errors, makes no network requests, lists every game,
 // browses with the keyboard, opens the selected game in the play cabinet, and opens a renamed
-// game from its old #play= link.
+// game from its old #play= link, and plays, skips, pauses and stops Remix Radio.
 // Usage: node tests/smoke.cjs   (CHROME_PATH overrides /usr/bin/google-chrome)
 const fs = require('fs');
 const path = require('path');
@@ -55,8 +55,67 @@ async function check(browser, file, title) {
     if (s2 !== 'games/' + g.file) fails.push(`#play=${old} opened "${s2}", expected games/${g.file}`);
     await p2.close();
   }
+  fails.push(...await checkRadio(browser, file));
   console.log(`${fails.length ? 'FAIL' : 'ok  '} ${file}: ${tiles.length} games, opened ${src || 'nothing'}`);
   return fails.map((f) => `${file}: ${f}`);
+}
+
+// Remix Radio: silent until the sound button is pressed, then plays a music/ file that exists,
+// skips to a different track, pauses while a game is open, and goes quiet when sound is turned off.
+async function checkRadio(browser, file) {
+  const fails = [], dir = path.dirname(file), errors = [];
+  const open = async () => { // a fresh context each time, so a remembered sound setting can't carry over
+    const ctx = await browser.createBrowserContext();
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    await p.evaluateOnNewDocument(() => { // note every audio element the page starts (not the clip videos)
+      window.__audio = new Set();
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () { if (this instanceof HTMLAudioElement) window.__audio.add(this); return play.call(this); };
+    });
+    await p.setViewport({ width: 1440, height: 900 });
+    await p.goto('file://' + path.resolve(file));
+    await sleep(1500);
+    return [p, ctx];
+  };
+  const [page, ctx] = await open();
+  const music = await page.evaluate(() => window.ARCADE.music || []);
+  if (!music.length) { await ctx.close(); return ['Remix Radio has no tracks']; }
+  for (const t of music) if (!/^music\/[\w-]+\.(mp3|ogg|m4a)$/.test(t.src) || !fs.existsSync(path.join(dir, t.src))) fails.push(`music file missing: ${t.src}`);
+  const state = () => page.evaluate(() => {
+    const on = [...window.__audio].filter((a) => !a.paused);
+    return { playing: on.map((a) => a.getAttribute('src')), top: !document.querySelector('#radio-top').hidden, now: document.querySelector('#radio-top .r-now').textContent };
+  });
+  let s = await state();
+  if (s.playing.length || s.top) fails.push('Remix Radio plays or shows before sound is turned on');
+  await page.click('.tools .snd');
+  await sleep(1200);
+  s = await state();
+  const first = s.playing[s.playing.length - 1] || '';
+  if (!s.top) fails.push('Remix Radio controls did not show with sound on');
+  if (!music.some((t) => t.src === first)) fails.push(`sound on did not play a Remix Radio track (playing "${s.playing.join(', ')}")`);
+  if (music.length > 1) {
+    await page.click('#radio-top .r-skip');
+    await sleep(1200);
+    const s2 = await state();
+    if (s2.now === s.now || !s2.playing.length || s2.playing[s2.playing.length - 1] === first) fails.push(`Next track did not change the track ("${s.now}" then "${s2.now}")`);
+  }
+  await page.click('#h-play');
+  await sleep(1500);
+  s = await state();
+  if (s.playing.length) fails.push('Remix Radio kept playing while a game was open');
+  await ctx.close();
+  // sound off: a fresh page, sound on, then off again
+  const [p2, ctx2] = await open();
+  await p2.click('.tools .snd');
+  await sleep(1200);
+  await p2.click('.tools .snd');
+  await sleep(1500);
+  const off = await p2.evaluate(() => ({ playing: [...window.__audio].filter((a) => !a.paused).length, top: !document.querySelector('#radio-top').hidden }));
+  if (off.playing || off.top) fails.push('Remix Radio kept playing or showing after sound was turned off');
+  await ctx2.close();
+  if (errors.length) fails.push('page errors with Remix Radio: ' + errors.join(' | '));
+  return fails;
 }
 
 (async () => {

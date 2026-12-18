@@ -132,6 +132,7 @@ Its own mark, neutral wording, and each game's general edition.
 ### Plays everywhere
 
 - **Phone, tablet or desktop.** The layout reflows; touch, mouse, keyboard and gamepad all work.
+- **Remix Radio.** Turn on sound for background music: chill, upbeat and boss channels of instrumental CC0 tracks, shuffled, with a skip button. It's off until you turn it on, and pauses while a game plays.
 - **Keys:** `←` `→` browse · `Enter` play · `C` contribute · `L` light or dark · `M` pause motion.
 - **Accessible by default.** Reduced-motion settings are respected and every control has a label.
 - **Offline.** Each game is a single HTML file. Grab one from `games/` and double-click it.
@@ -159,10 +160,10 @@ Every push and pull request runs on GitHub-hosted runners: **CI** clones every g
 
 - **Two editions.** `--brand redhat` (the default) is Red Hat Arcade Remix, with the official logo. `--brand open` is Open Source Arcade Remix: its own mark, neutral wording, and each game's general edition (`sourceOpen` in `hub/games.json`) with the general screenshots in `hub/peeks-open/`. A game with no general edition yet is left out of the general arcade, and the build fails if a Red Hat logo turns up in it.
 - **The design** is Remix Console: `designs/remix/` (`body.html`, `style.css`, `app.js`), on the shared core in `hub/core/` (play cabinet, Contribute panel, settings, keys). The hero plays each game's title still and gameplay clip from `hub/clips/` (Red Hat edition only; they show the Red Hat logo).
-- `designs/shell.html`: the page shell. `hub/games.json`: the catalog. `hub/peeks/`: game screenshots (`hub/peeks-open/`: the general editions'). `hub/clips/`: the hero's gameplay clips and title stills. `docs/screenshots/`: the images in this README.
+- `designs/shell.html`: the page shell. `hub/games.json`: the catalog. `hub/peeks/`: game screenshots (`hub/peeks-open/`: the general editions'). `hub/clips/`: the hero's gameplay clips and title stills. `docs/screenshots/`: the images in this README. `hub/music/`: Remix Radio's tracks, their list (`tracks.json`) and credits (`CREDITS.md`).
 - Other designs kept for reference: `designs/{cabinets,bento,map,magazine}/`, the Console variants (Console Neon Glass was the design before Remix Console), and the first design in `hub/hub.*` with its looks.
 - `brand/`: the official Red Hat logo, the Red Hat hat (the tab icon) and Red Hat fonts, unaltered (see `brand/SOURCES.md`).
 
 ## Licences
 
-The site code, designs, screenshots and text: Apache License 2.0 (`LICENSE`); to help, see `CONTRIBUTING.md`. Each game has its own repository and licence, and the files in `dist/games/` come from those. Red Hat fonts: SIL Open Font License 1.1 (`brand/fonts/OFL-LICENSE.txt`). The Red Hat logo and hat are trademarks of Red Hat, Inc. and aren't covered by an open source licence. The Open Source Arcade Remix mark in `brand/open/` is original and under Apache 2.0.
+The site code, designs, screenshots and text: Apache License 2.0 (`LICENSE`); to help, see `CONTRIBUTING.md`. Each game has its own repository and licence, and the files in `dist/games/` come from those. Red Hat fonts: SIL Open Font License 1.1 (`brand/fonts/OFL-LICENSE.txt`). The Red Hat logo and hat are trademarks of Red Hat, Inc. and aren't covered by an open source licence. The Open Source Arcade Remix mark in `brand/open/` is original and under Apache 2.0. Remix Radio's tracks in `hub/music/` are CC0 1.0, by the artists credited in `hub/music/CREDITS.md`.

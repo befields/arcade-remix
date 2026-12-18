@@ -57,6 +57,7 @@ These apply to every agent and every task in this repository. If a task seems to
 
 **Content.**
 - Original art, music, levels, characters and ideas only. Don't recreate another game or generate assets from someone else's work.
+- One exception: Remix Radio, the site's background music, uses instrumental tracks their artists released under CC0. Each one is listed in `hub/music/tracks.json` and credited in `hub/music/CREDITS.md`, with the page where CC0 is its only licence. No vocals or lyrics, and the build refuses any other entry.
 - Red Hat logos and fonts come only from official sources and are never altered. The general edition shows no Red Hat logo.
 - Every technical fact is checked against official documentation, and the page you checked goes in the pull request.
 - Never invent facts, links, version numbers or test results. If you didn't run something, say so.
