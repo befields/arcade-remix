@@ -1,7 +1,8 @@
 // Builds the Red Hat Arcade Remix into dist/:
 //   dist/index.html        the arcade: the chosen design, Remix Console (one file: CSS, JS, fonts, logos and screenshots inlined)
-//   dist/clips/            Red Hat edition only: each game's gameplay clip (<id>.webm) and title still (<id>-title.webp) for the hero,
-//                          loaded on demand; without them the page falls back to the inlined screenshots
+//   dist/clips/            each game's gameplay clip (<id>.webm) and title still (<id>-title.webp) for the hero, loaded on
+//                          demand (from hub/clips/, or hub/clips-open/ for the general edition); if one can't load, the page
+//                          falls back to the inlined screenshot
 //   dist/music/            both editions: Remix Radio's tracks (hub/music/tracks.json), fetched only while sound is on
 // Usage: node tools/build.mjs --public   only index.html + games, no design switcher (what gets published)
 //        node tools/build.mjs            review build: every design and look, with the switcher
@@ -42,18 +43,18 @@ for (const g of [...games]) {
   if (!existsSync(src)) throw new Error(`missing build for ${g.id}: ${source}`);
   if (brandId === 'open' && hasOfficialLogo(readFileSync(src, 'utf8'))) throw new Error(`${g.id}: ${source} still shows the Red Hat logo`);
   copyFileSync(src, join(dist, 'games', g.file));
-  // Screenshots: the general arcade prefers hub/peeks-open/ (shots of the general editions, no logos).
-  const peek = (n) => [...(brandId === 'open' ? ['hub/peeks-open/'] : []), 'hub/peeks/'].map((d) => d + n).find((f) => existsSync(join(root, f)));
-  g.peek = 'data:image/webp;base64,' + b64(peek(`${g.id}.webp`));
-  if (peek(`${g.id}-play.webp`)) g.peek2 = 'data:image/webp;base64,' + b64(peek(`${g.id}-play.webp`));
-  // Hero media: the clips and title stills come from the Red Hat editions and show the Red Hat logo,
-  // so only the Red Hat arcade gets them; the general arcade keeps its logo-free screenshots.
-  const clip = `hub/clips/${g.id}.webm`, still = `hub/clips/${g.id}-title.webp`;
-  if (brandId === 'redhat' && existsSync(join(root, clip)) && existsSync(join(root, still))) {
-    mkdirSync(join(dist, 'clips'), { recursive: true });
-    copyFileSync(join(root, clip), join(dist, 'clips', `${g.id}.webm`)); copyFileSync(join(root, still), join(dist, 'clips', `${g.id}-title.webp`));
-    g.clip = `clips/${g.id}.webm`; g.still = `clips/${g.id}-title.webp`;
-  }
+  // Both editions get the same media, each captured from its own edition of the game (tools/capture-media.mjs):
+  // the Red Hat arcade from hub/peeks/ and hub/clips/, the general arcade from hub/peeks-open/ and hub/clips-open/
+  // (no Red Hat logos). The general arcade never borrows the Red Hat files, and a game missing any of them fails
+  // the build, so the two editions can't drift apart.
+  const peeks = brandId === 'open' ? 'hub/peeks-open' : 'hub/peeks', clips = brandId === 'open' ? 'hub/clips-open' : 'hub/clips';
+  const clip = `${clips}/${g.id}.webm`, still = `${clips}/${g.id}-title.webp`, shot = `${peeks}/${g.id}.webp`;
+  for (const f of [shot, clip, still]) if (!existsSync(join(root, f))) throw new Error(`${g.id}: missing ${f} (capture it for both editions with tools/capture-media.mjs)`);
+  g.peek = 'data:image/webp;base64,' + b64(shot);
+  if (existsSync(join(root, `${peeks}/${g.id}-play.webp`))) g.peek2 = 'data:image/webp;base64,' + b64(`${peeks}/${g.id}-play.webp`);
+  mkdirSync(join(dist, 'clips'), { recursive: true });
+  copyFileSync(join(root, clip), join(dist, 'clips', `${g.id}.webm`)); copyFileSync(join(root, still), join(dist, 'clips', `${g.id}-title.webp`));
+  g.clip = `clips/${g.id}.webm`; g.still = `clips/${g.id}-title.webp`;
   delete g.source; delete g.sourceOpen;
   if (g.public) delete g.hold;
 }
