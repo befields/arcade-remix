@@ -96,9 +96,11 @@ async function checkReturn(browser, file) {
   await sleep(2000);
   const reloaded = await page.evaluate(() => ({ hash: location.hash, open: [...document.querySelectorAll('iframe')].some((f) => (f.getAttribute('src') || '').startsWith('games/')) }));
   if (reloaded.open || reloaded.hash.startsWith('#play=')) fails.push(`a reload went back into the game (${JSON.stringify(reloaded)})`);
-  // maximising the window, with the mouse resting on the hero: the gameplay clip still plays (Red Hat edition: it has clips)
-  const hasClips = await page.evaluate(() => window.ARCADE.games.some((g) => g.clip));
-  if (hasClips) {
+  // both editions give every game a title still and a gameplay clip for the hero
+  const noClip = await page.evaluate(() => window.ARCADE.games.filter((g) => !g.clip || !g.still).map((g) => g.id));
+  if (noClip.length) fails.push(`these games have no hero clip or title still: ${noClip.join(', ')}`);
+  // maximising the window, with the mouse resting on the hero: the gameplay clip still plays
+  {
     await page.setViewport({ width: 2560, height: 1440 });
     await page.mouse.move(1280, 500);
     await page.click('#next'); // a fresh game, so its title then its clip
