@@ -1,0 +1,115 @@
+<a class="skip" href="#carts">Skip to the games</a>
+<header class="top">
+  <a class="brand" href="#" aria-label="/*BRAND_TITLE*/">
+/*BRAND_MARK*/
+  </a>
+  <div class="menu-panel" id="sections">
+  <div class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" id="tab-games" aria-controls="view-games" aria-selected="true" type="button">Games</button>
+    <button role="tab" id="tab-contribute" aria-controls="view-contribute" aria-selected="false" tabindex="-1" type="button">Contribute</button>
+    <button role="tab" id="tab-about" aria-controls="view-about" aria-selected="false" tabindex="-1" type="button">About</button>
+  </div>
+  <div class="radio radio-menu" id="radio-menu" role="group" aria-label="Remix Radio"></div>
+  </div>
+  <div class="radio radio-top" id="radio-top" role="group" aria-label="Remix Radio" hidden></div>
+  <button class="tool menu" id="menu" type="button" aria-expanded="false" aria-controls="sections" aria-label="Sections"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="tools" id="tools"></div>
+</header>
+
+<main id="main">
+  <section class="view fit" id="view-games" role="tabpanel" aria-labelledby="tab-games">
+    <h1 class="sr">/*BRAND_TITLE*/</h1>
+    <section class="stage" id="stage" aria-roledescription="carousel" aria-label="Featured games">
+      <div class="art" id="artbox" aria-hidden="true"><img id="art" alt=""><video id="vid" muted playsinline loop preload="none" disablepictureinpicture></video><span class="crt" id="crt"></span></div>
+      <div class="col">
+        <div class="console" id="console" role="group" aria-roledescription="slide" aria-live="off">
+          <div class="machine">
+            <div class="mbox" id="mbox">
+              <!-- Original console drawing for Arcade Remix; body layer (behind the cartridge) -->
+              <svg class="body" viewBox="0 0 600 400" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="cs-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cs-t1)"/><stop offset="1" style="stop-color:var(--cs-t2)"/></linearGradient>
+              <linearGradient id="cs-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cs-f1)"/><stop offset="1" style="stop-color:var(--cs-f2)"/></linearGradient>
+              <linearGradient id="cs-band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cs-b1)"/><stop offset="1" style="stop-color:var(--cs-b2)"/></linearGradient>
+              <linearGradient id="cs-well" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16171b"/><stop offset="1" stop-color="#34353b"/></linearGradient>
+              <linearGradient id="cs-rx" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--rx1,#ff2e93)"/><stop offset="1" stop-color="var(--rx2,#ff8a3d)"/></linearGradient>
+              <filter id="cs-soft" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+            </defs>
+            <ellipse cx="300" cy="376" rx="284" ry="16" fill="#000" opacity=".5" filter="url(#cs-soft)"/>
+            <path d="M34,316 L566,316 L560,358 Q558,368 547,368 L53,368 Q42,368 40,358 Z" fill="url(#cs-band)"/>
+            <path d="M40,350 L560,350" stroke="#00000030" stroke-width="2"/>
+            <path d="M28,270 L572,270 L572,318 Q572,322 566,322 L34,322 Q28,322 28,318 Z" fill="url(#cs-front)"/>
+            <path d="M86,176 L514,176 Q530,176 537,190 L573,262 Q577,272 564,272 L36,272 Q23,272 27,262 L63,190 Q70,176 86,176 Z" fill="url(#cs-top)"/>
+            <path d="M30,271 L570,271" style="stroke:var(--cs-hi)" stroke-width="1.5"/>
+            <path d="M88,178 L512,178" style="stroke:var(--cs-hi)" stroke-width="1.2"/>
+            <!-- cartridge well -->
+            <path d="M126,182 L474,182 Q480,182 482,188 L492,226 L108,226 L118,188 Q120,182 126,182 Z" fill="url(#cs-well)"/>
+            <path d="M126,182 L474,182" stroke="#00000080" stroke-width="2"/>
+            <!-- vents -->
+            <g stroke="#00000026" stroke-width="3" stroke-linecap="round"><path d="M502,190 L522,226"/><path d="M515,190 L535,226"/><path d="M98,190 L78,226"/><path d="M85,190 L65,226"/></g>
+            <g stroke="#ffffff70" stroke-width="1" stroke-linecap="round"><path d="M504,189 L524,225"/><path d="M517,189 L537,225"/><path d="M100,189 L80,225"/><path d="M87,189 L67,225"/></g>
+            <!-- front badge and controller ports -->
+            <text x="52" y="302" font-family="Red Hat Display,sans-serif" font-weight="700" font-size="15" letter-spacing="4" style="fill:var(--cs-ink)">ARCADE</text>
+            <text x="146" y="303" font-family="Red Hat Display,sans-serif" font-weight="900" font-style="italic" font-size="18" letter-spacing="1" fill="url(#cs-rx)">REMIX</text>
+            <g fill="#3a3b40"><rect x="452" y="283" width="44" height="24" rx="6"/><rect x="506" y="283" width="44" height="24" rx="6"/></g>
+            <g fill="#8a8b90"><circle cx="464" cy="295" r="2.2"/><circle cx="474" cy="295" r="2.2"/><circle cx="484" cy="295" r="2.2"/><circle cx="518" cy="295" r="2.2"/><circle cx="528" cy="295" r="2.2"/><circle cx="538" cy="295" r="2.2"/></g>
+            <text x="501" y="317" text-anchor="middle" font-family="Red Hat Mono,monospace" font-size="8" letter-spacing="2" style="fill:var(--cs-ink)">1   2</text>
+          </svg>
+              <div class="incart" id="incart" aria-hidden="true">
+                <span class="shell"></span>
+                <span class="label"><img id="incart-img" alt=""><span class="strip"></span><span class="glow" id="incart-glow"></span></span>
+              </div>
+              <!-- front lip of the well and the top buttons: drawn over the cartridge -->
+              <svg class="lip" viewBox="0 0 600 400" aria-hidden="true" focusable="false">
+            <path d="M106,219 L494,219 L498,234 L102,234 Z" style="fill:var(--cs-lip)"/>
+            <path d="M107,219 L493,219" stroke="#0000008c" stroke-width="2.4"/>
+            <path d="M104,233 L496,233" stroke="#ffffff80" stroke-width="1"/>
+            <g class="btn3d"><rect x="96" y="238" width="78" height="22" rx="6" fill="#4a4b51"/><rect x="96" y="238" width="78" height="18" rx="6" fill="#5c5d63"/><text x="135" y="251" text-anchor="middle" font-family="Red Hat Display,sans-serif" font-weight="700" font-size="9" letter-spacing="2" fill="#d6d6da">POWER</text></g>
+            <circle class="pled" id="led" cx="80" cy="248" r="5.5"/>
+            <g class="btn3d" id="ejectbtn"><rect x="252" y="240" width="96" height="20" rx="6" fill="#4a4b51"/><rect x="252" y="240" width="96" height="16" rx="6" fill="#5c5d63"/><text x="300" y="252" text-anchor="middle" font-family="Red Hat Display,sans-serif" font-weight="700" font-size="9" letter-spacing="2" fill="#d6d6da">EJECT</text></g>
+            <g class="btn3d"><rect x="426" y="238" width="78" height="22" rx="6" fill="#4a4b51"/><rect x="426" y="238" width="78" height="18" rx="6" fill="#5c5d63"/><text x="465" y="251" text-anchor="middle" font-family="Red Hat Display,sans-serif" font-weight="700" font-size="9" letter-spacing="2" fill="#d6d6da">RESET</text></g>
+          </svg>
+            </div>
+          </div>
+          <h2 class="cart-title" id="h-title"></h2>
+          <div class="info">
+            <div class="txt">
+              <p class="eyebrow" id="h-eyebrow"></p>
+              <p class="line" id="h-line"></p>
+            </div>
+            <div class="cta"><button class="btn btn-play" id="h-play" type="button">Play now</button><button class="btn btn-ghost" id="h-contrib" type="button">Contribute</button></div>
+          </div>
+        </div>
+        <div class="shelf-h"><h2 id="shelf-title"></h2><div class="chips" id="chips" role="group" aria-label="Show games about"></div></div>
+      </div>
+      <div class="ctl"><button class="tool" id="prev" type="button" aria-label="Previous game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="bar" aria-hidden="true"><i id="prog"></i></span><button class="tool" id="next" type="button" aria-label="Next game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    </section>
+    <section class="shelf" aria-labelledby="shelf-title">
+      <ul class="carts" id="carts"></ul>
+      <p class="pad-hint" id="pad-hint" hidden>Gamepad connected · D-pad to browse · A to play</p>
+    </section>
+  </section>
+
+  <section class="view page" id="view-contribute" role="tabpanel" aria-labelledby="tab-contribute" hidden>
+    <h2>Every game is open. Make it better.</h2>
+    <p class="lede">Each game has its own repository. Pick one, read its README and send a small pull request: art, levels, questions, translations or code.</p>
+    <ul class="repo-grid" id="repo-grid"></ul>
+    <h3>House rules</h3>
+    <ul class="rules">
+      <li>One offline file. No network calls, no tracking.</li>
+      <li>Facts checked against the official docs.</li>
+      <li>Original art, music and ideas only.</li>
+      <li>Keyboard, touch, light and dark, and Pause motion.</li>
+    </ul>
+  </section>
+
+  <section class="view page" id="view-about" role="tabpanel" aria-labelledby="tab-about" hidden>
+    <h2>About the Remix</h2>
+    <p class="lede">/*BRAND_ABOUT*/</p>
+    <p>Shortcuts: <kbd>←</kbd> <kbd>→</kbd> change game · <kbd>Enter</kbd> play · <kbd>C</kbd> contribute · <kbd>L</kbd> light or dark · <kbd>M</kbd> pause motion. Inside a game, <kbd>Esc</kbd> belongs to the game; use <b>Exit</b> to come back. A gamepad works too.</p>
+    <h3>Remix Radio</h3>
+    <p>Turn on sound (the speaker button, or <b>Sound and music</b> in the menu on a phone) and the arcade plays instrumental music: calm, upbeat, boss or retro game. It starts on retro game; choose another channel and it remembers your pick next time, or skip a track; turn sound off to stop it. It pauses while you play a game. Every track is public domain (CC0); thanks to the artists:</p>
+    <ul class="credits" id="music-credits"></ul>
+    <p class="fine">/*BRAND_FINE*/</p>
+  </section>
+</main>

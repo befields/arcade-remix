@@ -1,0 +1,66 @@
+<a class="skip" href="#rail">Skip to the games</a>
+<div class="backdrop" aria-hidden="true"><img id="bd-a" alt=""><img id="bd-b" alt=""></div>
+<div class="fx" aria-hidden="true"><i class="fx-blob b1"></i><i class="fx-blob b2"></i><i class="fx-blob b3"></i><i class="fx-floor"></i><i class="fx-scan"></i></div>
+<header class="top">
+  <a class="brand" href="#" aria-label="/*BRAND_TITLE*/">
+/*BRAND_MARK*/
+  </a>
+  <div class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" id="tab-games" aria-controls="view-games" aria-selected="true" type="button">Games</button>
+    <button role="tab" id="tab-contribute" aria-controls="view-contribute" aria-selected="false" tabindex="-1" type="button">Contribute</button>
+    <button role="tab" id="tab-about" aria-controls="view-about" aria-selected="false" tabindex="-1" type="button">About</button>
+  </div>
+  <div class="status">
+    <span class="pill" title="Games started in this browser"><b id="n-plays">0</b> plays</span>
+    <span class="tools" id="tools"></span>
+  </div>
+</header>
+
+<main id="main">
+  <section class="view" id="view-games" role="tabpanel" aria-labelledby="tab-games">
+    <h1 class="sr">/*BRAND_TITLE*/</h1>
+    <div class="hero" aria-live="polite">
+      <span class="bulbs" aria-hidden="true"></span>
+      <p class="eyebrow" id="h-eyebrow"></p>
+      <h2 class="title" id="h-title"></h2>
+      <ul class="chips" id="h-chips"></ul>
+      <p class="blurb" id="h-blurb"></p>
+      <p class="learn"><span>You learn</span> <span id="h-learn"></span></p>
+      <div class="acts">
+        <button class="ax-btn ax-primary play" id="h-play" type="button"></button>
+        <button class="ax-btn ghost" id="h-contrib" type="button">Contribute</button>
+      </div>
+    </div>
+    <figure class="screen" aria-hidden="true">
+      <span class="bulbs"></span>
+      <span class="screen-marq" id="s-marq"></span>
+      <span class="screen-crt"><img id="h-shot" alt="" width="960" height="540"></span>
+      <span class="screen-deck"><i></i><i></i><i></i><i></i></span>
+    </figure>
+    <div class="rail-wrap">
+      <p class="rail-h"><span>All games</span><span class="pad-hint" id="pad-hint" hidden>Gamepad connected · D-pad to browse · A to play</span></p>
+      <ul class="rail" id="rail" role="listbox" aria-label="Choose a game" aria-orientation="horizontal"></ul>
+      <p class="legend" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> browse <kbd>Enter</kbd> play <kbd>C</kbd> contribute <kbd>L</kbd> light <kbd>M</kbd> motion</p>
+    </div>
+  </section>
+
+  <section class="view page" id="view-contribute" role="tabpanel" aria-labelledby="tab-contribute" hidden>
+    <h2>Every game is open. Make it better.</h2>
+    <p class="lede">Each game has its own repository. Pick one, read its README and send a small pull request: art, levels, questions, translations or code.</p>
+    <ul class="repo-grid" id="repo-grid"></ul>
+    <h3>House rules</h3>
+    <ul class="rules">
+      <li>One offline file. No network calls, no tracking.</li>
+      <li>Facts checked against the official docs.</li>
+      <li>Original art, music and ideas only.</li>
+      <li>Keyboard, touch, light and dark, and Pause motion.</li>
+    </ul>
+  </section>
+
+  <section class="view page" id="view-about" role="tabpanel" aria-labelledby="tab-about" hidden>
+    <h2>About the Remix</h2>
+    <p class="lede">/*BRAND_ABOUT*/</p>
+    <p>Shortcuts: <kbd>←</kbd> <kbd>→</kbd> browse · <kbd>Enter</kbd> play · <kbd>C</kbd> contribute · <kbd>L</kbd> light or dark · <kbd>M</kbd> pause motion. Inside a game, <kbd>Esc</kbd> belongs to the game; use <b>Exit</b> to come back. A gamepad works too.</p>
+    <p class="fine">/*BRAND_FINE*/</p>
+  </section>
+</main>

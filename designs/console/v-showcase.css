@@ -1,0 +1,48 @@
+/* Console Showcase: details on a glass panel at left, the game on a lit arcade screen at right, grid floor below */
+html[data-variant="showcase"] { --scrim: #07070d; --gl: rgb(18 16 28 / .6); --gl-b: rgb(255 255 255 / .14); }
+html[data-variant="showcase"][data-theme="light"] { --scrim: #f4f1ea; --gl: rgb(255 255 255 / .7); --gl-b: rgb(0 0 0 / .08); }
+html[data-variant="showcase"] .fx, html[data-variant="showcase"] .fx-floor, html[data-variant="showcase"] .fx-blob.b1, html[data-variant="showcase"] .fx-blob.b2 { display: block; }
+html[data-variant="showcase"] .fx-blob { opacity: .4; }
+html[data-variant="showcase"] .backdrop img { filter: blur(40px) saturate(1.5); }
+html[data-variant="showcase"] .backdrop img.on { opacity: .45; }
+html[data-variant="showcase"] .backdrop::after { background: linear-gradient(0deg, var(--scrim) 8%, color-mix(in srgb, var(--scrim) 40%, transparent) 50%, color-mix(in srgb, var(--scrim) 60%, transparent)); }
+html[data-variant="showcase"] .backdrop { z-index: -2; }
+
+html[data-variant="showcase"] #view-games { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); grid-template-rows: 1fr auto; gap: 0 clamp(20px, 3vw, 56px); padding: 0 clamp(18px, 4vw, 64px); align-items: center; }
+html[data-variant="showcase"] .hero { grid-column: 1; grid-row: 1; padding: clamp(22px, 2.4vw, 34px); border-radius: 26px; max-width: none;
+  background: var(--gl); border: 1px solid var(--gl-b); backdrop-filter: blur(22px) saturate(1.4); }
+html[data-variant="showcase"] .title { font-size: clamp(40px, 4.6vw, 76px); }
+html[data-variant="showcase"] .chips li { border-radius: 999px; }
+html[data-variant="showcase"] .blurb { font-size: 17px; }
+
+/* the arcade screen */
+html[data-variant="showcase"] .screen { display: block; grid-column: 2; grid-row: 1; margin: 28px 0 24px; border-radius: 18px; transform: perspective(1400px) rotateY(-7deg); transform-origin: left center;
+  filter: drop-shadow(0 40px 50px rgb(0 0 0 / .5)) drop-shadow(0 0 40px color-mix(in srgb, var(--c) 50%, transparent)); transition: transform .4s; }
+html[data-variant="showcase"] .screen:hover { transform: perspective(1400px) rotateY(-3deg) scale(1.01); }
+html[data-variant="showcase"] .screen .bulbs { display: block; inset: -12px; border-radius: 22px; z-index: 2; }
+html[data-variant="showcase"] .screen-crt { border-left-width: 18px; border-right-width: 18px; }
+html[data-variant="showcase"] .screen::after { content: "▶ Press start"; position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); font: 700 13px var(--fm); text-transform: uppercase; letter-spacing: .16em; color: #ffe08a; background: rgb(0 0 0 / .6); border: 2px solid #ffcc33; padding: 8px 14px; border-radius: 10px; animation: blink 1.6s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+
+html[data-variant="showcase"] .play { border-radius: 999px; }
+html[data-variant="showcase"] .ghost { border-radius: 999px; background: transparent; }
+/* rail as cartridges */
+html[data-variant="showcase"] .rail-wrap { grid-column: 1 / -1; }
+html[data-variant="showcase"] .rail-h, html[data-variant="showcase"] .legend { margin-left: 0; margin-right: 0; }
+html[data-variant="showcase"] .rail { padding-left: 4px; padding-right: 4px; }
+html[data-variant="showcase"] .rail li { flex-basis: clamp(170px, 13vw, 230px); border-radius: 12px 12px 4px 4px; border-top: 10px solid var(--c); }
+html[data-variant="showcase"] .rail li[aria-selected="true"] { transform: translateY(-8px) scale(1.04); }
+@media (max-width: 860px) {
+  html[data-variant="showcase"] #view-games { grid-template-columns: minmax(0, 1fr); padding: 0 14px; }
+  html[data-variant="showcase"] .screen { grid-row: 1; grid-column: 1; transform: none; margin: 30px 8px 16px; }
+  html[data-variant="showcase"] .screen:hover { transform: none; }
+  html[data-variant="showcase"] .hero { grid-row: 2; grid-column: 1; padding-top: 22px; }
+  html[data-variant="showcase"] .backdrop { height: auto; bottom: 0; }
+  html[data-variant="showcase"] .rail-wrap { padding-top: 16px; }
+}
+@media (max-width: 560px) {
+  html[data-variant="showcase"] .screen::after { bottom: 10px; font-size: 11px; padding: 6px 10px; }
+  html[data-variant="showcase"] .screen-deck { height: 54px; }
+  html[data-variant="showcase"] .screen-deck i:nth-child(2), html[data-variant="showcase"] .screen-deck i:nth-child(3) { display: none; }
+  html[data-variant="showcase"] .rail li { flex-basis: 56vw; }
+}

@@ -1,0 +1,62 @@
+<a class="skip" href="#map">Skip to the map</a>
+<header class="top">
+  <a class="brand" href="#" aria-label="Red Hat Arcade Remix">
+    <img class="logo logo-dark" src="/*LOGO_REVERSE*/" alt="Red Hat" width="104" height="25">
+    <img class="logo logo-light" src="/*LOGO_STANDARD*/" alt="Red Hat" width="104" height="25">
+    <span class="name">Arcade Remix <i>Mission Map</i></span>
+  </a>
+  <div class="view-switch" role="group" aria-label="View">
+    <button type="button" id="v-map" aria-pressed="true">Map</button>
+    <button type="button" id="v-list" aria-pressed="false">List</button>
+  </div>
+  <div class="tools" id="tools"></div>
+</header>
+
+<main id="main">
+  <h1 class="sr">Red Hat Arcade Remix mission map</h1>
+  <div class="stage">
+    <div class="intro">
+      <p class="k">Choose your mission</p>
+      <p class="lead">Seven games, eleven topics. Pick a <b>topic</b> to light up its games, or pick a <b>game</b> to launch it.</p>
+      <p class="tel"><span>Systems</span> <b>7</b> <span>Topics</span> <b id="n-topics">11</b> <span>Your plays</span> <b id="n-plays">0</b></p>
+    </div>
+    <div class="map" id="map" role="region" aria-label="Map of games and topics">
+      <svg class="links" id="links" aria-hidden="true"></svg>
+      <div class="nodes" id="nodes"></div>
+    </div>
+    <ul class="list" id="list" hidden></ul>
+  </div>
+
+  <aside class="dock" id="dock" aria-live="polite" aria-labelledby="d-title">
+    <div class="dock-empty" id="dock-empty">
+      <p class="k">Mission briefing</p>
+      <h2 id="d-title">Select a game</h2>
+      <p>Each glowing planet is a game. Its lines show what you learn. Use <kbd>Tab</kbd> or <kbd>←</kbd> <kbd>→</kbd> to move between them and <kbd>Enter</kbd> to choose.</p>
+    </div>
+    <div class="dock-game" id="dock-game" hidden>
+      <img id="d-img" alt="" width="960" height="540">
+      <p class="k" id="d-kind"></p>
+      <h2 id="d-name"></h2>
+      <p id="d-blurb"></p>
+      <dl>
+        <div><dt>Objective</dt><dd id="d-learn"></dd></div>
+        <div><dt>Duration</dt><dd id="d-time"></dd></div>
+        <div><dt>Crew</dt><dd id="d-players"></dd></div>
+        <div><dt>Controls</dt><dd id="d-ctrls"></dd></div>
+      </dl>
+      <div class="acts">
+        <button class="ax-btn ax-primary" id="d-play" type="button">Launch</button>
+        <button class="ax-btn" id="d-contrib" type="button">Contribute</button>
+      </div>
+      <button class="ax-tool d-x" id="d-x" type="button" aria-label="Close briefing"></button>
+    </div>
+  </aside>
+
+  <section class="base" aria-labelledby="b-title">
+    <div>
+      <h2 id="b-title">Ground crew wanted</h2>
+      <p>Every game is open source, one offline file, and checked against the official docs. Pick a game, press Contribute, and send art, levels, questions, translations or code.</p>
+    </div>
+    <p class="fine">Red Hat and the Red Hat logo are trademarks or registered trademarks of Red Hat, Inc. in the U.S. and other countries. Red Hat Display, Text and Mono fonts: SIL Open Font License 1.1. · <kbd>L</kbd> light or dark · <kbd>M</kbd> pause motion · <kbd>Esc</kbd> belongs to the game; use <b>Exit</b>.</p>
+  </section>
+</main>

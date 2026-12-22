@@ -1,0 +1,360 @@
+/* Remix Console (landing page J): a rotating hero of real gameplay, an original top-loading console that a cartridge
+   flies into, and a looping shelf of wide cartridges. Everything fits one screen from 390 px to 2560 px wide.
+   Layers below follow the approved mockup: later rules win. */
+:root{--bg:#07080c;--bg2:#0f1117;--panel:#151821;--line:#262b38;--fg:#f2f3f5;--mut:#a7adba;--red:#ee0000;--teal:#37c2c2;--r:14px;
+  --rx1:#ff2e93;--rx2:#ff8a3d;--acc:#ff2e93;--ax-card:#151821;--ax-line:#262b38;--ax-ink:#f2f3f5;--ax-mut:#a7adba}
+html[data-theme=light]{--bg:#f6f6f4;--bg2:#ffffff;--panel:#ffffff;--line:#dcdde1;--fg:#151515;--mut:#4d5258;--red:#c9190b;--teal:#147878;--ax-card:#fff;--ax-line:#dcdde1;--ax-ink:#151515;--ax-mut:#4d5258}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--ft);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+kbd{font:600 12px var(--fm);border:1px solid currentColor;border-radius:6px;padding:1px 6px;opacity:.85}
+:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+
+/* header on one line: logo | Arcade REMIX, the sections, then sound, accent, Pause motion and theme */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:clamp(10px,2vw,28px);padding:10px clamp(14px,3vw,40px);padding-top:max(10px,env(safe-area-inset-top));background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;font:600 17px/1 var(--fd);white-space:nowrap;min-width:0}
+.brand img{height:24px;width:auto}
+.brand .bar{width:1px;height:22px;background:var(--line)}
+.brand .name{display:inline-flex;align-items:center;gap:6px;line-height:1}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tabs button{padding:10px 14px;border:0;border-radius:999px;background:none;font-weight:600;color:var(--mut);min-height:44px;cursor:pointer}
+.tabs button:hover,.tabs button[aria-selected=true]{color:var(--fg);background:var(--panel)}
+.tools{display:flex;gap:6px}
+.tool{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:inherit;cursor:pointer;display:grid;place-items:center}
+.tool svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tool[aria-pressed=true]{border-color:var(--teal)}
+.tool.acc i{width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,var(--rx1),var(--rx2));box-shadow:0 0 0 1px color-mix(in srgb,var(--fg) 30%,transparent)}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;font:700 17px var(--fd);text-decoration:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;white-space:nowrap}
+.btn-play{background:var(--red);border-color:var(--red);color:#fff}.btn-play:hover{filter:brightness(1.1)}
+.btn-play::before{content:"";width:0;height:0;border-left:11px solid #fff;border-top:7px solid transparent;border-bottom:7px solid transparent}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-weight:600;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+@media (max-width:600px){.brand .name{font-size:15px}.tools .tool.snd,.tools .tool.acc{display:none}}
+/* the sound button doubles as the music switch: a "Music" pill that glows and pulses while music is off, inviting a
+   click, and turns teal with moving bars while it plays (steady when motion is paused) */
+.tool.snd{width:auto;padding:0 14px 0 11px;gap:7px;display:flex;align-items:center;border-radius:999px;position:relative;animation:snd-pulse 2.4s ease-in-out infinite}
+.snd-label{font:700 13px/1 var(--ft);letter-spacing:.02em}
+@keyframes snd-pulse{0%,100%{box-shadow:0 0 0 0 rgb(238 0 0/.0),0 0 10px rgb(238 0 0/.25)}50%{box-shadow:0 0 0 5px rgb(238 0 0/.18),0 0 18px rgb(238 0 0/.45)}}
+html.still .tool.snd{box-shadow:0 0 0 2px rgb(238 0 0/.35)}
+html.music-on .tool.snd{animation:none;border-color:var(--teal);color:var(--teal);box-shadow:0 0 14px color-mix(in srgb,var(--teal) 35%,transparent)}
+html.music-on .snd-label::after{content:'';display:inline-block;width:12px;height:10px;margin-left:6px;vertical-align:-1px;background:linear-gradient(currentColor,currentColor) 0 100%/2px 40% no-repeat,linear-gradient(currentColor,currentColor) 5px 100%/2px 90% no-repeat,linear-gradient(currentColor,currentColor) 10px 100%/2px 60% no-repeat;animation:snd-eq .9s steps(3) infinite}
+@keyframes snd-eq{33%{background-size:2px 90%,2px 50%,2px 80%}66%{background-size:2px 60%,2px 100%,2px 30%}}
+/* phones: the music switch lives in the menu, so the menu button carries the pulsing dot until music is on */
+@media (max-width:600px){.tool.menu{position:relative}
+  .tool.menu::after{content:'';position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);animation:snd-dot 2.4s ease-in-out infinite}
+  html.music-on .tool.menu::after{background:var(--teal);box-shadow:0 0 8px var(--teal);animation:none}}
+@keyframes snd-dot{50%{transform:scale(1.35);opacity:.6}}
+
+
+/* REMIX: our own angular lettering in SVG (no font file), with a short glitch and a switchable accent */
+.remix{height:1em;width:auto;overflow:visible;vertical-align:-.12em;animation:rx-glitch 6s steps(1) infinite}
+.remix .rx-ghost{fill:#2ad4ff;opacity:.55;mix-blend-mode:screen}
+html[data-theme=light] .remix .rx-ghost{fill:#111;opacity:.9;mix-blend-mode:normal}
+.remix .rx-cut{stroke:var(--bg);stroke-width:3}
+@keyframes rx-glitch{0%,92%,100%{transform:none}93%{transform:translate(2px,-1px)}95%{transform:translate(-2px,1px)}97%{transform:translate(1px,0)}}
+.brand .rx-brand{display:block;height:21px;margin:0}
+@media (max-width:600px){.brand .rx-brand{height:17px}}
+html.still *,html.still *::before,html.still *::after{animation:none!important;transition:none!important}
+
+/* ===== the approved mockup J layers (glass card I, then the console) ===== */
+
+/* I: full-bleed hero with scan lines on the art only, wide cartridges. One screen, no vertical scroll. */
+:root{--gl:rgb(14 12 24/.55);--scrim:#06070d}
+html[data-theme=light]{--gl:rgb(255 255 255/.66);--scrim:#f3f1f7}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100svh;overflow:hidden}
+.top{position:relative}
+.fit{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
+
+/* the hero: full-bleed art; the scan lines live on the art layer only, under the glass */
+.stage{position:relative;min-height:0;display:flex;align-items:center;overflow:hidden;isolation:isolate;padding:clamp(10px,2vh,24px) clamp(16px,4vw,64px)}
+.art{position:absolute;inset:0;z-index:-1}
+.art img{width:100%;height:100%;object-fit:cover;animation:drift 14s ease-in-out infinite alternate}
+@keyframes drift{from{transform:scale(1.03)}to{transform:scale(1.1) translateX(-2%)}}
+.art::before{content:"";position:absolute;inset:0;z-index:1;background:repeating-linear-gradient(0deg,rgb(0 0 0/.24) 0 2px,transparent 2px 4px);mix-blend-mode:multiply}
+html[data-theme=light] .art::before{opacity:.3}
+.art::after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(90deg,color-mix(in srgb,var(--scrim) 60%,transparent),transparent 65%),linear-gradient(0deg,var(--scrim) 0,transparent 30%)}
+
+/* the glass card: same width and height for every game; text clamps inside it */
+@keyframes spin{to{--a:360deg}}
+.eyebrow{margin:0;display:flex;align-items:center;gap:10px;font:500 12px var(--fm);letter-spacing:.1em;text-transform:uppercase;color:#5ce1e6}
+.eyebrow::before{content:"";width:26px;height:3px;border-radius:3px;background:#5ce1e6;box-shadow:0 0 10px #5ce1e6}
+html[data-theme=light] .eyebrow{color:#00727a}
+html[data-theme=light] .eyebrow::before{background:#00727a;box-shadow:none}
+.line{margin:0;font-size:clamp(15px,min(1.2vw,2.2vh),19px);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cta{display:flex;flex-wrap:wrap;gap:10px}
+.btn-ghost{background:transparent;border-color:rgb(92 225 230/.6);box-shadow:inset 0 0 14px rgb(92 225 230/.15)}
+html[data-theme=light] .btn-ghost{border-color:#00727a}
+.ctl{position:absolute;right:clamp(16px,4vw,64px);bottom:clamp(12px,2.4vh,26px);display:flex;align-items:center;gap:10px}
+.ctl .tool{background:var(--gl);backdrop-filter:blur(10px)}
+.ctl .bar{width:clamp(80px,12vw,180px);height:4px;border-radius:4px;background:color-mix(in srgb,var(--fg) 25%,transparent);overflow:hidden}
+.ctl .bar i{display:block;height:100%;width:0;background:var(--acc)}
+
+/* the shelf of wide cartridges, the same width as the live site's screens */
+.shelf{padding:clamp(6px,1.2vh,12px) clamp(16px,4vw,64px) clamp(8px,1.6vh,16px);min-width:0;position:relative}
+.shelf-h{display:flex;align-items:center;gap:10px 20px;margin-bottom:clamp(8px,1.4vh,14px);min-width:0}
+.shelf-h h2{margin:0;font:700 clamp(16px,2.2vh,20px) var(--fd);white-space:nowrap}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px;min-width:0}
+.carts{--w:clamp(176px,min(18.5vw,30vh),300px);list-style:none;margin:0;padding:10px 2px 6px;display:grid;grid-auto-flow:column;grid-auto-columns:var(--w);gap:clamp(12px,1.2vw,20px);overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
+.carts::-webkit-scrollbar{display:none}
+.carts li{scroll-snap-align:start}
+.cart{--c:#888;position:relative;display:block;width:100%;aspect-ratio:1.32/1;padding:0;border:0;cursor:pointer;background:none;color:inherit;text-align:left;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .3s,filter .3s}
+
+/* plastic shell: wide body, sloped shoulders, grip ridges along the top, label recess */
+.shell{position:absolute;inset:0;border-radius:10px 10px 14px 14px;background:linear-gradient(180deg,#4a4d57,#2b2d34 60%,#24262c);
+  clip-path:polygon(0 12%,6% 0,94% 0,100% 12%,100% 100%,0 100%);box-shadow:inset 0 2px 0 #ffffff22,inset 0 -4px 0 #0005}
+html[data-theme=light] .shell{background:linear-gradient(180deg,#d9d8d4,#bdbbb5 60%,#b3b1ab)}
+.shell::before{content:"";position:absolute;left:12%;right:12%;top:3.5%;height:9%;background:repeating-linear-gradient(90deg,#0006 0 3px,#ffffff10 3px 7px);border-radius:3px}
+.shell::after{content:"";position:absolute;left:50%;bottom:0;width:18%;height:5%;transform:translateX(-50%);background:#0007;border-radius:6px 6px 0 0}
+.label{position:absolute;left:8%;right:8%;top:17%;bottom:10%;border-radius:6px;overflow:hidden;background:#000;box-shadow:inset 0 0 0 2px #0008,0 0 0 2px color-mix(in srgb,var(--c) 70%,#000);display:grid;grid-template-rows:minmax(0,1fr) auto}
+.label img{width:100%;height:100%;object-fit:cover;display:block}
+.label b{display:block;padding:4px 8px 5px;background:var(--c);color:var(--ink,#fff);font:800 clamp(12px,min(1vw,1.7vh),15px)/1.15 var(--fd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cart:hover,.cart:focus-visible{transform:translateY(-6px)}
+.cart[aria-current=true]{transform:translateY(-10px);filter:drop-shadow(0 0 16px color-mix(in srgb,var(--c) 80%,transparent))}
+.cart[aria-current=true] .shell{outline:0}
+.cart[aria-current=true]::after{content:"";position:absolute;left:10%;right:10%;bottom:-8px;height:3px;border-radius:3px;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.carts.filtering li:not(.on) .cart{opacity:.25;filter:grayscale(1)}
+
+/* header on one line */
+@media (max-width:600px){.top{gap:8px;padding-left:12px;padding-right:12px} .brand{gap:8px;font-size:15px} .brand img{height:20px} .rx-brand{height:22px} .tools{gap:4px}}
+
+/* phones: the card spans the width, art behind it; cartridges below */
+@media (max-width:700px){.stage{align-items:flex-end;padding:12px} .ctl{top:12px;bottom:auto;right:12px} .ctl .bar{display:none} .shelf-h h2{display:none} .carts{--w:clamp(150px,22vh,200px)} .btn{min-height:44px;padding:0 16px;font-size:15px}}
+@media (max-height:560px) and (orientation:landscape){.top{padding-top:4px;padding-bottom:4px} .top .tool{width:40px;height:40px} .rx-brand{height:22px} .line{display:none} .cta .btn-ghost{display:none} .shelf-h{display:none} .carts{--w:clamp(130px,32vh,180px)} .ctl{top:10px;bottom:auto} .ctl .bar{display:none}}
+@media (max-height:330px){body{overflow:auto;height:auto} .fit{min-height:330px}}
+
+/* v2 (Benny 12-17): bigger fixed card, live-size glowing titles, art framed to the right of the card, title screen then gameplay */
+.line{font-size:clamp(16px,min(1.35vw,2.4vh),21px)}
+
+/* the art sits right of the card's middle and fades in from the left; no zoom, so the game's own title is never behind the card */
+.art{left:clamp(0px,calc(4vw + 21vw),560px);-webkit-mask-image:linear-gradient(90deg,#0000 0,#000 16%);mask-image:linear-gradient(90deg,#0000 0,#000 16%)}
+.art img,.art video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;animation:none;transform:none;transition:opacity .7s ease}
+.art video{opacity:0}
+.art.playing video{opacity:1}
+.art.playing img{opacity:0}
+.art::after{background:linear-gradient(0deg,var(--scrim) 0,transparent 26%)}
+.stage{background:radial-gradient(70% 90% at 0 50%,color-mix(in srgb,var(--glow,#ee0000) 18%,transparent),transparent 70%)}
+.carts{--w:clamp(170px,min(17vw,26vh),290px)}
+@media (max-width:700px){.art{left:0;bottom:auto;height:58%;-webkit-mask-image:linear-gradient(0deg,#0000 0,#000 22%);mask-image:linear-gradient(0deg,#0000 0,#000 22%)}}
+@media (max-height:560px) and (orientation:landscape){.art{left:34vw}}
+
+/* v3 (Benny 12-17): card a little smaller (about the live card), filters under the card, the playing cartridge rises higher */
+.col{display:flex;flex-direction:column;gap:clamp(8px,1.6vh,16px);max-height:100%;min-height:0;max-width:100%}
+.col .shelf-h{margin:0;max-width:min(calc(100vw - 2 * clamp(16px,4vw,64px) - 260px),900px)}
+.col .shelf-h h2{color:#fff;text-shadow:0 1px 8px #000}
+html[data-theme=light] .col .shelf-h h2{color:var(--fg);text-shadow:none}
+.col .chip{background:var(--gl);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.col .chip[aria-pressed=true]{background:var(--fg)}
+.shelf{padding-top:0}
+.carts{padding-top:clamp(28px,4.4vh,44px)}
+.cart:hover,.cart:focus-visible{transform:translateY(-8px)}
+.cart[aria-current=true]{transform:translateY(clamp(-40px,-4vh,-24px)) scale(1.04)}
+.cart[aria-current=true]::after{bottom:-14px;height:4px}
+@media (max-width:700px){.col{width:100%} .col .shelf-h{max-width:100%} .carts{padding-top:26px} .cart[aria-current=true]{transform:translateY(-20px) scale(1.03)}}
+@media (max-height:560px) and (orientation:landscape){.col .shelf-h{display:none} .carts{padding-top:22px} .cart[aria-current=true]{transform:translateY(-16px)}}
+
+/* v4: the row's scroll box reaches up into the hero's bottom edge, so the raised cartridge's glow is never clipped; clicks still reach the hero */
+.shelf{position:relative;z-index:2;pointer-events:none}
+.carts{padding-top:clamp(70px,9vh,96px);margin-top:calc(-1 * clamp(42px,5vh,56px));pointer-events:none}
+.carts li{pointer-events:auto}
+.stage .ctl{z-index:3;bottom:calc(clamp(12px,2.4vh,26px) + clamp(42px,5vh,56px))}
+@media (max-width:700px){.carts{padding-top:56px;margin-top:-34px} .stage .ctl{bottom:auto}}
+@media (max-height:560px) and (orientation:landscape){.carts{padding-top:44px;margin-top:-24px} .stage .ctl{bottom:auto}}
+
+/* v5: the live title: Red Hat Display Black, tight tracking, a real glow that is never clipped (no line clamp, no hidden overflow) */
+@media (max-width:700px),(max-width:900px) and (orientation:portrait){.stage{align-items:flex-end} .col{width:100%} .art{left:0;bottom:auto;height:58%;-webkit-mask-image:linear-gradient(0deg,#0000 0,#000 22%);mask-image:linear-gradient(0deg,#0000 0,#000 22%)}}
+@media (min-width:701px) and (max-width:900px) and (orientation:portrait){.stage .ctl{bottom:auto;top:14px}}
+
+/* v6: the topic pills wrap instead of scrolling, so none is cut off; the card gives up height for them when it must (the same for every game) */
+.col{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;align-content:center;gap:clamp(8px,1.6vh,16px)}
+.col .shelf-h{flex-wrap:wrap;overflow:visible;max-width:min(calc(100vw - 2 * clamp(16px,4vw,64px) - 230px),980px)}
+.col .chips{flex-wrap:wrap;overflow:visible;padding:4px}
+@media (max-width:700px),(max-width:900px) and (orientation:portrait){.col .shelf-h{max-width:100%} .col .shelf-h h2{display:none} .col .chip{min-height:44px;padding:0 13px}}
+
+/* v6b: up to 1180 px wide the arrows sit top-right, so the pills get the whole width and stay on one row */
+@media (min-width:701px) and (max-width:1180px) and (orientation:landscape){.stage .ctl{top:14px;bottom:auto} .col .shelf-h{max-width:calc(100vw - 2 * clamp(16px,4vw,64px))} .col .shelf-h h2{display:none}}
+@media (max-height:560px) and (orientation:landscape){.eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block} .eyebrow::before{display:none}}
+
+/* v7: continuous cartridge loop, no snap so the set-width jump is invisible */
+.carts{scroll-snap-type:none}
+.carts li{scroll-snap-align:none}
+
+/* ===== J v2: an original, realistic top-loading console (replaces the glass card) ===== */
+.console{--c:#ee0000;position:relative;align-self:end;width:clamp(320px,40vw,640px);height:clamp(260px,min(54vh,46vw),520px);max-height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:clamp(6px,1.2vh,12px)}
+.machine{position:relative;container-type:size;min-height:0}
+.mbox{position:absolute;left:50%;bottom:0;height:min(100cqh,66.667cqw);aspect-ratio:600/400;transform:translateX(-50%);container-type:size}
+.mbox>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.mbox .body{z-index:0}
+.mbox .incart{z-index:1}
+.mbox .lip{z-index:2}
+.machine::after{content:"";position:absolute;left:8%;right:8%;bottom:4%;height:30%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 45%,transparent),transparent);filter:blur(18px);opacity:.7}
+
+/* the cartridge standing in the top slot: same grey plastic as the console */
+.incart{position:absolute;left:27%;width:46%;top:7.5%;height:49.5%;will-change:transform,opacity;filter:drop-shadow(0 6px 10px #0008)}
+.incart .shell,.shell{background:linear-gradient(180deg,#d6d3cc,#c2bfb8 55%,#b3b0a9)!important;box-shadow:inset 0 1px 0 #fff9,inset 0 -3px 0 #0003,inset 2px 0 0 #ffffff55,inset -2px 0 0 #0000001f}
+.incart .shell{position:absolute;inset:0;border-radius:6% 6% 3% 3%/8% 8% 3% 3%}
+.incart .shell::before,.shell::before{background:repeating-linear-gradient(90deg,#0000002e 0 3px,#ffffff66 3px 6px)!important;opacity:.9}
+.incart .shell::before{content:"";position:absolute;left:14%;right:14%;top:4%;height:7%;border-radius:3px}
+.incart .label{position:absolute;left:8%;right:8%;top:15%;bottom:9%;border-radius:4px;overflow:hidden;background:#000;box-shadow:inset 0 0 0 2px #0007,0 0 0 1.5px #0000002e,0 0 18px -4px var(--c);display:grid;grid-template-rows:minmax(0,1fr) auto}
+.incart .label img{width:100%;height:100%;object-fit:cover;display:block}
+.incart .strip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;padding:.2em .4em .26em;background:#0b0b12;border-top:3px solid var(--c);color:#fff;font:900 clamp(12px,4.3cqw,30px)/1 "Red Hat Display",var(--fd);letter-spacing:-.03em;text-shadow:0 0 16px color-mix(in srgb,var(--c) 85%,transparent),0 0 3px rgb(255 255 255/.5)}
+.cart-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+
+/* power light: grey when off, green once a cartridge is seated */
+.pled{fill:#7c7d82;stroke:#3a3b40;stroke-width:1.5;transition:fill .25s}
+.pled.on{fill:#3dff7a;filter:drop-shadow(0 0 5px #3dff7a) drop-shadow(0 0 2px #fff)}
+#ejectbtn{transition:transform .12s}
+.console.ejecting #ejectbtn{transform:translateY(3px)}
+
+/* info under the console */
+.info{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:clamp(10px,1.4vw,20px);min-width:0}
+.info .txt{min-width:0;display:flex;flex-direction:column;gap:4px}
+.info .eyebrow{margin:0}
+.info .line{margin:0;font:500 clamp(14px,min(1.1vw,1.9vh),18px)/1.35 var(--ft);color:#fff;text-shadow:0 1px 8px #000}
+html[data-theme=light] .info .line{color:var(--fg);text-shadow:none}
+.info .cta{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.info .btn-play{background:linear-gradient(135deg,#e00000,#b5160a);border:0;color:#fff;box-shadow:0 0 24px rgb(255 42 42/.55)}
+.info .btn-ghost{background:var(--gl);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+
+/* insert and eject motion */
+.incart.out{animation:cart-out .32s cubic-bezier(.4,0,1,1) forwards}
+.incart.in{animation:cart-in .42s cubic-bezier(.2,.9,.25,1.12)}
+.incart.hide{visibility:hidden}
+@keyframes cart-out{to{transform:translateY(-55%);opacity:0}}
+@keyframes cart-in{from{transform:translateY(-34%)}to{transform:none}}
+.console.thunk .mbox{animation:thunk .22s ease-out}
+@keyframes thunk{40%{transform:translateX(-50%) translateY(2px)}}
+.flycart{position:fixed;z-index:40;pointer-events:none;margin:0;will-change:transform}
+.carts li:has(.cart[aria-current=true]){outline:2px dashed color-mix(in srgb,var(--acc) 70%,transparent);outline-offset:-2px;border-radius:12px}
+.cart[aria-current=true]{transform:none;filter:none;opacity:.22}
+.cart[aria-current=true]::after{display:none}
+.art .crt{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(60% 4% at 50% 50%,#fff8,transparent 70%)}
+.art .crt.on{animation:crt .5s ease-out}
+@keyframes crt{0%{opacity:.75;transform:scaleY(.02)}45%{opacity:.5;transform:scaleY(1)}100%{opacity:0;transform:scaleY(1)}}
+.art.off img,.art.off video{opacity:.12!important;transition:opacity .25s}
+html.still .incart,html.still .art .crt,html.still .mbox{animation:none!important}
+
+/* breakpoints, matching the glass card's */
+@media (min-width:701px) and (max-width:1180px) and (orientation:landscape){.console{width:clamp(380px,48vw,560px)}}
+@media (max-width:700px),(max-width:900px) and (orientation:portrait){.console{width:100%;height:clamp(260px,42vh,360px)} .info .btn{min-height:44px}}
+@media (min-width:701px) and (max-width:900px) and (orientation:portrait){.console{height:clamp(320px,38vh,420px)}}
+@media (max-height:560px) and (orientation:landscape){.console{width:min(60vw,540px);height:100%;grid-template-rows:none;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center} .info{grid-template-columns:minmax(0,1fr);align-items:start} .info .line,.cta .btn-ghost{display:none} .info .cta{justify-content:flex-start} .info .btn{min-height:44px} .info .eyebrow{white-space:normal;font-size:11px} .info .eyebrow::before{display:none}}
+
+/* v2b: full description line, machine keeps its height in the side-by-side layout */
+.info .line{display:block;-webkit-line-clamp:unset;line-clamp:unset;overflow:visible}
+.info .eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+@media (max-height:560px) and (orientation:landscape){.machine{align-self:stretch;height:100%} .info{align-self:center} .incart .strip{font-size:clamp(10px,4.6cqw,16px);line-height:1.02}}
+@media (max-width:700px),(max-width:900px) and (orientation:portrait){.info{grid-template-columns:minmax(0,1fr)} .info .cta{justify-content:flex-start} .info .line{font-size:14px}}
+
+/* v3: original label (picture + name strip in the game colour) while moving; seated = only the title, large and glowing */
+.incart .strip{background:var(--c)!important;color:var(--ink,#fff)!important;border-top:0!important;text-shadow:none!important;font-size:clamp(10px,2.6cqw,20px)!important;transition:opacity .25s}
+.incart .label img{transition:opacity .25s}
+.incart .label{position:absolute}
+.incart .glow{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:6% 7%;overflow:hidden;opacity:0;transition:opacity .3s .05s;
+  background:radial-gradient(120% 90% at 50% 40%,color-mix(in srgb,var(--c) 22%,#14121c),#0b0a12);color:#fff;font:900 20px/.95 "Red Hat Display",var(--fd);letter-spacing:-.035em;
+  text-shadow:0 0 22px color-mix(in srgb,var(--c) 80%,transparent),0 0 4px rgb(255 255 255/.5);overflow-wrap:break-word}
+html[data-theme=light] .incart .glow{background:radial-gradient(120% 90% at 50% 40%,color-mix(in srgb,var(--c) 14%,#fff),#f3f1ec);color:#111;text-shadow:0 0 18px color-mix(in srgb,var(--c) 45%,transparent)}
+.incart.seated .glow{opacity:1}
+.incart.seated .label img,.incart.seated .strip{opacity:0}
+html.still .incart .glow,html.still .incart .strip,html.still .incart .label img{transition:none}
+
+/* v4: wider cartridge (60% of the console) for bigger titles */
+.incart{left:20%;width:60%;top:9%;height:47.5%}
+.incart .shell::before{left:10%;right:10%}
+.incart .label{left:6%;right:6%;top:16%;bottom:9%}
+
+/* v4b: eyebrow wraps instead of cutting; phones sideways keep only eyebrow + Play */
+.info .eyebrow{white-space:normal;overflow:visible;text-overflow:clip}
+@media (max-height:560px) and (orientation:landscape){.info .line{display:none}}
+
+/* v5: own colourway, not cream and grey. Dark mode: graphite body, brushed-silver band, charcoal cartridges. Light mode: cool silver body, graphite band, silver cartridges. */
+.console{--cs-t1:#4a4d55;--cs-t2:#33353c;--cs-f1:#3a3c43;--cs-f2:#2b2d33;--cs-b1:#c9ccd2;--cs-b2:#8d9199;--cs-lip:#3d3f46;--cs-ink:#a7abb3;--cs-hi:#ffffff33;
+  --cart1:#4a4d55;--cart2:#373940;--cart3:#2c2e34;--cart-rib:#ffffff22}
+html[data-theme=light] .console,html[data-theme=light] .shelf{--cs-t1:#e2e5ea;--cs-t2:#c3c7ce;--cs-f1:#cfd3d9;--cs-f2:#b4b9c1;--cs-b1:#4f525a;--cs-b2:#34363c;--cs-lip:#cdd1d7;--cs-ink:#5d616a;--cs-hi:#ffffffb0;
+  --cart1:#e0e3e8;--cart2:#c6cad1;--cart3:#b3b8c0;--cart-rib:#ffffff88}
+.shelf{--cart1:#4a4d55;--cart2:#373940;--cart3:#2c2e34;--cart-rib:#ffffff22}
+html[data-theme=light] .shelf{--cart1:#e0e3e8;--cart2:#c6cad1;--cart3:#b3b8c0;--cart-rib:#ffffff88}
+.incart .shell,.shell{background:linear-gradient(180deg,var(--cart1),var(--cart2) 55%,var(--cart3))!important;box-shadow:inset 0 1px 0 #ffffff30,inset 0 -3px 0 #0005,inset 2px 0 0 #ffffff18,inset -2px 0 0 #0000002a}
+html[data-theme=light] .incart .shell,html[data-theme=light] .shell{box-shadow:inset 0 1px 0 #fffc,inset 0 -3px 0 #0003,inset 2px 0 0 #ffffff66,inset -2px 0 0 #0000001f}
+.incart .shell::before,.shell::before{background:repeating-linear-gradient(90deg,#0000004d 0 3px,var(--cart-rib) 3px 6px)!important}
+.flycart{--cart1:#4a4d55;--cart2:#373940;--cart3:#2c2e34;--cart-rib:#ffffff22}
+html[data-theme=light] .flycart{--cart1:#e0e3e8;--cart2:#c6cad1;--cart3:#b3b8c0;--cart-rib:#ffffff88}
+
+/* ===== the real page around J: sections, pages and the play cabinet from the shared core ===== */
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+#view-games{flex:1}
+.view.page{flex:1;min-height:0;overflow:auto;width:100%;max-width:1000px;padding:4vh clamp(18px,4vw,64px) 60px}
+.page h2{font:900 clamp(36px,6vw,72px)/.95 var(--fd);letter-spacing:-.03em;margin:0 0 16px}
+.page h3{font:700 22px var(--fd);margin:32px 0 10px}
+.lede{font-size:20px;color:var(--mut);max-width:60ch}
+.fine{font-size:14px;color:var(--mut);margin-top:32px}
+.rules{color:var(--mut);padding-left:20px}
+.repo-grid{list-style:none;padding:0;margin:24px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.repo{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:4px;width:100%;padding:18px;border-radius:16px;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--c)}
+.repo:hover{border-color:var(--fg);border-left-color:var(--c)}
+.repo:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.repo b{font:700 20px var(--fd)}.repo span{color:var(--mut);font-size:15px}.repo i{font:13px var(--fm);font-style:normal;color:var(--mut)}
+.pad-hint{position:absolute;right:clamp(16px,4vw,64px);bottom:2px;margin:0;font:500 12px var(--fm);color:var(--mut)}
+.btn:focus-visible,.chip:focus-visible,.cart:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+/* the eyebrow in light mode reads on the pale art scrim (4.5:1) */
+html[data-theme=light] .info .eyebrow{color:#00636a}
+/* up to 900 px wide the sections (and the radio) fold into a menu button, so the header stays on one line */
+.tool.menu{display:none}
+.menu-panel{display:contents}.radio-menu{display:none}
+@media (max-width:900px){.tool.menu{display:grid;margin-left:auto}
+  .menu-panel{display:none;position:absolute;top:calc(100% + 6px);right:clamp(14px,3vw,40px);z-index:30;flex-direction:column;gap:2px;min-width:240px;max-width:calc(100vw - 28px);padding:8px;border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:0 12px 40px rgb(0 0 0/.35)}
+  .top.menu-open .menu-panel{display:flex}
+  .tabs{flex-direction:column;gap:2px;margin:0}.tabs button{text-align:left}.tabs button[aria-selected=true]{background:var(--bg)}
+  .radio-menu{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;padding:10px 4px 2px;border-top:1px solid var(--line)}
+  .radio-menu .r-label{flex:1;font-weight:600}.radio-menu .r-now{flex-basis:100%;order:3;max-width:none}
+  .radio-top{display:none!important}}
+/* Remix Radio: channel, now playing and skip, shown while sound is on */
+.radio-top{display:flex;align-items:center;gap:6px;min-width:0}
+.r-now{max-width:240px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:500 13px/1.3 var(--ft);color:var(--mut)}
+.r-now b{color:var(--fg);font-weight:700}
+.r-ch{flex:none;white-space:nowrap;min-width:44px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:600 14px var(--ft);cursor:pointer}
+.r-ch:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+@media (max-width:1366px){.radio-top .r-now{display:none}}
+@media (max-width:600px){.brand{gap:8px}.brand img{height:20px}.top{gap:8px;padding-left:12px;padding-right:12px}.tools{gap:4px}}
+@media (max-height:560px) and (orientation:landscape){.top .tool{width:44px;height:44px}}
+
+/* Big screens: past 1600x900 everything grows together (header, text, buttons, console, cartridges), not just the
+   screen behind them. app.js sets --k from the window size: 1 up to 1600x900, up to 2.4 on a 4K screen. */
+@media (min-width:1601px) and (min-height:901px){
+  .top{padding:calc(10px * var(--k)) calc(40px * var(--k));gap:calc(28px * var(--k))}
+  .brand{font-size:calc(17px * var(--k));gap:calc(12px * var(--k))}
+  .brand img{height:calc(24px * var(--k))}
+  .brand .rx-brand{height:calc(21px * var(--k))}
+  .tabs button{padding:calc(10px * var(--k)) calc(14px * var(--k));font-size:calc(16px * var(--k));min-height:calc(44px * var(--k))}
+  .tools{gap:calc(6px * var(--k))}
+  .tool{width:calc(44px * var(--k));height:calc(44px * var(--k));border-radius:calc(12px * var(--k))}
+  .tool svg{width:calc(20px * var(--k));height:calc(20px * var(--k))}
+  .tool.snd{width:auto;padding:0 calc(14px * var(--k)) 0 calc(11px * var(--k));gap:calc(7px * var(--k));border-radius:999px}
+  .snd-label{font-size:calc(13px * var(--k))}
+  .r-now{font-size:calc(13px * var(--k));max-width:calc(240px * var(--k))}
+  .r-ch{min-width:calc(44px * var(--k));min-height:calc(44px * var(--k));padding:0 calc(14px * var(--k));font-size:calc(14px * var(--k))}
+  .eyebrow{font-size:calc(12px * var(--k))}
+  .eyebrow::before{width:calc(26px * var(--k));height:calc(3px * var(--k))}
+  .info .line{font-size:calc(18px * var(--k))}
+  .btn{min-height:calc(48px * var(--k));padding:0 calc(22px * var(--k));font-size:calc(17px * var(--k))}
+  .chip{min-height:calc(44px * var(--k));padding:0 calc(16px * var(--k));font-size:calc(16px * var(--k))}
+  .shelf-h h2{font-size:calc(20px * var(--k))}
+  .carts{--w:clamp(170px,min(17vw,26vh),calc(290px * var(--k)))}
+  .label b{font-size:calc(15px * var(--k))}
+  .console{width:clamp(320px,40vw,calc(640px * var(--k)));height:clamp(260px,min(54vh,46vw),calc(520px * var(--k)))}
+  .ctl .tool{width:calc(44px * var(--k));height:calc(44px * var(--k))}
+  .col .shelf-h{max-width:min(calc(100vw - 2 * clamp(16px,4vw,64px) - 230px * var(--k)),calc(980px * var(--k)))}
+}
+
+/* Very wide windows (wider than about 2.4:1, such as a maximised super-ultrawide or a window across two screens): the
+   console and cartridges are sized by the height, so the hero's screen would stretch with the width and dwarf them.
+   Keep the arcade itself to that shape, centred, with the header lined up over it. */
+@media (min-aspect-ratio:12/5) and (min-width:1281px){
+  #view-games{width:100%;max-width:calc(100svh * 2.4);margin-inline:auto}
+  .top{padding-inline:max(calc(40px * var(--k, 1)),calc((100vw - 100svh * 2.4) / 2 + 24px))}
+  /* soft side edges, so the screen and the shelf fade into the page instead of stopping at a hard line */
+  .art{-webkit-mask-image:linear-gradient(90deg,#0000 0,#000 16%,#000 90%,#0000);mask-image:linear-gradient(90deg,#0000 0,#000 16%,#000 90%,#0000)}
+  .carts{-webkit-mask-image:linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000);mask-image:linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000)}
+  .stage{background:none}
+  main{background:radial-gradient(40% 70% at 0 40%,color-mix(in srgb,var(--glow,#ee0000) 18%,transparent),transparent 70%)} /* the red glow starts at the window's edge */
+}

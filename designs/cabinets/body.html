@@ -1,0 +1,57 @@
+<a class="skip" href="#aisle">Skip to the games</a>
+<header class="top">
+  <a class="brand" href="#" aria-label="Red Hat Arcade Remix">
+    <img class="logo logo-dark" src="/*LOGO_REVERSE*/" alt="Red Hat" width="104" height="25">
+    <img class="logo logo-light" src="/*LOGO_STANDARD*/" alt="Red Hat" width="104" height="25">
+    <span class="name">Arcade <b>Remix</b></span>
+  </a>
+  <p class="credits" aria-live="polite"><span>Your plays</span> <b id="n-plays">0</b></p>
+  <div class="tools" id="tools"></div>
+</header>
+
+<main id="main">
+  <section class="hall" aria-labelledby="hall-title">
+    <div class="neon-sign" aria-hidden="true"><span>Red Hat</span><span>Arcade</span><span>Remix</span></div>
+    <h1 id="hall-title" class="sr">Red Hat Arcade Remix: walk the aisle and pick a cabinet</h1>
+    <p class="hint">Walk the aisle with <kbd>←</kbd> <kbd>→</kbd> or swipe. <kbd>Enter</kbd> plays.</p>
+    <div class="aisle-wrap">
+      <button class="walk walk-l" id="walk-l" type="button" aria-label="Previous cabinet"></button>
+      <ul class="aisle" id="aisle" aria-label="Arcade cabinets" tabindex="-1"></ul>
+      <button class="walk walk-r" id="walk-r" type="button" aria-label="Next cabinet"></button>
+    </div>
+    <div class="floor" aria-hidden="true"></div>
+  </section>
+
+  <section class="plate" id="plate" aria-live="polite" aria-labelledby="p-title">
+    <div class="plate-in">
+      <p class="p-kind" id="p-kind"></p>
+      <h2 id="p-title"></h2>
+      <p class="p-blurb" id="p-blurb"></p>
+      <dl class="p-facts">
+        <div><dt>You learn</dt><dd id="p-learn"></dd></div>
+        <div><dt>Time</dt><dd id="p-time"></dd></div>
+        <div><dt>Players</dt><dd id="p-players"></dd></div>
+        <div><dt>Controls</dt><dd id="p-ctrls"></dd></div>
+      </dl>
+      <div class="p-acts">
+        <button class="ax-btn ax-primary big" id="p-play" type="button">Insert coin · Play</button>
+        <button class="ax-btn" id="p-contrib" type="button">Contribute</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="build" aria-labelledby="build-title">
+    <h2 id="build-title">Build the next cabinet</h2>
+    <p>Every cabinet in this aisle is open source, one offline file, and checked against the official docs. Bring art, levels, questions, translations or code.</p>
+    <ol class="steps">
+      <li><b>Pick a cabinet</b><span>Choose a game above and press Contribute.</span></li>
+      <li><b>Open its repository</b><span>Read the README and the house rules.</span></li>
+      <li><b>Send a pull request</b><span>Small and focused is best. Every change is reviewed.</span></li>
+    </ol>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Red Hat and the Red Hat logo are trademarks or registered trademarks of Red Hat, Inc. in the U.S. and other countries. Red Hat Display, Text and Mono fonts: SIL Open Font License 1.1.</p>
+  <p class="keys"><kbd>L</kbd> light or dark · <kbd>M</kbd> pause motion · <kbd>Esc</kbd> belongs to the game; use <b>Exit</b> to leave it.</p>
+</footer>

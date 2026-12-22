@@ -1,0 +1,51 @@
+<a class="skip" href="#board">Skip to the games</a>
+<div class="app">
+  <aside class="side" aria-label="Arcade navigation">
+    <a class="brand" href="#" aria-label="Red Hat Arcade Remix">
+      <img class="logo logo-dark" src="/*LOGO_REVERSE*/" alt="Red Hat" width="110" height="26">
+      <img class="logo logo-light" src="/*LOGO_STANDARD*/" alt="Red Hat" width="110" height="26">
+      <span class="name">Arcade Remix</span>
+    </a>
+    <nav class="filters" aria-label="Filter by topic">
+      <p class="side-h">Browse</p>
+      <ul id="topics"></ul>
+    </nav>
+    <div class="side-foot">
+      <a class="side-link" href="#contribute">Contribute</a>
+      <a class="side-link" href="#about">About</a>
+      <div class="side-tools" id="tools"></div>
+    </div>
+  </aside>
+
+  <main id="main" class="main">
+    <header class="bar">
+      <h1>Red Hat Arcade Remix <span>Learn open source tech by playing it.</span></h1>
+      <label class="search">
+        <span class="sr">Search games</span>
+        <input id="q" type="search" placeholder="Search games, topics…" autocomplete="off" data-search>
+        <kbd aria-hidden="true">/</kbd>
+      </label>
+    </header>
+    <p class="sr" id="count" aria-live="polite"></p>
+    <section id="board" class="board" aria-label="Games"></section>
+
+    <section class="lower">
+      <article class="panel contrib" id="contribute" aria-labelledby="c-title">
+        <h2 id="c-title">Contribute</h2>
+        <p>Every game has its own open repository. Pick one and bring art, levels, questions, translations or code.</p>
+        <ol>
+          <li>Choose a game and press <b>Contribute</b>.</li>
+          <li>Read the README and house rules.</li>
+          <li>Send a small pull request.</li>
+        </ol>
+        <p class="rules">House rules: one offline file · facts checked against the docs · original art only · keyboard, touch, light and dark.</p>
+      </article>
+      <article class="panel about" id="about" aria-labelledby="a-title">
+        <h2 id="a-title">About</h2>
+        <p>Free browser games about Linux, containers, Kubernetes and automation. Each runs offline and keeps scores only on your device.</p>
+        <p class="keys"><kbd>/</kbd> search · <kbd>L</kbd> light or dark · <kbd>M</kbd> pause motion · <kbd>Esc</kbd> belongs to the game, use <b>Exit</b>.</p>
+        <p class="fine">Red Hat and the Red Hat logo are trademarks or registered trademarks of Red Hat, Inc. in the U.S. and other countries. Red Hat Display, Text and Mono fonts: SIL Open Font License 1.1.</p>
+      </article>
+    </section>
+  </main>
+</div>

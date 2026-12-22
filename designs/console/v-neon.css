@@ -1,0 +1,40 @@
+/* Console Neon: the Console layout dressed as the Night Arcade (neon title, bulbs, grid floor, scanlines) */
+html[data-variant="neon"] { --scrim: #07080c; --gold: #ffcc33; }
+html[data-variant="neon"][data-theme="light"] { --scrim: #fbf7ef; --gold: #8a5a00; }
+html[data-variant="neon"] .fx, html[data-variant="neon"] .fx-floor, html[data-variant="neon"] .fx-scan { display: block; }
+html[data-variant="neon"] .backdrop img { filter: saturate(1.2) contrast(1.05); }
+html[data-variant="neon"] .backdrop::after {
+  background: linear-gradient(90deg, var(--scrim) 0%, color-mix(in srgb, var(--scrim) 92%, transparent) 46%, color-mix(in srgb, var(--scrim) 55%, transparent) 76%, color-mix(in srgb, var(--scrim) 20%, transparent)),
+              linear-gradient(0deg, var(--scrim) 2%, color-mix(in srgb, var(--scrim) 70%, transparent) 36%, transparent 62%),
+              radial-gradient(ellipse 60% 40% at 50% 100%, rgb(255 42 42 / .25), transparent); }
+
+/* marquee board around the details */
+html[data-variant="neon"] .hero { margin-left: clamp(18px, 4vw, 64px); padding: 30px 34px 32px; border-radius: 26px; max-width: 660px;
+  background: linear-gradient(180deg, rgb(20 8 12 / .82), rgb(8 8 14 / .82)); border: 2px solid rgba(255, 42, 42, .6);
+  box-shadow: 0 0 0 6px rgba(255, 42, 42, .08), 0 0 60px rgba(255, 42, 42, .28); }
+html[data-variant="neon"][data-theme="light"] .hero { background: linear-gradient(180deg, #fffdf8f0, #fff4e6f0); border-color: rgba(224, 0, 0, .45); box-shadow: 0 0 0 6px rgba(224, 0, 0, .06), 0 20px 50px -20px rgb(0 0 0 / .3); }
+html[data-variant="neon"] .hero > .bulbs { display: block; }
+html[data-variant="neon"] .eyebrow { color: var(--gold); }
+html[data-variant="neon"] .eyebrow::before { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+html[data-variant="neon"] .title { color: #fff; text-transform: uppercase; letter-spacing: -.01em; font-size: clamp(44px, 6vw, 92px);
+  text-shadow: 0 0 6px #ff6b6b, 0 0 18px #ff2a2a, 0 0 42px #ff2a2a, 0 0 80px rgb(255 42 42 / .6); animation: flick 7s infinite; }
+html[data-variant="neon"][data-theme="light"] .title { color: #c9190b; text-shadow: 0 2px 0 #ffd2cc; animation: none; }
+@keyframes flick { 0%, 94%, 100% { opacity: 1; } 95% { opacity: .55; } 96% { opacity: 1; } 97.5% { opacity: .7; } }
+html[data-variant="neon"] .chips li { font-family: var(--fm); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; border-color: rgb(255 204 51 / .4); background: rgb(255 204 51 / .08); }
+html[data-variant="neon"][data-theme="light"] .chips li { border-color: rgb(138 90 0 / .35); background: rgb(255 204 51 / .15); }
+/* arcade push-button */
+html[data-variant="neon"] .play { border-radius: 999px; background: radial-gradient(circle at 35% 30%, #ff6b6b, #d40000 60%, #8a0000); border: 0; box-shadow: 0 6px 0 #5a0000, 0 12px 24px rgb(0 0 0 / .5); text-transform: uppercase; letter-spacing: .06em; }
+html[data-variant="neon"] .play:active { transform: translateY(4px); box-shadow: 0 2px 0 #5a0000; }
+html[data-variant="neon"] .ghost { border-radius: 999px; border: 2px solid var(--gold); color: var(--gold); background: transparent; }
+/* rail = row of little CRTs */
+html[data-variant="neon"] .rail-h { font: 700 13px var(--fm); text-transform: uppercase; letter-spacing: .16em; color: var(--gold); }
+html[data-variant="neon"] .rail li { border-radius: 10px; border: 6px solid #111; box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 70%, #000), 0 14px 30px -10px #000; }
+html[data-variant="neon"] .rail li img { filter: saturate(1.15); }
+html[data-variant="neon"] .rail li::before { content: ""; position: absolute; inset: 0; z-index: 1; background: repeating-linear-gradient(0deg, rgb(0 0 0 / .2) 0 2px, transparent 2px 4px); pointer-events: none; }
+html[data-variant="neon"] .rail li[aria-selected="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--c), 0 0 34px var(--c); }
+html[data-variant="neon"] .t-name { text-transform: uppercase; font-size: 15px; letter-spacing: .03em; }
+html[data-variant="neon"] .tabs button[aria-selected="true"] { background: #ff2a2a; color: #fff; box-shadow: 0 0 18px rgb(255 42 42 / .6); }
+html[data-variant="neon"] .pill b { color: var(--gold); }
+@media (max-width: 860px) { html[data-variant="neon"] .hero { margin: 0 12px; padding: 24px 20px; } }
+@media (max-width: 560px) { html[data-variant="neon"] .hero { margin-top: 40px; } }
+html[data-variant="neon"] .rail-wrap { margin-top: 26px; }

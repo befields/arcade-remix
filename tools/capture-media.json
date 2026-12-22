@@ -1,0 +1,47 @@
+{
+  "_": "Per-game settings for tools/capture-media.mjs. titleWait: ms before the title still. clipStart / clipLen / fps: the seconds of the ?demo=1 run that make the clip. scheme: light or dark (default dark). still.shift / fill / fade: move the title right so it clears the console.",
+  "cluster-crossing": {
+    "clipStart": 3
+  },
+  "command-quest": {
+    "clipStart": 5
+  },
+  "exit-0": {
+    "clipStart": 5
+  },
+  "gatekeeper": {
+    "clipStart": 5
+  },
+  "idempotent": {
+    "clipStart": 8
+  },
+  "model-behavior": {
+    "clipStart": 3
+  },
+  "one-button": {
+    "clipStart": 2,
+    "still": {
+      "shift": 520,
+      "fill": "#122541",
+      "fade": 24
+    }
+  },
+  "operator-force": {
+    "clipStart": 5,
+    "fps": 60
+  },
+  "pod-hopper": {
+    "clipStart": 4
+  },
+  "reconcile": {
+    "clipStart": 7,
+    "still": {
+      "shift": 440,
+      "fill": "#180c08",
+      "fade": 100
+    }
+  },
+  "userland": {
+    "clipStart": 5
+  }
+}
