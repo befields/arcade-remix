@@ -1,0 +1,2332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Pod Hopper - an open source crossing quiz</title>
+<style>
+html,body{margin:0;height:100%;background:#05060d;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+body{display:flex;align-items:center;justify-content:center}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;outline:none;cursor:pointer}
+#touch{position:fixed;inset:0;pointer-events:none;display:none}
+#touch.on{display:block}
+.tb{position:absolute;pointer-events:auto;width:64px;height:64px;border-radius:14px;background:rgba(255,255,255,.10);border:2px solid rgba(255,255,255,.35);color:#fff;font:bold 24px monospace;display:flex;align-items:center;justify-content:center}
+.tb:active,.tb.down{background:rgba(127,224,255,.35)}
+#tu{left:84px;bottom:156px}#td{left:84px;bottom:12px}#tl{left:12px;bottom:84px}#tr{left:156px;bottom:84px}
+#tok{right:24px;bottom:56px;width:88px;height:88px;border-radius:50%;font-size:20px}
+#tp{right:16px;top:12px;width:48px;height:48px;font-size:16px}
+#selftest-result{display:none}
+#stage{position:relative;line-height:0}
+#stage canvas{width:100%;height:100%}
+#rhlogo{position:absolute;display:none;pointer-events:none;height:auto}
+html.light,html.light body{background:#e6eaf3}
+#turn{display:none}
+@media (orientation:portrait) and (max-width:600px) and (max-aspect-ratio:3/4) and (pointer:coarse){#turn{display:flex;align-items:center;gap:12px;position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 24px);width:min(88vw,360px);box-sizing:border-box;padding:12px 16px;border:2px solid #59607e;border-radius:10px;background:#0d1020;color:#e8ebf6;font:600 17px/1.35 system-ui,sans-serif;pointer-events:none}#turn svg{flex:none}}
+html.light #turn{background:#fff;color:#14182b;border-color:#5d6482}
+html.light .tb{background:rgba(20,24,43,.08);border-color:rgba(20,24,43,.5);color:#14182b}
+html.light .tb:active,html.light .tb.down{background:rgba(0,91,120,.25)}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="640" height="376" tabindex="0"></canvas><img id="rhlogo" alt="Red Hat" src="data:image/svg+xml;base64,PHN2ZyBpZD0iTGF5ZXJfMSIgZGF0YS1uYW1lPSJMYXllciAxIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2MTMgMTQ1Ij48ZGVmcz48c3R5bGU+LmNscy0xe2ZpbGw6I2UwMDt9LmNscy0ye2ZpbGw6I2ZmZjt9PC9zdHlsZT48L2RlZnM+PHRpdGxlPlJlZCBIYXQgbG9nbzwvdGl0bGU+CjxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTEyNy40Nyw4My40OWMxMi41MSwwLDMwLjYxLTIuNTgsMzAuNjEtMTcuNDZhMTQsMTQsMCwwLDAtLjMxLTMuNDJsLTcuNDUtMzIuMzZjLTEuNzItNy4xMi0zLjIzLTEwLjM1LTE1LjczLTE2LjZDMTI0Ljg5LDguNjksMTAzLjc2LjUsOTcuNTEuNSw5MS42OS41LDkwLDgsODMuMDYsOGMtNi42OCwwLTExLjY0LTUuNi0xNy44OS01LjYtNiwwLTkuOTEsNC4wOS0xMi45MywxMi41LDAsMC04LjQxLDIzLjcyLTkuNDksMjcuMTZBNi40Myw2LjQzLDAsMCwwLDQyLjUzLDQ0YzAsOS4yMiwzNi4zLDM5LjQ1LDg0Ljk0LDM5LjQ1TTE2MCw3Mi4wN2MxLjczLDguMTksMS43Myw5LjA1LDEuNzMsMTAuMTMsMCwxNC0xNS43NCwyMS43Ny0zNi40MywyMS43N0M3OC41NCwxMDQsMzcuNTgsNzYuNiwzNy41OCw1OC40OWExOC40NSwxOC40NSwwLDAsMSwxLjUxLTcuMzNDMjIuMjcsNTIsLjUsNTUsLjUsNzQuMjJjMCwzMS40OCw3NC41OSw3MC4yOCwxMzMuNjUsNzAuMjgsNDUuMjgsMCw1Ni43LTIwLjQ4LDU2LjctMzYuNjUsMC0xMi43Mi0xMS0yNy4xNi0zMC44My0zNS43OCIvPjxwYXRoIGQ9Ik0xNjAsNzIuMDdjMS43Myw4LjE5LDEuNzMsOS4wNSwxLjczLDEwLjEzLDAsMTQtMTUuNzQsMjEuNzctMzYuNDMsMjEuNzdDNzguNTQsMTA0LDM3LjU4LDc2LjYsMzcuNTgsNTguNDlhMTguNDUsMTguNDUsMCwwLDEsMS41MS03LjMzbDMuNjYtOS4wNkE2LjQzLDYuNDMsMCwwLDAsNDIuNTMsNDRjMCw5LjIyLDM2LjMsMzkuNDUsODQuOTQsMzkuNDUsMTIuNTEsMCwzMC42MS0yLjU4LDMwLjYxLTE3LjQ2YTE0LDE0LDAsMCwwLS4zMS0zLjQyWiIvPjxwYXRoIGNsYXNzPSJjbHMtMiIgZD0iTTU3OS43NCw5Mi44YzAsMTEuODksNy4xNSwxNy42NywyMC4xOSwxNy42N2E1Mi4xMSw1Mi4xMSwwLDAsMCwxMS44OS0xLjY4Vjk1YTI0Ljg0LDI0Ljg0LDAsMCwxLTcuNjgsMS4xNmMtNS4zNywwLTcuMzYtMS42OC03LjM2LTYuNzNWNjguM2gxNS41NlY1NC4xSDU5Ni43OHYtMThsLTE3LDMuNjhWNTQuMUg1NjguNDlWNjguM2gxMS4yNVptLTUzLC4zMmMwLTMuNjgsMy42OS01LjQ3LDkuMjYtNS40N2E0My4xMiw0My4xMiwwLDAsMSwxMC4xLDEuMjZ2Ny4xNWEyMS41MSwyMS41MSwwLDAsMS0xMC42MywyLjYzYy01LjQ2LDAtOC43My0yLjEtOC43My01LjU3bTUuMiwxNy41NmM2LDAsMTAuODQtMS4yNiwxNS4zNi00LjMxdjMuMzdoMTYuODJWNzQuMDhjMC0xMy41Ni05LjE0LTIxLTI0LjM5LTIxLTguNTIsMC0xNi45NCwyLTI2LDYuMWw2LjEsMTIuNTJjNi41Mi0yLjc0LDEyLTQuNDIsMTYuODMtNC40Miw3LDAsMTAuNjIsMi43MywxMC42Miw4LjMxdjIuNzNhNDkuNTMsNDkuNTMsMCwwLDAtMTIuNjItMS41OGMtMTQuMzEsMC0yMi45Myw2LTIyLjkzLDE2LjczLDAsOS43OCw3Ljc4LDE3LjI0LDIwLjE5LDE3LjI0bS05Mi40NC0uOTRoMTguMDlWODAuOTJoMzAuMjl2MjguODJINTA2VjM2LjEySDQ4Ny45M1Y2NC40MUg0NTcuNjRWMzYuMTJINDM5LjU1Wk0zNzAuNjIsODEuODdjMC04LDYuMzEtMTQuMSwxNC42Mi0xNC4xQTE3LjIyLDE3LjIyLDAsMCwxLDM5Nyw3Mi4wOVY5MS41NEExNi4zNiwxNi4zNiwwLDAsMSwzODUuMjQsOTZjLTguMiwwLTE0LjYyLTYuMS0xNC42Mi0xNC4wOW0yNi42MSwyNy44N2gxNi44M1YzMi40NGwtMTcsMy42OFY1Ny4wNWEyOC4zLDI4LjMsMCwwLDAtMTQuMi0zLjY4Yy0xNi4xOSwwLTI4LjkyLDEyLjUxLTI4LjkyLDI4LjVhMjguMjUsMjguMjUsMCwwLDAsMjguNCwyOC42LDI1LjEyLDI1LjEyLDAsMCwwLDE0LjkzLTQuODNaTTMyMCw2N2M1LjM2LDAsOS44OCwzLjQ3LDExLjY3LDguODNIMzA4LjQ3QzMxMC4xNSw3MC4zLDMxNC4zNiw2NywzMjAsNjdNMjkxLjMzLDgyYzAsMTYuMiwxMy4yNSwyOC44MiwzMC4yOCwyOC44Miw5LjM2LDAsMTYuMi0yLjUzLDIzLjI1LTguNDJsLTExLjI2LTEwYy0yLjYzLDIuNzQtNi41Miw0LjIxLTExLjE0LDQuMjFhMTQuMzksMTQuMzksMCwwLDEtMTMuNjgtOC44M2gzOS42NVY4My41NWMwLTE3LjY3LTExLjg4LTMwLjM5LTI4LjA4LTMwLjM5YTI4LjU3LDI4LjU3LDAsMCwwLTI5LDI4LjgxTTI2Miw1MS41OGM2LDAsOS4zNiwzLjc4LDkuMzYsOC4zMVMyNjgsNjguMiwyNjIsNjguMkgyNDQuMTFWNTEuNThabS0zNiw1OC4xNmgxOC4wOVY4Mi45MmgxMy43N2wxMy44OSwyNi44MkgyOTJsLTE2LjItMjkuNDVhMjIuMjcsMjIuMjcsMCwwLDAsMTMuODgtMjAuNzJjMC0xMy4yNS0xMC40MS0yMy40NS0yNi0yMy40NUgyMjZaIi8+PC9zdmc+"></div>
+<div id="turn" role="note"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="4" width="16" height="28" rx="3"/><path d="M6 30a14 14 0 0 0 10 6"/><path d="M13 33l3 3-3.5 2"/></svg><span>Turn your phone sideways for a bigger game. You can still play this way.</span></div>
+<div id="touch">
+  <div class="tb" id="tu" data-a="up">&#9650;</div>
+  <div class="tb" id="td" data-a="down">&#9660;</div>
+  <div class="tb" id="tl" data-a="left">&#9664;</div>
+  <div class="tb" id="tr" data-a="right">&#9654;</div>
+  <div class="tb" id="tok" data-a="confirm">OK</div>
+  <div class="tb" id="tp" data-a="pause">II</div>
+</div>
+<pre id="selftest-result"></pre>
+<script>
+(function(){
+'use strict';
+
+/* =====================================================================
+   POD HOPPER - settings that event staff can change
+   ===================================================================== */
+const GAME_CONFIG = {
+  arcadeQuestions: 12,     // questions in an Arcade game
+  dailyQuestions: 5,       // questions in the Daily Five
+  startLives: 3,
+  maxLives: 5,
+  uploadUrl: '',           // online score upload is not available yet; leave empty (Upload stays hidden)
+  maxNameLength: 10,
+};
+
+/* =====================================================================
+   QUESTION BANK  (l = level 1-4, k = kind, q = question, a = right answer,
+   w = three wrong answers, f = the fact shown afterwards (the "why"),
+   u = where to go deeper: a docs page or a man page)
+   A gate label is one or two lines of up to 15 characters each (it wraps
+   at a space or after a hyphen). Every label also needs a GLOSS line,
+   so a wrong pick can say what that choice really is.
+   Sources for every line: docs/facts.md
+   ===================================================================== */
+const LEVELS = [
+  null,
+  { name: "WHAT IT'S FOR", learn: ['Pick the right tool for a job: containers, RHEL, Kubernetes, Ansible.', 'Say why the other choices do not fit.'],
+    can: 'PICK THE TOOL FOR A JOB' },
+  { name: 'WHERE IT COMES FROM', learn: ['Name the open source project behind a Red Hat product.', 'Know the new name of a renamed product.'],
+    can: 'NAME THE UPSTREAM OR NEW NAME' },
+  { name: 'READ THE OUTPUT', learn: ['Tell which command printed a line of output.', 'Know what to run to check a service, a pod, the disk or the clock.'],
+    can: 'TELL WHICH COMMAND PRINTED IT' },
+  { name: 'THE CUSTOMER SAYS', learn: ["Match a customer's problem to the Red Hat product that solves it.", 'Spot the odd one out in a product family.'],
+    can: 'MATCH A PROBLEM TO A PRODUCT' },
+];
+const APPLIED_KINDS = ['Customer says', 'Name that output', 'Odd one out'];
+const LEARN = ["YOU'LL LEARN TO:", 'PICK THE RIGHT TOOL OR PRODUCT FOR A JOB OR A CUSTOMER PROBLEM,',
+  'NAME THE OPEN SOURCE PROJECT BEHIND A PRODUCT, AND',
+  'TELL WHICH COMMAND PRINTED A LINE OF OUTPUT.'];
+const QUESTIONS = [
+ // ---- Level 1: what it's for (pick the tool for a job) ----
+ {l:1, k:'Pick the tool', q:'You need to copy an image from one registry to another without pulling it first. Which tool?', a:'Skopeo', w:['Buildah','Podman','Quay'], f:'skopeo copy moves an image straight from registry to registry, and skopeo inspect reads a remote image without pulling it.', u:'man skopeo-copy'},
+ {l:1, k:'Pick the tool', q:'A CI job must build an OCI image, and there is no container daemon on the runner. Which tool?', a:'Buildah', w:['Skopeo','CRI-O','Quay'], f:'Buildah builds OCI images from a Containerfile, or step by step from a script, without a daemon.', u:'man buildah-build'},
+ {l:1, k:'Pick the tool', q:'Containers on a shared host must not get root on the host if one is broken into. How do you run them?', a:'Rootless Podman', w:['sudo podman','Privileged mode','--net=host'], f:'Rootless Podman runs containers as your own user, so a container breakout lands as that user, not as root.', u:'docs.redhat.com: RHEL 9, Building, running and managing containers'},
+ {l:1, k:'Pick the tool', q:'A server must get a critical kernel security fix today, with no reboot. What do you use?', a:'kpatch', w:['Leapp','tuned','dnf upgrade'], f:'Kernel live patching (kpatch) applies fixes for selected Critical and Important kernel CVEs to the running kernel, with no reboot.', u:'docs.redhat.com: RHEL 9, Managing, monitoring and updating the kernel'},
+ {l:1, k:'Pick the tool', q:'You need to move a RHEL 8 server to RHEL 9 in place, keeping its apps and settings. Which tool?', a:'Leapp', w:['kpatch','dnf upgrade','bootc'], f:'Leapp runs a pre-upgrade report first, then upgrades in place to the next major version.', u:'docs.redhat.com: Upgrading from RHEL 8 to RHEL 9'},
+ {l:1, k:'Pick the tool', q:'You want to manage one RHEL server from a web browser: services, logs, storage. Which tool?', a:'Cockpit', w:['Satellite','Red Hat Lightspeed','Quay'], f:'The RHEL web console (Cockpit) runs on port 9090. Turn it on with: sudo systemctl enable --now cockpit.socket', u:'docs.redhat.com: Managing systems using the RHEL 9 web console'},
+ {l:1, k:'Pick the tool', q:'Your app needs settings that change between test and production, and they are not secret. Where do they go?', a:'ConfigMap', w:['Secret','Route','Namespace'], f:'A ConfigMap holds non-secret settings as key-value pairs that pods read as variables or files, so one image fits every stage.', u:'kubernetes.io/docs: ConfigMaps'},
+ {l:1, k:'Pick the tool', q:'A database password must stay out of the container image. Which Kubernetes object holds it?', a:'Secret', w:['ConfigMap','Annotation','Label'], f:'A Secret holds small sensitive values. By default they are only base64-encoded, so limit who can read them.', u:'kubernetes.io/docs: Secrets'},
+ {l:1, k:'Pick the tool', q:'Your web app on OpenShift needs a hostname that people outside the cluster can reach. What do you create?', a:'Route', w:['Pod','ConfigMap','Namespace'], f:'A route exposes a service at a hostname outside the cluster. Try: oc expose service myapp', u:'docs.redhat.com: OpenShift, Ingress and load balancing, Configuring routes'},
+ {l:1, k:'Pick the tool', q:'Each team needs its own isolated space with its own access rules in one cluster. What do you give them?', a:'Namespace', w:['Node','Pod','Deployment'], f:'In OpenShift, a project is a Kubernetes namespace with extra annotations; access is granted per project.', u:'docs.redhat.com: OpenShift, Building applications, Working with projects'},
+ {l:1, k:'Pick the tool', q:'You want 3 copies of your app always running, and new versions rolled out pod by pod. Which object?', a:'Deployment', w:['ReplicaSet','Pod','Job'], f:'A Deployment manages ReplicaSets: change its image and it rolls out new pods step by step. A ReplicaSet alone only keeps the count.', u:'kubernetes.io/docs: Deployments'},
+ {l:1, k:'Pick the tool', q:'A database server should run the throughput-performance tuning profile. Which tool sets it?', a:'tuned', w:['chronyd','kpatch','firewalld'], f:'TuneD applies tuning profiles. Try: sudo tuned-adm profile throughput-performance', u:'docs.redhat.com: RHEL 9, Monitoring and managing system status and performance'},
+ {l:1, k:'Pick the tool', q:'The clocks on your servers drift apart, and logs no longer line up. Which service fixes that?', a:'chronyd', w:['crond','tuned','sshd'], f:'chronyd keeps the system clock in sync with NTP servers. Check it with: chronyc tracking', u:'docs.redhat.com: RHEL 9, Configuring time synchronization'},
+ {l:1, k:'Pick the tool', q:'Web traffic must be allowed in on a RHEL 9 server. Which command opens it?', a:'firewall-cmd', w:['setenforce','semanage','systemctl'], f:'sudo firewall-cmd --permanent --add-service=http, then sudo firewall-cmd --reload', u:'docs.redhat.com: RHEL 9, Configuring firewalls and packet filters'},
+ {l:1, k:'Pick the tool', q:'Your Ansible passwords must be kept in Git, encrypted. Which Ansible feature does that?', a:'Vault', w:['Inventory','Galaxy','Facts'], f:'ansible-vault encrypt secrets.yml encrypts a file; ansible-playbook decrypts it at run time when you give the vault password.', u:'docs.ansible.com: Protecting sensitive data with Ansible Vault'},
+ {l:1, k:'Pick the tool', q:'You want to share your Ansible roles, modules and plugins as one package. What do you build?', a:'Collection', w:['Inventory','Playbook','Vault'], f:'A collection bundles roles, modules and plugins. Install one with: ansible-galaxy collection install <name>', u:'docs.ansible.com: Using Ansible collections'},
+
+ // ---- Level 2: where it comes from (upstreams and renames) ----
+ {l:2, k:'Upstream match', q:'Which community distro is the upstream of RHEL, just ahead of the next minor release?', a:'CentOS Stream', w:['Fedora','Debian','CentOS Linux'], f:'CentOS Stream sits just ahead of the next RHEL minor release. Fedora is further upstream.', u:'centos.org: CentOS Stream'},
+ {l:2, k:'Upstream match', q:'In which community distro do many new RHEL features appear first, years ahead?', a:'Fedora', w:['Debian','Alpine','openSUSE'], f:'The usual path is Fedora, then CentOS Stream, then RHEL.', u:'docs.fedoraproject.org'},
+ {l:2, k:'Upstream match', q:'OpenShift Virtualization is built from which upstream project?', a:'KubeVirt', w:['oVirt','Knative','Kata Containers'], f:'KubeVirt runs virtual machines as Kubernetes workloads. oVirt was the upstream of Red Hat Virtualization.', u:'kubevirt.io'},
+ {l:2, k:'Upstream match', q:'OpenShift Pipelines is built on which project?', a:'Tekton', w:['Argo CD','Jenkins','Knative'], f:'Tekton runs each pipeline step in a container, on the cluster itself.', u:'docs.redhat.com: Red Hat OpenShift Pipelines'},
+ {l:2, k:'Upstream match', q:'OpenShift GitOps is built on which project?', a:'Argo CD', w:['Tekton','Flux','Helm'], f:'Argo CD compares the cluster with Git and can sync it back when they drift apart.', u:'docs.redhat.com: Red Hat OpenShift GitOps'},
+ {l:2, k:'Upstream match', q:'OpenShift Service Mesh is based on which project?', a:'Istio', w:['Linkerd','Knative','Kafka'], f:'Service Mesh adds traffic control, mutual TLS and observability between services, based on Istio.', u:'docs.redhat.com: Red Hat OpenShift Service Mesh'},
+ {l:2, k:'Upstream match', q:'OpenShift Serverless, which can scale an app down to zero, is based on which project?', a:'Knative', w:['KubeVirt','Tekton','Istio'], f:'Knative Serving scales workloads up on demand and down to zero when idle.', u:'docs.redhat.com: Red Hat OpenShift Serverless'},
+ {l:2, k:'Upstream match', q:'Ansible automation controller grew from which community project?', a:'AWX', w:['Galaxy','Molecule','ansible-lint'], f:'AWX is the upstream of automation controller: a web UI, REST API and task engine on top of Ansible.', u:'github.com/ansible/awx'},
+ {l:2, k:'Upstream match', q:'Red Hat Satellite 6 is built on which upstream project?', a:'Foreman', w:['Spacewalk','Cockpit','AWX'], f:'Satellite 6 builds on Foreman with Katello, Pulp and Candlepin. Spacewalk was the base of the older Satellite 5.', u:'docs.redhat.com: Red Hat Satellite'},
+ {l:2, k:'Upstream match', q:'OKD is a community sibling distribution of which product?', a:'OpenShift', w:['RHEL','Satellite','Fedora'], f:'OKD and OpenShift are sibling distributions: OKD is built from the OpenShift CI stream and shares most of its source code.', u:'okd.io'},
+ {l:2, k:'Upstream match', q:"Which upstream is behind Red Hat's private container registry?", a:'Project Quay', w:['Harbor','Pulp','Clair'], f:'Project Quay is the upstream of Red Hat Quay. Clair is the security scanner it uses.', u:'quay.io: Project Quay'},
+ {l:2, k:'Upstream match', q:'OpenShift Data Foundation stores block, file and object data using which project?', a:'Ceph', w:['Gluster','MinIO','Longhorn'], f:'Ceph provides block, file and object storage in one cluster. Rook runs it on OpenShift for Data Foundation.', u:'docs.redhat.com: Red Hat OpenShift Data Foundation'},
+ {l:2, k:'Upstream match', q:'Red Hat Identity Management (IdM) is built from which project?', a:'FreeIPA', w:['Keycloak','OpenLDAP','Samba'], f:'IdM comes from FreeIPA: an LDAP directory, Kerberos, DNS and certificates managed together.', u:'docs.redhat.com: RHEL 9, Planning Identity Management'},
+ {l:2, k:'Then and now', q:'Ansible Tower is now called automation...', a:'controller', w:['hub','mesh','navigator'], f:'Since Ansible Automation Platform 2, Tower is called automation controller. Hub, mesh and content navigator are other parts of the platform.', u:'docs.redhat.com: Red Hat Ansible Automation Platform'},
+ {l:2, k:'Then and now', q:'CodeReady Workspaces is now called OpenShift...', a:'Dev Spaces', w:['Local','Pipelines','GitOps'], f:'CodeReady Workspaces became OpenShift Dev Spaces. CodeReady Containers became OpenShift Local.', u:'docs.redhat.com: Red Hat OpenShift Dev Spaces'},
+ {l:2, k:'Then and now', q:'Red Hat Single Sign-On was replaced by the Red Hat build of which project?', a:'Keycloak', w:['FreeIPA','Quarkus','Kafka'], f:'The Red Hat build of Keycloak replaces Red Hat Single Sign-On; both come from the Keycloak project.', u:'docs.redhat.com: Red Hat build of Keycloak'},
+
+ // ---- Level 3: read the output (which command printed this?) ----
+ {l:3, k:'Name that output', q:'Which command printed this:   /home/student', a:'pwd', w:['whoami','ls','hostname'], f:'pwd prints the working directory. whoami would print only the user name, student.', u:'man pwd'},
+ {l:3, k:'Name that output', q:'Which command printed just one word:   Enforcing', a:'getenforce', w:['sestatus','uname','hostname'], f:'getenforce prints one word: Enforcing, Permissive or Disabled. sestatus prints a longer report.', u:'man getenforce'},
+ {l:3, k:'Name that output', q:'Which command printed:   Loaded: loaded (...; enabled)   Active: active (running) since Tue...', a:'systemctl status', w:['journalctl','uptime','ps aux'], f:'systemctl status <unit> shows the Loaded and Active lines, the main process and the last log lines.', u:'man systemctl'},
+ {l:3, k:'Name that output', q:'Which command printed:   Dec 16 09:14:02 web1 sshd[1201]: Accepted publickey for student from 192.0.2.5', a:'journalctl', w:['dmesg','last','ps aux'], f:'journalctl reads the systemd journal; journalctl -u sshd shows one service. dmesg shows only kernel messages.', u:'man journalctl'},
+ {l:3, k:'Name that output', q:'Which command printed:   CONTAINER ID  IMAGE  COMMAND  CREATED  STATUS  PORTS  NAMES', a:'podman ps', w:['podman images','oc get pods','podman inspect'], f:'podman ps lists running containers; add -a for stopped ones. podman images lists the images instead.', u:'man podman-ps'},
+ {l:3, k:'Name that output', q:'Which command printed:   REPOSITORY  TAG  IMAGE ID  CREATED  SIZE', a:'podman images', w:['podman ps','skopeo inspect','oc get nodes'], f:'podman images lists the images stored locally. skopeo inspect reads one image in a registry, as JSON.', u:'man podman-images'},
+ {l:3, k:'Name that output', q:'Which command printed:   NAME  READY  STATUS  RESTARTS  AGE', a:'oc get pods', w:['podman ps','oc get nodes','oc status'], f:'oc get pods shows each pod with READY (containers ready of total), STATUS and RESTARTS.', u:'docs.redhat.com: OpenShift CLI tools, OpenShift CLI (oc)'},
+ {l:3, k:'Name that output', q:'Which command printed the user you are logged in to the cluster as:   developer', a:'oc whoami', w:['whoami','oc status','oc get pods'], f:'oc whoami prints your cluster user. Plain whoami prints your Linux user on this machine.', u:'docs.redhat.com: OpenShift CLI tools, OpenShift CLI (oc)'},
+ {l:3, k:'Name that output', q:'Which command printed:   Filesystem  Size  Used  Avail  Use%  Mounted on', a:'df -h', w:['du -sh','free -h','lsblk'], f:'df -h shows free space on each mounted filesystem. du -sh shows how much one folder uses.', u:'man df'},
+ {l:3, k:'Name that output', q:'Which command printed:   Mem:  15Gi  4.1Gi  8.2Gi ...   Swap:  8.0Gi  0B  8.0Gi', a:'free -h', w:['df -h','vmstat','uptime'], f:'free -h shows memory. The available column is about what new programs can still use.', u:'man free'},
+ {l:3, k:'Name that output', q:'Which command printed:   repo id   repo name   (one line per enabled repository)', a:'dnf repolist', w:['rpm -qa','dnf history','dnf list'], f:'dnf repolist lists the enabled repositories; add --all to see the disabled ones too.', u:'man dnf'},
+ {l:3, k:'Name that output', q:'Which command printed one installed package:   httpd-2.4.57-5.el9.x86_64', a:'rpm -q <pkg>', w:['dnf repolist','rpm -V <pkg>','dnf history'], f:'rpm -q prints an installed package as name-version-release.arch. rpm -V prints nothing when its files are unchanged.', u:'man rpm'},
+ {l:3, k:'Name that output', q:'Which tool printed:   Current active profile: throughput-performance', a:'tuned-adm', w:['getenforce','sysctl','uname'], f:'tuned-adm active shows the TuneD profile in use; tuned-adm list shows them all.', u:'man tuned-adm'},
+ {l:3, k:'Name that output', q:'Which command printed:   Reference ID : C0000201 ...  Stratum : 3 ...  System time : 0.000012 seconds fast of NTP time', a:'chronyc tracking', w:['timedatectl','date','hwclock'], f:'chronyc tracking shows the time source, its stratum and how far the system clock is off.', u:'man chronyc'},
+ {l:3, k:'Name that output', q:'Which tool printed:   public (active)  target: default  services: cockpit dhcpv6-client ssh', a:'firewall-cmd', w:['ss -tlnp','getenforce','nmcli'], f:'firewall-cmd --list-all shows the zone with its allowed services and ports.', u:'man firewall-cmd'},
+ {l:3, k:'Name that output', q:'Which command printed:   PLAY RECAP   web1 : ok=3  changed=1  unreachable=0  failed=0', a:'ansible-playbook', w:['ansible-doc','ansible-vault','ansible-galaxy'], f:'ansible-playbook ends with a PLAY RECAP. changed=1 means one task changed something on web1.', u:'docs.ansible.com: ansible-playbook'},
+
+ // ---- Level 4: the customer says (match the problem to the product) ----
+ {l:4, k:'Customer says', q:'"We patch 2,000 RHEL servers by hand every month." Which product helps most?', a:'Satellite', w:['Red Hat Lightspeed','Cockpit','Leapp'], f:'Red Hat Satellite manages content, patching and provisioning for many RHEL hosts from one place.', u:'docs.redhat.com: Red Hat Satellite'},
+ {l:4, k:'Customer says', q:'"We want to spot risks on our RHEL servers before they cause an outage." Which product?', a:'Red Hat Lightspeed', w:['Satellite','Cockpit','RHACS'], f:'Red Hat Lightspeed (formerly Insights) analyses RHEL systems and recommends fixes. It comes with RHEL subscriptions.', u:'docs.redhat.com: Getting started with Red Hat Lightspeed'},
+ {l:4, k:'Customer says', q:'"Our Java apps start too slowly and use too much memory in containers." Which product?', a:'Quarkus', w:['JBoss EAP','OpenJDK','Knative'], f:'Quarkus is a Kubernetes-native Java framework built for fast startup and low memory, with native builds.', u:'quarkus.io'},
+ {l:4, k:'Customer says', q:'"We want to run our VMs and our containers side by side on one platform." Which product?', a:'OpenShift Virtualization', w:['OpenShift Local','Satellite','Red Hat Lightspeed'], f:'OpenShift Virtualization, from KubeVirt, runs virtual machines next to containers on the same cluster.', u:'docs.redhat.com: OpenShift Virtualization'},
+ {l:4, k:'Customer says', q:'"Every image we deploy must be scanned, and blocked if it breaks policy." Which product?', a:'RHACS', w:['Quay','Red Hat Lightspeed','Satellite'], f:'Advanced Cluster Security (RHACS) checks images and deployments against policies at build, deploy and runtime, and can block them.', u:'docs.redhat.com: Red Hat Advanced Cluster Security for Kubernetes'},
+ {l:4, k:'Customer says', q:'"We run 40 clusters and need one place to manage their policies." Which product?', a:'RHACM', w:['RHACS','Satellite','Red Hat Lightspeed'], f:'Advanced Cluster Management (RHACM) manages many clusters: their lifecycle, governance policies and app placement.', u:'docs.redhat.com: Red Hat Advanced Cluster Management for Kubernetes'},
+ {l:4, k:'Customer says', q:'"Developers wait days for a laptop setup. We want ready workspaces in the browser." Which product?', a:'Dev Spaces', w:['OpenShift Local','Pipelines','Developer Hub'], f:'OpenShift Dev Spaces gives each developer a ready workspace in the browser, described in a devfile.', u:'docs.redhat.com: Red Hat OpenShift Dev Spaces'},
+ {l:4, k:'Customer says', q:'"Our teams want one portal with software templates, docs and a catalog of services." Which product?', a:'Developer Hub', w:['Dev Spaces','Quay','Satellite'], f:'Red Hat Developer Hub, based on Backstage, is an internal developer portal with software templates and a catalog.', u:'docs.redhat.com: Red Hat Developer Hub'},
+ {l:4, k:'Customer says', q:'"We need to stream millions of events between our services in real time." Which project?', a:'Apache Kafka', w:['Ceph','Quay','Keycloak'], f:'Red Hat ships Apache Kafka as Streams for Apache Kafka, on OpenShift or on RHEL.', u:'docs.redhat.com: Streams for Apache Kafka'},
+ {l:4, k:'Customer says', q:'"Our users should sign in once and reach all our web apps." Which project?', a:'Keycloak', w:['Satellite','RHACS','Cockpit'], f:'Keycloak provides single sign-on for apps with OpenID Connect and SAML. Red Hat ships it as the Red Hat build of Keycloak.', u:'docs.redhat.com: Red Hat build of Keycloak'},
+ {l:4, k:'Customer says', q:'"We want to build, test and roll out our OS the same way we ship our apps." Which feature?', a:'RHEL image mode', w:['Leapp','kpatch','Satellite'], f:'RHEL image mode uses bootc: build the OS as a container image, then install and update hosts from it.', u:'docs.redhat.com: RHEL 9, Using image mode for RHEL'},
+ {l:4, k:'Customer says', q:'"We need a private registry that also scans our images for known CVEs." Which product?', a:'Quay', w:['RHACS','Skopeo','Satellite'], f:'Red Hat Quay is a private container registry with built-in vulnerability scanning, by Clair.', u:'docs.redhat.com: Red Hat Quay'},
+ {l:4, k:'Odd one out', q:'Odd one out: which of these is NOT a container tool?', a:'Leapp', w:['Podman','Buildah','Skopeo'], f:'Leapp upgrades RHEL between major versions. Podman, Buildah and Skopeo all work with containers.', u:'docs.redhat.com: Upgrading from RHEL 8 to RHEL 9'},
+ {l:4, k:'Odd one out', q:'Odd one out: which of these is NOT a Kubernetes object?', a:'Playbook', w:['Pod','Service','Secret'], f:'A playbook belongs to Ansible. Pods, services and secrets are Kubernetes objects.', u:'kubernetes.io/docs: Objects in Kubernetes'},
+ {l:4, k:'Odd one out', q:'Odd one out: which of these is NOT part of Ansible Automation Platform?', a:'Argo CD', w:['automation hub','automation mesh','Event-Driven Ansible'], f:'Argo CD is the engine of OpenShift GitOps. Automation hub, automation mesh and Event-Driven Ansible are parts of the platform.', u:'docs.redhat.com: Red Hat Ansible Automation Platform'},
+ {l:4, k:'Odd one out', q:'Odd one out: which of these is NOT the upstream of an OpenShift feature?', a:'Foreman', w:['Tekton','Knative','KubeVirt'], f:'Foreman is the upstream of Satellite. Tekton, Knative and KubeVirt power OpenShift Pipelines, Serverless and Virtualization.', u:'theforeman.org'},
+];
+/* What each gate label really is: shown when a player picks it by mistake. */
+const GLOSS = {
+  'Skopeo': 'copies and inspects images in registries, without pulling them',
+  'Buildah': 'builds OCI container images, with no daemon',
+  'Podman': 'runs containers and pods, with no daemon',
+  'Quay': "Red Hat's private container registry, with image scanning",
+  'CRI-O': 'the container runtime Kubernetes uses on OpenShift nodes',
+  'Rootless Podman': 'containers that run as your own user, not as root',
+  'sudo podman': 'runs the containers as root on the host',
+  'Privileged mode': 'gives a container almost full access to the host',
+  '--net=host': 'shares the host network; it does nothing about root',
+  'kpatch': 'patches the running kernel, no reboot',
+  'Leapp': 'upgrades RHEL in place to the next major version',
+  'tuned': 'applies performance tuning profiles',
+  'dnf upgrade': 'updates packages within the same major RHEL version',
+  'bootc': 'boots and updates a host from a container image',
+  'Cockpit': 'the RHEL web console for one server',
+  'Satellite': 'patches, provisions and manages content for many RHEL hosts',
+  'Red Hat Lightspeed': 'formerly Insights: analyses RHEL systems and recommends fixes',
+  'ConfigMap': 'holds non-secret settings for pods',
+  'Secret': 'holds small sensitive values such as passwords',
+  'Route': 'gives a service an outside hostname in OpenShift',
+  'Namespace': 'an isolated space in a cluster (a project in OpenShift)',
+  'Annotation': 'free-form notes attached to an object, not protected',
+  'Label': 'a key-value tag used to select objects, not protected',
+  'Pod': 'one or more containers that run together',
+  'Node': 'a machine (VM or bare metal) in the cluster',
+  'Deployment': 'keeps N pods running and rolls out new versions',
+  'ReplicaSet': 'keeps N pods running, but does no rollouts itself',
+  'Job': 'runs pods until a task finishes, then stops',
+  'Service': 'a stable address in front of a set of pods',
+  'chronyd': 'keeps the clock in sync with NTP',
+  'crond': 'runs commands on a schedule',
+  'sshd': 'the SSH server',
+  'firewalld': 'the firewall service; you drive it with firewall-cmd',
+  'firewall-cmd': 'opens and lists services and ports in firewalld',
+  'setenforce': 'switches SELinux between enforcing and permissive',
+  'semanage': 'changes SELinux policy settings such as port labels',
+  'systemctl': 'starts, stops and checks systemd services',
+  'Vault': 'encrypts secrets in Ansible files',
+  'Inventory': 'lists the hosts Ansible manages',
+  'Galaxy': 'the central repository for sharing Ansible roles and collections',
+  'Facts': 'what Ansible learns about a host when it connects',
+  'Collection': 'a package of Ansible roles, modules and plugins',
+  'Playbook': 'an Ansible file of plays and tasks, in YAML',
+  'CentOS Stream': 'the upstream of RHEL, just ahead of each minor release',
+  'Fedora': 'the community distro where many RHEL features start',
+  'Debian': 'a community distro not in the RHEL family',
+  'Alpine': 'a small distro not in the RHEL family',
+  'openSUSE': 'a community distro not in the RHEL family',
+  'CentOS Linux': 'an older rebuild of RHEL, now ended; it was downstream, not upstream',
+  'KubeVirt': 'runs VMs on Kubernetes; upstream of OpenShift Virtualization',
+  'oVirt': 'the upstream of Red Hat Virtualization, not of OpenShift',
+  'Knative': 'serverless on Kubernetes; upstream of OpenShift Serverless',
+  'Kata Containers': 'runs pods in light VMs; behind OpenShift sandboxed containers',
+  'Tekton': 'pipelines on Kubernetes; upstream of OpenShift Pipelines',
+  'Argo CD': 'GitOps sync from Git; upstream of OpenShift GitOps',
+  'Jenkins': 'a CI server, not the base of OpenShift Pipelines',
+  'Flux': 'another GitOps project, not the base of OpenShift GitOps',
+  'Helm': 'a package manager for Kubernetes apps (charts)',
+  'Istio': 'a service mesh; base of OpenShift Service Mesh',
+  'Linkerd': 'another service mesh, not the base of OpenShift Service Mesh',
+  'Kafka': 'event streaming; behind Streams for Apache Kafka',
+  'Apache Kafka': 'event streaming at scale; behind Streams for Apache Kafka',
+  'AWX': 'the upstream of automation controller',
+  'Molecule': 'tests Ansible roles',
+  'ansible-lint': 'checks playbooks for bad practices',
+  'Foreman': 'the upstream of Satellite 6',
+  'Spacewalk': 'the base of the older Satellite 5, not Satellite 6',
+  'OpenShift': "Red Hat's Kubernetes application platform",
+  'RHEL': 'Red Hat Enterprise Linux, the operating system',
+  'Project Quay': 'the upstream of Red Hat Quay',
+  'Harbor': 'another open source registry, not the base of Quay',
+  'Pulp': 'manages software repositories; part of Satellite',
+  'Clair': "the image scanner Quay uses, not the registry itself",
+  'Ceph': 'block, file and object storage in one cluster',
+  'Gluster': 'a file system behind the older Red Hat Gluster Storage',
+  'MinIO': 'an object store, not the base of Data Foundation',
+  'Longhorn': 'block storage for Kubernetes, not the base of Data Foundation',
+  'FreeIPA': 'identity for Linux hosts; upstream of IdM',
+  'Keycloak': 'single sign-on for apps; Red Hat build of Keycloak',
+  'OpenLDAP': 'an LDAP server; IdM uses 389 Directory Server instead',
+  'Samba': 'file sharing and AD compatibility, not the base of IdM',
+  'controller': 'automation controller, once called Tower',
+  'hub': 'automation hub: where certified collections are shared',
+  'mesh': 'automation mesh: spreads job execution across nodes',
+  'navigator': 'content navigator: a text UI to run and inspect content',
+  'Dev Spaces': 'ready dev workspaces in the browser (was CodeReady Workspaces)',
+  'Local': 'OpenShift Local: a small cluster on a laptop (was CodeReady Containers)',
+  'Pipelines': 'OpenShift Pipelines: CI/CD built on Tekton',
+  'GitOps': 'OpenShift GitOps: built on Argo CD',
+  'Quarkus': 'a Kubernetes-native Java framework: fast start, low memory',
+  'pwd': 'prints the working directory',
+  'whoami': 'prints your Linux user name',
+  'ls': 'lists files',
+  'hostname': "prints the machine's name",
+  'getenforce': 'prints the SELinux mode, one word',
+  'sestatus': 'prints a full SELinux status report',
+  'uname': 'prints kernel and system information',
+  'systemctl status': 'shows whether a service is loaded and running',
+  'journalctl': 'reads the systemd journal (logs)',
+  'uptime': 'shows how long the system has run and its load',
+  'ps aux': 'lists every process',
+  'dmesg': 'shows kernel messages only',
+  'last': 'lists past logins',
+  'podman ps': 'lists running containers',
+  'podman images': 'lists local images',
+  'podman inspect': 'prints full details of a container or image as JSON',
+  'oc get pods': 'lists pods with READY, STATUS and RESTARTS',
+  'skopeo inspect': 'prints details of an image in a registry, as JSON',
+  'oc get nodes': 'lists cluster nodes with STATUS, ROLES and VERSION',
+  'oc status': 'summarises the current project',
+  'oc whoami': 'prints your cluster user',
+  'df -h': 'free space per mounted filesystem',
+  'du -sh': 'space one folder uses',
+  'free -h': 'memory use',
+  'lsblk': 'lists block devices and partitions',
+  'vmstat': 'process, memory and CPU statistics',
+  'dnf repolist': 'lists enabled repositories',
+  'rpm -qa': 'lists every installed package',
+  'dnf history': 'lists past dnf transactions',
+  'dnf list': 'lists available and installed packages',
+  'rpm -q <pkg>': 'prints one installed package as name-version-release.arch',
+  'rpm -V <pkg>': "checks a package's files; prints nothing if unchanged",
+  'tuned-adm': 'shows and switches TuneD profiles',
+  'sysctl': 'reads and sets kernel parameters',
+  'chronyc tracking': 'shows how well the clock is synced',
+  'timedatectl': 'shows and sets the time, time zone and NTP on/off',
+  'date': 'prints the date and time',
+  'hwclock': 'reads the hardware clock',
+  'ss -tlnp': 'lists listening TCP ports and their processes',
+  'nmcli': 'manages network connections (NetworkManager)',
+  'ansible-playbook': 'runs playbooks and ends with a PLAY RECAP',
+  'ansible-doc': 'shows module documentation',
+  'ansible-vault': 'encrypts and decrypts files',
+  'ansible-galaxy': 'installs roles and collections',
+  'RHACS': 'Advanced Cluster Security: image and runtime policy for Kubernetes',
+  'RHACM': 'Advanced Cluster Management: many clusters, one place',
+  'JBoss EAP': 'a full Jakarta EE app server, not tuned for fast start',
+  'OpenJDK': 'the Java runtime itself, not a framework',
+  'OpenShift Virtualization': 'VMs next to containers on OpenShift',
+  'OpenShift Local': 'a small OpenShift cluster on a laptop',
+  'Developer Hub': 'an internal developer portal, based on Backstage',
+  'RHEL image mode': 'build and update RHEL as a container image (bootc)',
+  'automation hub': 'the place to share certified Ansible content',
+  'automation mesh': 'spreads Ansible job execution across nodes',
+  'Event-Driven Ansible': 'runs automation when an event arrives',
+};
+
+/* =====================================================================
+   CORE CONSTANTS  (see MECHANICS.md)
+   ===================================================================== */
+const W = 640, H = 376, T = 32, HUD = 56;
+const GOAL_ROW = 0, MEDIAN_ROW = 4, START_ROW = 9;
+const isRiver = r => r >= 1 && r <= 3;
+const isRoad = r => r >= 5 && r <= 8;
+const rowY = r => HUD + r * T;
+const GATES = [32, 192, 352, 512];           // left edge of each gate, 96 px wide
+const GATE_W = 96;
+const gateAt = x => GATES.findIndex(g => x >= g + 4 && x <= g + GATE_W - 4);
+const MARGIN = 160, LOOP = W + 2 * MARGIN;
+const wrapX = x => ((x + MARGIN) % LOOP + LOOP) % LOOP - MARGIN;
+const MECH = {
+  hopTime: 0.12, holdRepeat: 0.22, crossTime: 30, levelEvery: 3, speedStep: 0.15, maxSpeedMult: 1.6,
+  hitHalf: 10, dieAnim: 1.2, invAfterSpawn: 1.0, invAfterShield: 1.5,
+  // after an answer play stops and the fact card holds: Enter moves on after the min, or it moves on by itself after the auto time
+  revealOk: 7, revealOkMin: 0.6, revealWrong: 20, revealWrongMin: 1.5, cardAuto: 15, cardMin: 0.8,
+  comebackGap: 3, survivalMisses: 3, passPct: 75,
+  diveCycle: 7, diveUp: 4, diveSink: 4.8, diveRise: 6.6,
+  pickupEvery: [7, 11], pickupLife: 9, clockBonus: 10, maxTimer: 45,
+  pts: { hop: 10, correct: 250, comeback: 125, wrong: 100, timeBonus: 10, streak: 50, token: 50, power: 25, lifeBonus: 500, perfect: 1000 },
+  extraLifeAt: 5000, virusLevel: 3, virusSpeed: 50,
+};
+const LANE_DEFS = [
+  { row: 1, kind: 'log',   dir:  1, speed: 44,  len: 3,   count: 4 },
+  { row: 2, kind: 'crate', dir: -1, speed: 54,  len: 3,   count: 4 },
+  { row: 3, kind: 'log',   dir:  1, speed: 30,  len: 4,   count: 3 },
+  { row: 5, kind: 'drone', dir:  1, speed: 118, len: 1,   count: 2 },
+  { row: 6, kind: 'truck', dir: -1, speed: 46,  len: 2.5, count: 3 },
+  { row: 7, kind: 'car',   dir:  1, speed: 72,  len: 1,   count: 3 },
+  { row: 8, kind: 'bug',   dir: -1, speed: 36,  len: 1,   count: 4 },
+];
+const MODES = [
+  { id: 'arcade',   name: 'ARCADE',      desc: () => GAME_CONFIG.arcadeQuestions + ' QUESTIONS - 3 LIVES' },
+  { id: 'daily',    name: 'DAILY FIVE',  desc: () => "TODAY'S " + GAME_CONFIG.dailyQuestions + " - SAME FOR EVERYONE" },
+  { id: 'survival', name: 'SURVIVAL',    desc: () => 'ENDLESS - ' + MECH.survivalMisses + ' MISSES END IT' },
+];
+const DIRS = ['up', 'down', 'left', 'right'];
+
+const params = new URLSearchParams(location.search);
+const MODE_SELFTEST = params.has('selftest');
+const MODE_SHOT = params.has('shot');
+const HEADLESS = MODE_SELFTEST || MODE_SHOT;
+
+/* ---------- random ---------- */
+function makeRng(s) {
+  let a = s >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+let rnd = makeRng(HEADLESS ? 20261214 : (Date.now() ^ (Math.random() * 1e9)));
+const rr = (a, b) => a + rnd() * (b - a);
+const rint = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+function shuffle(a, r = rnd) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
+/* ---------- storage ---------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+const settings = Object.assign({ music: true, sfx: true, mode: 0 }, store.get('podhopper.settings', {}));
+const saveSettings = () => store.set('podhopper.settings', settings);
+// Light mode (L) and Pause motion (R). Until the player picks, the system settings decide:
+// prefers-color-scheme: light turns light mode on, prefers-reduced-motion: reduce turns Pause motion on.
+// ?theme=light|dark and ?motion=paused|on force them (the headless checks stay dark with motion unless asked).
+const mq = q => { try { return !!(window.matchMedia && window.matchMedia(q).matches); } catch (e) { return false; } };
+const THEME_Q = '(prefers-color-scheme: light)', MOTION_Q = '(prefers-reduced-motion: reduce)';
+const pickLight = () => params.has('theme') ? params.get('theme') === 'light' : HEADLESS ? false : typeof settings.light === 'boolean' ? settings.light : mq(THEME_Q);
+const pickCalm = () => params.has('motion') ? params.get('motion') === 'paused' : HEADLESS ? false : typeof settings.calm === 'boolean' ? settings.calm : mq(MOTION_Q);
+let light = pickLight(), calm = pickCalm();
+document.documentElement.classList.toggle('light', light);
+function deviceId() { let d = store.get('podhopper.device', null); if (!d) { d = 'dev-' + Math.random().toString(36).slice(2, 10); store.set('podhopper.device', d); } return d; }
+const loadScores = () => store.get('podhopper.scores', []);
+const saveScores = s => store.set('podhopper.scores', s);
+function topScores(mode, n = 10) { return loadScores().filter(s => (s.mode || 'arcade') === mode).sort((a, b) => b.score - a.score).slice(0, n); }
+
+/* =====================================================================
+   PIXEL FONT 5x7 (original glyph set)
+   ===================================================================== */
+const FONT_SRC = {
+' ':'00000000000000','A':'0e1111111f1111','B':'1e11111e11111e','C':'0e11101010110e','D':'1c12111111121c','E':'1f10101e10101f',
+'F':'1f10101e101010','G':'0e11101711110f','H':'1111111f111111','I':'0e04040404040e','J':'0702020202120c','K':'11121418141211',
+'L':'1010101010101f','M':'111b1515111111','N':'11111915131111','O':'0e11111111110e','P':'1e11111e101010','Q':'0e11111115120d',
+'R':'1e11111e141211','S':'0f10100e01011e','T':'1f040404040404','U':'1111111111110e','V':'11111111110a04','W':'1111111515150a',
+'X':'11110a040a1111','Y':'1111110a040404','Z':'1f01020408101f',
+'0':'0e11131519110e','1':'040c040404040e','2':'0e11010204081f','3':'1f02040201110e','4':'02060a121f0202','5':'1f101e0101110e',
+'6':'0608101e11110e','7':'1f010204080808','8':'0e11110e11110e','9':'0e11110f01020c',
+'a':'00000e010f110f','b':'1010161911111e','c':'00000e1010110e','d':'01010d1311110f','e':'00000e111f100e','f':'0609081c080808',
+'g':'00000f11110f010e','h':'10101619111111','i':'04000c0404040e','j':'020006020202120c','k':'10101214181412','l':'0c04040404040e',
+'m':'00001a15151111','n':'00001619111111','o':'00000e1111110e','p':'00001e11111e1010','q':'00000f11110f0101','r':'00001619101010',
+'s':'00000e100e011e','t':'08081c08080906','u':'0000111111130d','v':'00001111110a04','w':'0000111115150a','x':'0000110a040a11',
+'y':'00001111110f010e','z':'00001f0204081f',
+'.':'00000000000c0c',',':'000000000c0408','!':'04040404040004','?':'0e110102040004',':':'000c0c000c0c00',';':'000c0c000c0408',
+"'":'0c040800000000','"':'0a0a0000000000','-':'0000001f000000','+':'0004041f040400','/':'00010204081000','(':'02040808080402',
+')':'08040202020408','%':'18190204081303','&':'0c12140815120d','=':'00001f001f0000','<':'02040810080402','>':'08040201020408',
+'_':'0000000000001f','*':'0004150e150400','#':'0a0a1f0a1f0a0a','@':'0e11010d15150e','[':'0e08080808080e',']':'0e02020202020e',
+'$':'040f140e051e04','~':'000a1f1f0e0400','^':'040e1504040404','|':'04040404150e04','{':'0004081f080400','}':'0004021f020400',
+'`':'070504041c1c00',
+};
+const GLYPHS = {};
+for (const ch in FONT_SRC) { const s = FONT_SRC[ch], g = []; for (let i = 0; i < s.length / 2; i++) g.push(parseInt(s.substr(i * 2, 2), 16)); GLYPHS[ch] = g; }
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+/* Light mode is its own palette, not a filter: each colour the game draws with has a light-mode partner.
+   INK: text colours, dark enough for WCAG AA (4.5:1) on the light panels and HUD. FILL: panels, overlays, HUD
+   and the daytime playfield. EDGE: panel borders. Colours not listed (cars, logs, sprites) stay as they are. */
+const INK_LIGHT = {
+  '#fff': '#14182b', '#ffffff': '#14182b', '#ffd23f': '#7a4d00', '#7fe0ff': '#005b78', '#7dff8a': '#16622a', '#b9ffbf': '#16622a',
+  '#ff7070': '#b00000', '#ffb0b0': '#9a1a1a', '#ffd0d0': '#8a2a2a', '#ffd0a0': '#8a4a00', '#ff9090': '#a31515', '#ff9f43': '#8f4300',
+  '#e48cff': '#6d2a8c', '#c9cde0': '#3a4060', '#7f8bbd': '#46507a', '#8d97c4': '#46507a', '#9aa3c9': '#46507a', '#59607e': '#4f5675',
+  '#555a6a': '#5d6272', '#ff4d6d': '#c4173b', '#ff5050': '#b00000', '#d6dbe8': '#454b63', '#e0945a': '#8a4a1a', '#000': '#ffffff',
+};
+const FILL_LIGHT = {
+  'rgba(5,6,13,0.62)': 'rgba(238,241,248,0.84)', 'rgba(5,6,13,0.55)': 'rgba(238,241,248,0.8)', 'rgba(5,6,13,0.6)': 'rgba(238,241,248,0.82)',
+  'rgba(5,6,13,0.65)': 'rgba(238,241,248,0.85)', 'rgba(5,6,13,0.8)': 'rgba(250,251,255,0.95)', 'rgba(8,10,26,0.92)': 'rgba(250,251,255,0.96)',
+  'rgba(5,6,20,0.85)': 'rgba(250,251,255,0.93)', '#1a1a22': '#d8dae2', '#2b3560': '#c3cbe6', '#3a4a8a': '#a9b6e6', '#1c2240': '#d5dbec',
+  // the daytime playfield
+  '#0b0f1e': '#eef1f8', '#262b40': '#a9afc4', '#323852': '#bcc2d6', '#2d3349': '#b3b9ce', '#141827': '#8a90a6',
+  '#1a4796': '#3f86d6', '#1c4fa3': '#4590de', '#2458b3': '#5aa0e8', '#4f8fe6': '#9ccaf5', '#2f69c4': '#6aa8ec',
+  '#2f8f3a': '#55b85e', '#277a31': '#469e4f', '#3aa547': '#6cc874', '#5b6070': '#9aa0b0', '#7a8092': '#c0c5d2',
+  '#2a2a33': '#6a6d7a', '#33333e': '#757885', '#24242c': '#5f6270', '#c9c39a': '#f2eccc',
+  '#6b6f80': '#c9ccd6', '#5a5e6e': '#b0b4c0', '#8a8fa3': '#dfe2ea',
+};
+const EDGE_LIGHT = { '#7fe0ff': '#0a6f92', '#ffd23f': '#8a5a00', '#7dff8a': '#16622a', '#ff7070': '#b00000', '#ff4d6d': '#c4173b', '#59607e': '#5d6482' };
+let noMap = false;
+const ink = c => (light && !noMap && c && INK_LIGHT[c]) || c;
+const fill = c => (light && FILL_LIGHT[c]) || c;
+const edge = c => (light && EDGE_LIGHT[c]) || c;
+const tcache = new Map();
+function textCanvas(str, color, scale) {
+  const key = str + '\u0001' + color + '\u0001' + scale;
+  let c = tcache.get(key);
+  if (c) return c;
+  if (tcache.size > 700) tcache.clear();
+  c = mkCanvas(Math.max(1, str.length * 6 * scale), 8 * scale);
+  const x = c.getContext('2d');
+  x.fillStyle = color;
+  for (let i = 0; i < str.length; i++) {
+    const g = GLYPHS[str[i]] || GLYPHS['?'];
+    for (let r = 0; r < g.length; r++) { const b = g[r]; if (!b) continue; for (let col = 0; col < 5; col++) if (b & (16 >> col)) x.fillRect((i * 6 + col) * scale, r * scale, scale, scale); }
+  }
+  tcache.set(key, c);
+  return c;
+}
+const textW = (s, scale = 1) => String(s).length * 6 * scale - scale;
+function text(str, x, y, color = '#fff', scale = 1, align = 'left', shadow = '#000') {
+  str = String(str);
+  color = ink(color); if (shadow) shadow = ink(shadow);
+  const w = textW(str, scale);
+  if (align === 'center') x = Math.round(x - w / 2); else if (align === 'right') x = Math.round(x - w);
+  x = Math.round(x); y = Math.round(y);
+  if (shadow) ctx.drawImage(textCanvas(str, shadow, scale), x + Math.max(1, scale >> 1), y + Math.max(1, scale >> 1));
+  ctx.drawImage(textCanvas(str, color, scale), x, y);
+  return w;
+}
+// Text in fixed colours on art that is the same in both themes (a gate sign in How to play, the logo panel).
+function textFixed(...a) { noMap = true; try { return text(...a); } finally { noMap = false; } }
+function gradText(str, x, y, scale, stops, outline) {
+  const key = 'G' + str + scale + stops.join();
+  let c = tcache.get(key);
+  if (!c) {
+    const base = textCanvas(str, '#fff', scale);
+    c = mkCanvas(base.width + 8, base.height + 8);
+    const g = c.getContext('2d');
+    // outline
+    const o = textCanvas(str, outline, scale);
+    for (const [dx, dy] of [[0,0],[2,0],[4,0],[0,2],[4,2],[0,4],[2,4],[4,4],[2,6],[4,6],[0,6]]) g.drawImage(o, dx, dy);
+    const inner = mkCanvas(base.width, base.height), ig = inner.getContext('2d');
+    ig.drawImage(base, 0, 0);
+    ig.globalCompositeOperation = 'source-in';
+    const gr = ig.createLinearGradient(0, 0, 0, base.height);
+    stops.forEach((s, i) => gr.addColorStop(i / (stops.length - 1), s));
+    ig.fillStyle = gr; ig.fillRect(0, 0, base.width, base.height);
+    g.drawImage(inner, 2, 2);
+    tcache.set(key, c);
+  }
+  ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y));
+}
+function wrapWords(str, maxChars) {
+  const words = String(str).split(' '), lines = [];
+  let cur = '';
+  for (const w of words) {
+    if (!cur.length) cur = w;
+    else if ((cur + ' ' + w).length <= maxChars) cur += ' ' + w;
+    else { lines.push(cur); cur = w; }
+  }
+  if (cur.length) lines.push(cur);
+  return lines;
+}
+
+/* =====================================================================
+   SPRITES (original pixel art)
+   ===================================================================== */
+const PAL = { X:'#ee0000', K:'#151515', k:'#140c1c', R:'#ee0000', H:'#ff5a4a', d:'#151515', s:'#f2c18d', e:'#140c1c', p:'#f29a8f', m:'#8a3a2a',
+  b:'#1f4fa8', B:'#3a7bea', g:'#2b2f45', w:'#ffffff', G:'#b03bd1', l:'#e48cff', h:'#5a2070', r:'#ff4040' };
+function sprite(rows) {
+  const h = rows.length, w = rows[0].length, c = mkCanvas(w, h), x = c.getContext('2d');
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const ch = rows[j][i]; if (PAL[ch]) { x.fillStyle = PAL[ch]; x.fillRect(i, j, 1, 1); } }
+  return c;
+}
+const HERO_TOP = [
+"................",
+".....kkkkkk.....",
+"....kRRRRRRk....",
+"....kRHRRRRk....",
+"...kkddddddkk...",
+"..kRRRRRRRRRRk..",
+"...kksssssskk...",
+"....ksessesk....",
+"....kpsssspk....",
+"....kssmmssk....",
+".....kkkkkk.....",
+];
+const SPR = {
+  hero: sprite(HERO_TOP.concat([
+"....kbBBBBbk....",
+"...ksbBBBBbsk...",
+"...kkbBBBBbkk...",
+"....kgk..kgk....",
+"....kkk..kkk....",
+  ])),
+  heroHop: sprite(HERO_TOP.concat([
+"....kbBBBBbk....",
+"..sskbBBBBbkss..",
+"...kkbBBBBbkk...",
+"...kgk....kgk...",
+"...kkk....kkk...",
+  ])),
+  bug: sprite([
+"....k.....k.....",
+".....k...k......",
+"...kkkkkkkk.kk..",
+"..kGGGGGGGGkhhk.",
+".kGlGGGkGGGkhrhk",
+".kGGGGGkGGGkhhhk",
+".kGlGGGkGGGkhrhk",
+"..kGGGGGGGGkhhk.",
+"...kkkkkkkk.kk..",
+".....k...k......",
+"....k.....k.....",
+  ]),
+  bug2: sprite([
+"...k.......k....",
+"....k.....k.....",
+"...kkkkkkkk.kk..",
+"..kGGGGGGGGkhhk.",
+".kGlGGGkGGGkhrhk",
+".kGGGGGkGGGkhhhk",
+".kGlGGGkGGGkhrhk",
+"..kGGGGGGGGkhhk.",
+"...kkkkkkkk.kk..",
+"....k.....k.....",
+"...k.......k....",
+  ]),
+};
+function drawSprite(spr, x, y, scale = 2, flip = false) {
+  const w = spr.width * scale, h = spr.height * scale;
+  x = Math.round(x); y = Math.round(y);
+  if (flip) { ctx.save(); ctx.translate(x + w, y); ctx.scale(-1, 1); ctx.drawImage(spr, 0, 0, w, h); ctx.restore(); }
+  else ctx.drawImage(spr, x, y, w, h);
+}
+function pcircle(cx, cy, r, color) {
+  ctx.fillStyle = color;
+  for (let dy = -r; dy <= r; dy++) { const dx = Math.floor(Math.sqrt(r * r - dy * dy) + 0.35); ctx.fillRect(Math.round(cx - dx), Math.round(cy + dy), dx * 2 + 1, 1); }
+}
+function pring(cx, cy, r, color) {
+  ctx.fillStyle = color;
+  const n = Math.max(12, Math.floor(r * 6));
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; ctx.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), 1, 1); }
+}
+function rect(x, y, w, h, c) { ctx.fillStyle = fill(c); ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function panel(x, y, w, h, border = '#7fe0ff') {
+  border = edge(border);
+  rect(x, y, w, h, 'rgba(8,10,26,0.92)');
+  rect(x, y, w, 2, border); rect(x, y + h - 2, w, 2, border); rect(x, y, 2, h, border); rect(x + w - 2, y, 2, h, border);
+  rect(x + 4, y + 4, w - 8, 1, '#2b3560'); rect(x + 4, y + h - 5, w - 8, 1, '#2b3560');
+}
+
+/* =====================================================================
+   AUDIO: chiptune music + sound effects on separate channels
+   ===================================================================== */
+const NOTE_BASE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+function midi(n) { const m = /^([A-G])(#|b)?(-?\d)$/.exec(n); return NOTE_BASE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (+m[3] + 1) * 12; }
+const mfreq = m => 440 * Math.pow(2, (m - 69) / 12);
+function chord(name) {
+  const m = /^([A-G])(#?)(m?)$/.exec(name);
+  const root = NOTE_BASE[m[1]] + (m[2] ? 1 : 0);
+  return { bass: root + 36, arp: root + 60, tones: m[3] ? [0, 3, 7, 12] : [0, 4, 7, 12] };
+}
+function makeSong(bpm, chords, lead, drums, leadVol, arp) {
+  const L = lead.replace(/\|/g, ' ').trim().split(/\s+/);
+  const C = chords.split(' ').map(chord);
+  if (L.length !== C.length * 8) console.warn('song length mismatch', L.length, C.length);
+  return { bpm, chords: C, lead: L, len: L.length, drums, leadVol, arp };
+}
+const SONGS = {
+  title: makeSong(104, 'C G Am F C G F G',
+    'E5 - G5 - C6 - B5 G5 | D5 - G5 - B5 - A5 G5 | C5 - E5 - A5 - G5 E5 | F5 - A5 - C6 - - - |' +
+    'G5 - E5 - C5 - E5 G5 | B5 - A5 - G5 - D5 - | A5 - G5 - F5 - E5 F5 | D5 - - - G4 - B4 D5',
+    'k.h.k.h.', 0.09, true),
+  game: makeSong(140, 'Am F C G Am F G E F G Em Am F G C E',
+    'A4 . C5 E5 A5 - G5 E5 | F5 - E5 C5 A4 - C5 . | E5 . G5 E5 C5 D5 E5 G5 | D5 - - B4 G4 - B4 D5 |' +
+    'A4 C5 E5 A5 C6 - B5 A5 | A5 G5 F5 - C5 - F5 A5 | G5 - D5 - B4 D5 G5 B5 | G#5 - E5 - B4 - G#4 - |' +
+    'C6 - A5 - F5 - A5 C6 | B5 - G5 - D5 - G5 B5 | B5 A5 G5 - E5 - G5 B5 | A5 - E5 - C5 - E5 A5 |' +
+    'F5 G5 A5 - C6 - A5 F5 | G5 A5 B5 - D6 - B5 G5 | E5 G5 C6 - G5 E5 C5 E5 | G#5 - B5 - E6 - - .',
+    'khshkksh', 0.11, true),
+};
+const Snd = {
+  ctx: null, master: null, mus: null, fx: null, noise: null, pulse: null,
+  song: null, want: null, step: 0, nextT: 0, tempoMul: 1, quiet: false, musTarget: 0, fxTarget: 0,
+  init() {
+    if (MODE_SHOT) return;
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { this.ctx = new AC(); } catch (e) { return; }
+    const c = this.ctx;
+    this.master = c.createGain(); this.master.gain.value = 0.55;
+    const comp = c.createDynamicsCompressor(); this.master.connect(comp); comp.connect(c.destination);
+    this.mus = c.createGain(); this.fx = c.createGain();
+    this.mus.gain.value = 0; this.fx.gain.value = 0;
+    this.mus.connect(this.master); this.fx.connect(this.master);
+    const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    this.noise = b;
+    const N = 32, re = new Float32Array(N), im = new Float32Array(N);
+    for (let n = 1; n < N; n++) re[n] = (2 / (n * Math.PI)) * Math.sin(n * Math.PI * 0.25);
+    this.pulse = c.createPeriodicWave(re, im);
+    this.apply();
+    setInterval(() => this.schedule(), 25);
+    const w = this.want; this.want = null; this.play(w);
+  },
+  apply() {
+    this.musTarget = settings.music && !this.hushed ? 0.42 : 0;
+    this.fxTarget = settings.sfx && !this.hushed ? 0.8 : 0;
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (const [g, v] of [[this.mus, this.musTarget], [this.fx, this.fxTarget]]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(v, t, 0.03); }
+  },
+  hush(v) { this.hushed = !!v; this.apply(); }, // the attract demo plays silently; hush saves nothing
+  play(name) {
+    if (this.want === name && this.song) return;
+    this.want = name;
+    if (!this.ctx) return;
+    this.song = name ? SONGS[name] : null;
+    this.step = 0; this.nextT = this.ctx.currentTime + 0.08;
+  },
+  schedule() {
+    const c = this.ctx; if (!c || !this.song || c.state !== 'running') return;
+    const s = this.song, d = 60 / (s.bpm * this.tempoMul) / 2;
+    if (this.nextT < c.currentTime - 0.2) this.nextT = c.currentTime + 0.05;
+    while (this.nextT < c.currentTime + 0.15) {
+      this.playStep(s, this.step, this.nextT, d);
+      this.nextT += d; this.step = (this.step + 1) % s.len;
+    }
+  },
+  playStep(s, i, t, d) {
+    const bar = Math.floor(i / 8), pos = i % 8, ch = s.chords[bar];
+    const tok = s.lead[i];
+    if (tok !== '-' && tok !== '.') {
+      let n = 1; while (n < 8 && s.lead[(i + n) % s.len] === '-') n++;
+      this.tone(mfreq(midi(tok)), t, d * n * 0.9, 'square', s.leadVol, this.mus);
+    }
+    this.tone(mfreq(ch.bass + (pos % 2 ? 12 : 0)), t, d * 0.8, 'triangle', 0.32, this.mus);
+    if (s.arp) for (let k = 0; k < 2; k++) this.tone(mfreq(ch.arp + ch.tones[(pos * 2 + k) % 4]), t + k * d / 2, d * 0.4, 'pulse', 0.045, this.mus);
+    const dr = s.drums[pos];
+    if (dr === 'k') this.kick(t, this.mus);
+    if (dr === 's') this.snare(t, this.mus);
+    if (dr === 'h' || dr === 's') this.hat(t + (dr === 's' ? d / 2 : 0), this.mus);
+  },
+  tone(f, t, dur, type, vol, dest, slide) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    if (type === 'pulse') o.setPeriodicWave(this.pulse); else o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol * 0.55), t + dur * 0.6);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.03);
+  },
+  noiseHit(t, dur, vol, ftype, freq, dest, freqEnd) {
+    const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.noise; f.type = ftype; f.frequency.setValueAtTime(freq, t);
+    if (freqEnd) f.frequency.exponentialRampToValueAtTime(freqEnd, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(dest); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+  },
+  kick(t, d) { this.tone(160, t, 0.13, 'sine', 0.7, d, 42); },
+  snare(t, d) { this.noiseHit(t, 0.13, 0.28, 'highpass', 1200, d); this.tone(210, t, 0.07, 'triangle', 0.15, d, 150); },
+  hat(t, d) { this.noiseHit(t, 0.035, 0.09, 'highpass', 7000, d); },
+  seq(notes, step, type, vol, start = 0, last = 1) {
+    const t0 = this.ctx.currentTime + 0.01 + start;
+    notes.forEach((n, i) => { if (n) this.tone(n, t0 + i * step, (i === notes.length - 1 ? last : 1) * step * 1.2, type, vol, this.fx); });
+  },
+  sfx(name) {
+    if (!this.ctx || this.quiet) return;
+    const t = this.ctx.currentTime + 0.005, fx = this.fx;
+    switch (name) {
+      case 'hop': this.tone(420, t, 0.07, 'square', 0.12, fx, 860); break;
+      case 'bump': this.tone(170, t, 0.1, 'square', 0.16, fx, 80); break;
+      case 'splash': this.noiseHit(t, 0.5, 0.4, 'bandpass', 2200, fx, 250); this.tone(700, t, 0.25, 'sine', 0.12, fx, 180); break;
+      case 'crash': this.noiseHit(t, 0.35, 0.5, 'lowpass', 3000, fx, 150); this.tone(240, t, 0.3, 'square', 0.15, fx, 50); break;
+      case 'time': this.seq([440, 349, 262], 0.14, 'square', 0.14, 0, 3); break;
+      case 'token': this.tone(988, t, 0.06, 'square', 0.12, fx); this.tone(1319, t + 0.06, 0.2, 'square', 0.12, fx); break;
+      case 'power': this.seq([523, 659, 784, 1047, 1319], 0.05, 'pulse', 0.16); break;
+      case 'shield': this.noiseHit(t, 0.25, 0.3, 'highpass', 3000, fx); this.tone(1400, t, 0.3, 'square', 0.1, fx, 250); break;
+      case 'correct': this.seq([523, 659, 784, 1047, 784, 1047, 1319], 0.07, 'square', 0.12, 0, 3); break;
+      case 'wrong': this.tone(311, t, 0.2, 'sawtooth', 0.12, fx); this.tone(233, t + 0.22, 0.5, 'sawtooth', 0.12, fx, 160); break;
+      case 'tick': this.tone(1500, t, 0.035, 'square', 0.06, fx); break;
+      case 'levelup': this.seq([392, 523, 659, 784, 0, 659, 784, 1047], 0.07, 'pulse', 0.16, 0, 4); break;
+      case 'extralife': this.seq([659, 784, 1319, 1047, 1175, 1568], 0.06, 'square', 0.12, 0, 3); break;
+      case 'gameover': this.seq([784, 740, 698, 659, 0, 523, 0, 392, 262], 0.13, 'square', 0.13, 0, 4); break;
+      case 'clear': this.seq([523, 523, 523, 659, 0, 523, 659, 784, 0, 1047, 988, 1047], 0.1, 'square', 0.13, 0, 5); break;
+      case 'select': this.tone(660, t, 0.05, 'square', 0.1, fx); this.tone(990, t + 0.05, 0.09, 'square', 0.1, fx); break;
+      case 'move': this.tone(520, t, 0.035, 'square', 0.08, fx); break;
+      case 'type': this.tone(880, t, 0.03, 'square', 0.07, fx); break;
+    }
+  },
+};
+const sfx = n => Snd.sfx(n);
+function gsfx(n) { if (G && !G.demo) Snd.sfx(n); }
+
+/* =====================================================================
+   GAME STATE
+   ===================================================================== */
+let state = 'title', stateT = 0, titlePage = 0, titlePageT = 0;
+let G = null, toastMsg = null, lastError = null, idleT = 0;
+let nameBuf = [], nameCur = 0, lastEntryId = null, resetArmed = 0, pauseHelp = false;
+let bg = null;
+const hudLog = new Set();
+const curMode = () => MODES[settings.mode] || MODES[0];
+
+function newGame(demo, modeId) {
+  const mode = modeId || (demo ? 'arcade' : curMode().id);
+  const qs = pickQuestions(mode);
+  G = {
+    demo, mode, qs, qi: 0, total: mode === 'survival' ? Infinity : qs.length, misses: 0, cardLevel: 0, card: null, aim: null, quit: false,
+    score: 0, lives: GAME_CONFIG.startLives, level: 1, correct: 0, answered: 0, streak: 0, bestStreak: 0, extraGiven: false,
+    lanes: [], laneByRow: {}, pickups: [], particles: [], floaters: [], time: 0, timer: MECH.crossTime,
+    phase: 'run', phaseT: 0, banner: null, gate: ['open', 'open', 'open', 'open'], answers: [], correctGate: 0,
+    hintUsed: false, nextPickup: rr(4, 7), virus: null, deaths: 0, shake: 0, hops: 0, log: [], buffer: null,
+    repeatT: 0, bonus: 0, cleared: false, recovered: 0, comesBack: false, end: null, resPage: 0, lastTickSec: 99, revealOk: false, revealPts: 0,
+  };
+  buildLanes();
+  setupQuestion();
+  resetPlayer();
+}
+// Questions come in level order: level 1 (what it's for) first, level 4 (the customer says) last,
+// so the questions get harder as the traffic speeds up. Each level has its own pool.
+function levelPools(r) { const p = [null, [], [], [], []]; for (const q of shuffle(QUESTIONS.slice(), r)) p[q.l].push(q); return p; }
+function pickQuestions(mode) {
+  if (mode === 'daily') {
+    const qr = makeRng(hashStr('pod-hopper-daily-' + todayStr())), p = levelPools(qr);
+    const extra = rint2(qr, 3, 4);
+    const qs = [p[1][0], p[2][0], p[3][0], p[4][0], p[extra][1]].sort((a, b) => a.l - b.l);
+    return qs.map(q => ({ ...q, order: shuffle([q.a, ...q.w], qr) }));
+  }
+  const p = levelPools(rnd), per = Math.round(GAME_CONFIG.arcadeQuestions / 4);
+  const first = [1, 2, 3, 4].flatMap(l => p[l].splice(0, per));
+  if (mode === 'survival') return first.concat(shuffle([1, 2, 3, 4].flatMap(l => p[l])));
+  return first;
+}
+const speedMult = lvl => Math.min(MECH.maxSpeedMult, 1 + MECH.speedStep * (lvl - 1));
+function buildLanes() {
+  const variants = { crate: ['#2f7fd1', '#d13b3b', '#e0a020', '#2fae6a'], car: ['#20c0b0', '#f08a24', '#9a5cf0'], log: ['[INFO]', '[WARN]', '[ERR]', '[OK]', '[DEBUG]'] };
+  for (const d of LANE_DEFS) {
+    const lane = { ...d, v: 0, objs: [] };
+    const w = Math.round(d.len * T), s = LOOP / d.count;
+    for (let i = 0; i < d.count; i++) {
+      const jitter = rnd() * Math.max(0, s - w - 40) * 0.6;
+      lane.objs.push({ x: wrapX(-MARGIN + i * s + jitter), w, phase: rnd() * MECH.diveCycle, dive: false,
+        color: variants.crate[i % 4], car: variants.car[i % 3], label: variants.log[rint(0, 4)], seed: rnd() });
+    }
+    G.lanes.push(lane); G.laneByRow[d.row] = lane;
+  }
+  applyLevel();
+}
+function applyLevel() {
+  const m = speedMult(G.level);
+  for (const l of G.lanes) {
+    l.v = l.dir * l.speed * m;
+    if (l.kind === 'crate') l.objs.forEach((o, i) => o.dive = i === 0 || (G.level >= 3 && i === 2));
+  }
+  if (G.level >= MECH.virusLevel && !G.virus) G.virus = { x: 40, dir: 1 };
+  Snd.tempoMul = G.demo ? 1 : 1 + (G.level - 1) * 0.04;
+}
+function setupQuestion() {
+  const q = G.qs[G.qi % G.qs.length];
+  G.q = q;
+  G.answers = q.order ? q.order.slice() : shuffle([q.a, ...q.w]);
+  G.correctGate = G.answers.indexOf(q.a);
+  G.gate = ['open', 'open', 'open', 'open'];
+  G.hintUsed = false;
+  // The opening card of each level: its name and what you'll learn in it. Play waits until it is read.
+  if (!G.demo && q.l > G.cardLevel) { G.cardLevel = q.l; G.card = q.l; G.phase = 'card'; G.phaseT = 0; }
+}
+function resetPlayer() {
+  G.p = { x: 304, row: START_ROW, hop: null, face: 1, alive: true, deadT: 0, death: null, shield: G.p ? G.p.shield : 0, inv: MECH.invAfterSpawn, best: START_ROW, bump: 0 };
+  G.timer = MECH.crossTime; G.lastTickSec = 99; G.buffer = null;
+}
+function addScore(n) {
+  G.score += n;
+  if (!G.extraGiven && G.score >= MECH.extraLifeAt) {
+    G.extraGiven = true;
+    if (G.lives < GAME_CONFIG.maxLives) { G.lives++; gsfx('extralife'); G.banner = { text: 'EXTRA LIFE!', sub: 'You reached ' + MECH.extraLifeAt + ' points', t: 2, c: '#ff4d6d' }; }
+  }
+}
+function floater(x, y, txt, c = '#fff', scale = 1) { G.floaters.push({ x, y, txt, c, scale, t: 0, life: 1.2 }); }
+function burst(x, y, n, colors, spd = 80, grav = 120) {
+  if (calm) return; // Pause motion: no confetti or debris
+  for (let i = 0; i < n; i++) { const a = rnd() * Math.PI * 2, v = rr(spd * 0.3, spd); G.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - spd * 0.3, g: grav, t: 0, life: rr(0.5, 1.1), c: colors[i % colors.length], s: rnd() < 0.5 ? 2 : 1 }); }
+}
+
+/* ---------- lane queries ---------- */
+function diveState(o, t) {
+  if (!o.dive) return 'up';
+  const c = ((t + o.phase) % MECH.diveCycle + MECH.diveCycle) % MECH.diveCycle;
+  if (c < MECH.diveUp) return 'up';
+  if (c < MECH.diveSink) return 'sinking';
+  if (c < MECH.diveRise) return 'under';
+  return 'rising';
+}
+function supportAt(row, x, t = 0) {
+  const lane = G.laneByRow[row];
+  for (const o of lane.objs) {
+    if (lane.kind === 'crate' && diveState(o, G.time + t) === 'under') continue;
+    const ox = wrapX(o.x + lane.v * t);
+    if (x > ox + 4 && x < ox + o.w - 4) return o;
+  }
+  return null;
+}
+function roadHit(row, x, t = 0, pad = 0) {
+  const lane = G.laneByRow[row];
+  for (const o of lane.objs) {
+    const ox = wrapX(o.x + lane.v * t);
+    const inset = lane.kind === 'bug' ? 5 : lane.kind === 'drone' ? 4 : 3;
+    if (x + MECH.hitHalf + pad > ox + inset && x - MECH.hitHalf - pad < ox + o.w - inset) return o;
+  }
+  return null;
+}
+function virusX(t) {
+  if (!G.virus) return null;
+  let x = G.virus.x, d = G.virus.dir;
+  x += d * MECH.virusSpeed * t;
+  if (x > W - 20) x = 2 * (W - 20) - x; if (x < 20) x = 40 - x;
+  return x;
+}
+
+/* ---------- player ---------- */
+function tryHop(dir) {
+  const p = G.p;
+  if (!p.alive || p.hop || G.phase !== 'run') return false;
+  let tr = p.row, tx = p.x;
+  if (dir === 'up') tr--; else if (dir === 'down') tr++;
+  else if (dir === 'left') { tx -= T; p.face = -1; } else { tx += T; p.face = 1; }
+  if (tr > START_ROW) return false;
+  tx = Math.max(16, Math.min(W - 16, tx));
+  if (tr === GOAL_ROW) {
+    const g = gateAt(tx);
+    if (g < 0 || G.gate[g] === 'closed') { gsfx('bump'); p.bump = 0.18; return false; }
+    tx = GATES[g] + GATE_W / 2;
+  }
+  p.hop = { fx: p.x, fr: p.row, tx, tr, t: 0 };
+  G.hops++;
+  gsfx('hop');
+  return true;
+}
+function land() {
+  const p = G.p;
+  if (p.row < p.best) { addScore(MECH.pts.hop * (p.best - p.row)); p.best = p.row; }
+  if (p.row === GOAL_ROW) answer(gateAt(p.x));
+}
+function die(kind) {
+  const p = G.p;
+  if (!p.alive) return;
+  p.alive = false; p.death = kind; p.deadT = 0;
+  G.lives--; G.deaths++;
+  G.shake = 0.35;
+  const cx = p.x, cy = rowY(p.row) + 16;
+  if (kind === 'splash' || kind === 'swept') { gsfx('splash'); burst(cx, cy, 18, ['#9fd8ff', '#ffffff', '#3f7fd6'], 70, 160); }
+  else if (kind === 'time') { gsfx('time'); }
+  else { gsfx('crash'); burst(cx, cy, 22, ['#ffd23f', '#ff7a3b', '#ffffff'], 110, 60); }
+}
+function hurt() {
+  const p = G.p;
+  if (p.inv > 0) return;
+  if (p.shield > 0) {
+    p.shield = 0; p.inv = MECH.invAfterShield; gsfx('shield');
+    burst(p.x, rowY(p.row) + 16, 16, ['#7fe0ff', '#ffffff'], 90, 0);
+    floater(p.x, rowY(p.row), 'BLOCKED!', '#7fe0ff');
+    return;
+  }
+  die('crash');
+}
+function answer(g) {
+  const ok = g === G.correctGate, back = !!G.q.back;
+  G.phase = 'reveal'; G.phaseT = 0; G.revealOk = ok; G.answered++;
+  const gx = GATES[g] + GATE_W / 2, gy = rowY(0) + 16;
+  if (ok) {
+    G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak);
+    if (!back) G.correct++; else G.recovered++;
+    const tb = Math.ceil(G.timer) * MECH.pts.timeBonus, sb = (G.streak - 1) * MECH.pts.streak;
+    const pts = (back ? MECH.pts.comeback : MECH.pts.correct) + tb + sb;
+    G.revealPts = pts; addScore(pts);
+    G.gate[g] = 'right';
+    gsfx('correct');
+    floater(gx, gy + 10, '+' + pts, '#7dff8a', 2);
+    burst(gx, gy, 40, ['#ffd23f', '#7dff8a', '#7fe0ff', '#ff6fa0', '#ffffff'], 140, 140);
+  } else {
+    // A wrong gate costs points, not a life: the lesson is the fact card, and the question comes back.
+    G.streak = 0; G.misses += back ? 0 : 1;
+    G.revealPts = Math.min(G.score, MECH.pts.wrong); G.score -= G.revealPts;
+    G.gate[g] = 'wrong'; G.gate[G.correctGate] = 'right';
+    gsfx('wrong');
+    G.shake = 0.3;
+    G.comesBack = !back;
+    if (!back) {
+      const at = Math.min(G.qs.length, G.qi + 1 + MECH.comebackGap);
+      const { order, ...rest } = G.q; // fresh gate order on the second try
+      G.qs.splice(at, 0, { ...rest, back: true });
+      if (G.total !== Infinity) G.total = G.qs.length;
+    }
+  }
+  G.log.push({ q: G.q.q, a: G.q.a, picked: G.answers[g], ok, f: G.q.f, u: G.q.u, k: G.q.k, l: G.q.l, back });
+}
+const revealHold = () => G.revealOk ? MECH.revealOk : MECH.revealWrong;
+const revealMin = () => G.revealOk ? MECH.revealOkMin : MECH.revealWrongMin;
+function nextQuestion() {
+  if (G.phase !== 'reveal') return;
+  G.qi++;
+  if (G.lives <= 0) return endGame(false);
+  if (G.mode === 'survival' && G.misses >= MECH.survivalMisses) return endGame(false);
+  if (G.qi >= G.total) return endGame(true);
+  if (G.mode === 'survival' && G.qi >= G.qs.length) G.qs.push(...shuffle(QUESTIONS.slice()));
+  // the traffic speeds up every few new questions (second tries don't count)
+  const fresh = G.log.filter(l => !l.back).length;
+  const lvl = 1 + Math.floor(fresh / MECH.levelEvery);
+  G.phase = 'run'; G.phaseT = 0;
+  if (lvl > G.level) {
+    G.level = lvl; applyLevel();
+    G.banner = { text: 'LEVEL ' + lvl, sub: lvl === MECH.virusLevel ? 'Traffic speeds up - watch out for the virus!' : 'Traffic speeds up!', t: 2.2, c: '#7fe0ff' };
+    gsfx('levelup');
+  }
+  setupQuestion();
+  if (G.phase === 'card') G.banner = null;
+  G.p.shield = 0;
+  resetPlayer();
+}
+function closeCard() { if (G.phase === 'card') { G.phase = 'run'; G.phaseT = 0; G.card = null; resetPlayer(); } }
+function endGame(cleared, quit) {
+  if (G.demo) { newGame(true); return; }
+  G.end = endInfo();
+  let bonus = 0;
+  if (cleared && G.mode !== 'survival' && G.end.passed) { bonus += G.lives * MECH.pts.lifeBonus; if (G.misses === 0) bonus += MECH.pts.perfect; }
+  G.bonus = bonus; G.score += bonus; G.cleared = cleared; G.quit = !!quit;
+  G.phase = 'over'; G.resPage = 0;
+  setState('results');
+  Snd.play(null);
+  sfx(cleared ? 'clear' : 'gameover');
+}
+// The teaching end screen: what you can now do, every miss with the answer and why, and where to go next.
+function endInfo() {
+  const firsts = G.log.filter(l => !l.back), pct = firsts.length ? Math.round(G.correct / firsts.length * 100) : 0;
+  const rating = !firsts.length ? 'NOT RATED' : pct >= 90 ? 'EXPERT' : pct >= MECH.passPct ? 'PRO' : pct >= 50 ? 'ON YOUR WAY' : 'KEEP PRACTISING';
+  const review = [];
+  for (const l of G.log) {
+    if (l.ok || l.back) continue;
+    const again = G.log.find(m => m.back && m.q === l.q);
+    review.push({ ...l, again: again ? (again.ok ? 'right' : 'missed') : 'not reached' });
+  }
+  const last = G.log[G.log.length - 1];
+  // run ended (crash, timer or quit) while a question was still open: teach that one too
+  if (G.q && (!last || last.q !== G.q.q) && !review.some(r => r.q === G.q.q))
+    review.push({ q: G.q.q, a: G.q.a, f: G.q.f, u: G.q.u, k: G.q.k, l: G.q.l, picked: null, unanswered: true });
+  const seen = G.log.map(l => ({ l: l.l, a: l.a })).concat(review.filter(r => r.unanswered).map(r => ({ l: r.l, a: r.a })));
+  const canNow = [];
+  for (let lv = 1; lv <= 4; lv++) {
+    const as = [...new Set(seen.filter(x => x.l === lv).map(x => x.a))];
+    if (as.length) canNow.push(LEVELS[lv].can + ': ' + as.slice(0, 3).join(', '));
+  }
+  canNow.splice(3);
+  if (canNow.length < 2) canNow.push('SAY WHAT EACH WRONG PICK REALLY IS: SEE THE REVIEW PAGES');
+  const next = ['NEXT GAME: OPERATOR FORCE (PICK THE PRODUCT) OR $ EXIT 0 (NAME THE CLI)',
+    'NEW TO THIS? CLUSTER CROSSING IS THE BEGINNER TIER OF THIS QUIZ',
+    'DOCS: docs.redhat.com - EVERY REVIEW CARD NAMES ITS PAGE'];
+  return { pct, rating, passed: pct >= MECH.passPct, review, canNow, next, firsts: firsts.length };
+}
+const resPages = () => 1 + Math.ceil(((G.end && G.end.review.length) || 0) / 2);
+
+/* ---------- pickups ---------- */
+const PICKUPS = {
+  token:  { name: 'TOKEN',  desc: '+50 POINTS' },
+  clock:  { name: 'CLOCK',  desc: '+10 SECONDS' },
+  shield: { name: 'SHIELD', desc: 'BLOCKS ONE HIT ON THE ROAD' },
+  hint:   { name: 'HINT',   desc: 'CLOSES ONE WRONG GATE' },
+};
+function spawnPickup() {
+  let r = rnd(), type = r < 0.45 ? 'token' : r < 0.65 ? 'clock' : r < 0.85 ? 'shield' : 'hint';
+  if (type === 'hint' && G.hintUsed) type = 'token';
+  const where = rnd();
+  let pk;
+  if (where < 0.45) pk = { row: MEDIAN_ROW, x: rint(1, 18) * T + 16 };
+  else if (where < 0.75) { const row = rnd() < 0.5 ? 1 : 3, lane = G.laneByRow[row], o = lane.objs[rint(0, lane.objs.length - 1)]; pk = { row, obj: o, off: o.w / 2, x: o.x + o.w / 2 }; }
+  else pk = { row: rint(5, 8), x: rint(1, 18) * T + 16 };
+  pk.type = type; pk.life = MECH.pickupLife; pk.t = 0;
+  G.pickups.push(pk);
+}
+function collect(pk) {
+  const p = G.p, y = rowY(pk.row);
+  if (pk.type === 'token') { addScore(MECH.pts.token); gsfx('token'); floater(pk.x, y, '+' + MECH.pts.token, '#ffd23f'); }
+  else if (pk.type === 'clock') { G.timer = Math.min(MECH.maxTimer, G.timer + MECH.clockBonus); addScore(MECH.pts.power); gsfx('power'); floater(pk.x, y, '+' + MECH.clockBonus + ' SEC', '#7fe0ff'); }
+  else if (pk.type === 'shield') { p.shield = 1; addScore(MECH.pts.power); gsfx('power'); floater(pk.x, y, 'SHIELD!', '#7fe0ff'); }
+  else if (pk.type === 'hint') {
+    const wrong = [0, 1, 2, 3].filter(i => i !== G.correctGate && G.gate[i] === 'open');
+    shuffle(wrong).slice(0, 1).forEach(i => G.gate[i] = 'closed');
+    G.hintUsed = true; gsfx('power'); floater(pk.x, y, 'HINT: 1 GATE CLOSED', '#e48cff');
+  }
+  burst(pk.x, y + 16, 12, ['#ffffff', '#ffd23f'], 60, 0);
+}
+
+/* ---------- autopilot (attract-mode demo and self-test) ---------- */
+function spotSafe(row, x, t0, t1, v) {
+  if (row === GOAL_ROW || row === START_ROW) return true;
+  for (let t = t0; t <= t1 + 1e-6; t += 0.05) {
+    if (isRiver(row)) { const xx = x + (v || 0) * (t - t0); if (xx < 22 || xx > W - 22 || !supportAt(row, xx, t)) return false; }
+    else if (isRoad(row)) { if (roadHit(row, x, t, 3)) return false; }
+    else if (row === MEDIAN_ROW && G.virus) { if (Math.abs(virusX(t) - x) < 30) return false; }
+  }
+  return true;
+}
+function autopilot() {
+  const p = G.p;
+  if (!p.alive || p.hop || G.phase !== 'run') return null;
+  // tests can aim it at a chosen gate; if a hint closed that gate it takes the first open one, never a free right answer
+  const aim = G.aim == null ? G.correctGate : G.gate[G.aim] !== 'closed' ? G.aim : G.gate.indexOf('open');
+  const h = MECH.hopTime, r = p.row, x = p.x, gx = GATES[aim] + GATE_W / 2;
+  const laneV = row => isRiver(row) ? G.laneByRow[row].v : 0;
+  const hereSafe = dur => isRiver(r) ? spotSafe(r, x, 0, dur, laneV(r)) : spotSafe(r, x, 0, dur);
+  const escape = () => {
+    for (const [d, rr2, xx] of [['down', r + 1, x], ['left', r, x - T], ['right', r, x + T], ['up', r - 1, x]]) {
+      if (rr2 > START_ROW || rr2 < 1 || xx < 16 || xx > W - 16) continue;
+      if (spotSafe(rr2, xx, h, h + 0.35, laneV(rr2))) return d;
+    }
+    return null;
+  };
+  if (r === 1) {
+    if (gateAt(x) === aim) return 'up';
+    const want = gx > x ? 'right' : 'left';
+    const drifting = Math.sign(laneV(1)) === Math.sign(gx - x);
+    const tx = x + (want === 'right' ? T : -T);
+    if ((!drifting || !hereSafe(0.5)) && spotSafe(1, tx, h, h + 0.4, laneV(1))) return want;
+    if (!hereSafe(0.3)) return escape();
+    return null;
+  }
+  const up = r - 1;
+  if (up >= 1 && spotSafe(up, x, isRiver(up) ? h : h * 0.5, h + (isRiver(up) ? 0.5 : 0.45), laneV(up))) return 'up';
+  if ((r === START_ROW || r === MEDIAN_ROW) && Math.abs(x - gx) > 40) {
+    const d = gx > x ? 'right' : 'left', tx = x + (d === 'right' ? T : -T);
+    if (spotSafe(r, tx, 0, 0.6)) return d;
+  }
+  if (!hereSafe(0.45)) return escape();
+  return null;
+}
+
+// The attract demo's player: a short look-ahead search (A* over time, row and x) through the game's own lane model.
+// It waits or hops only onto spots that stay clear of traffic, on a log or container that won't sink or carry it off
+// the edge, and hops into the gate with the right answer. If it finds no plan it falls back to autopilot().
+const heapPush = (h, n) => { h.push(n); let i = h.length - 1; while (i > 0) { const j = (i - 1) >> 1; if (h[j].f <= h[i].f) break; [h[i], h[j]] = [h[j], h[i]]; i = j; } };
+const heapPop = h => { const top = h[0], last = h.pop(); if (h.length) { h[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < h.length && h[l].f < h[m].f) m = l; if (r < h.length && h[r].f < h[m].f) m = r; if (m === i) break; [h[i], h[m]] = [h[m], h[i]]; i = m; } } return top; };
+let planClock = 0;
+function demoMove(dt) {
+  const p = G.p;
+  if (!p.alive || p.hop || G.phase !== 'run') return null;
+  planClock += dt;
+  if (planClock < 0.05) return null;
+  planClock = 0;
+  const aim = G.gate[G.correctGate] !== 'closed' ? G.correctGate : G.gate.indexOf('open');
+  const h = MECH.hopTime, gx = GATES[aim] + GATE_W / 2, WAIT = 0.1, MAXT = 9, NODES = 5000;
+  const laneV = row => isRiver(row) ? G.laneByRow[row].v : 0;
+  const est = (t, row, x) => t + row * h + Math.max(0, Math.abs(x - gx) - 36) / T * h;
+  const open = [], seen = new Set();
+  let best = null; // if no plan reaches the gate in time, head for the spot that got closest
+  heapPush(open, { t: 0, row: p.row, x: p.x, first: null, f: est(0, p.row, p.x) });
+  for (let n = 0; open.length && n < NODES; n++) {
+    const s = heapPop(open);
+    const key = s.row + ',' + Math.round(s.x / 6) + ',' + Math.round(s.t / WAIT);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (s.t > MAXT) continue;
+    if (s.first && (!best || s.f - s.t < best.f - best.t - 1e-6)) best = s;
+    const v = laneV(s.row);
+    if (spotSafe(s.row, s.x, s.t, s.t + WAIT, v)) {
+      const nx = s.x + v * WAIT;
+      heapPush(open, { t: s.t + WAIT, row: s.row, x: nx, first: s.first || 'wait', f: est(s.t + WAIT, s.row, nx) });
+    }
+    for (const d of ['up', 'left', 'right', 'down']) {
+      let tr = s.row, tx = s.x;
+      if (d === 'up') tr--; else if (d === 'down') tr++; else tx += d === 'left' ? -T : T;
+      if (tr > START_ROW) continue;
+      tx = Math.max(16, Math.min(W - 16, tx));
+      if (tr === GOAL_ROW) { if (gateAt(tx) === aim) return s.first && s.first !== 'wait' ? s.first : s.first ? null : 'up'; continue; }
+      if (!spotSafe(tr, tx, s.t + h, s.t + h + 0.06, laneV(tr))) continue;
+      heapPush(open, { t: s.t + h, row: tr, x: tx, first: s.first || d, f: est(s.t + h, tr, tx) });
+    }
+  }
+  return best ? (best.first === 'wait' ? null : best.first) : autopilot();
+}
+
+/* ---------- update ---------- */
+function setState(s) { state = s; stateT = 0; idleT = 0; }
+function updateWorld(dt, frozen) {
+  G.time += dt;
+  if (!frozen) for (const l of G.lanes) for (const o of l.objs) o.x = wrapX(o.x + l.v * dt);
+  if (G.virus && !frozen) {
+    G.virus.x += G.virus.dir * MECH.virusSpeed * dt;
+    if (G.virus.x > W - 20) { G.virus.x = W - 20; G.virus.dir = -1; }
+    if (G.virus.x < 20) { G.virus.x = 20; G.virus.dir = 1; }
+  }
+  if (!frozen) for (const pk of G.pickups) { pk.t += dt; pk.life -= dt; if (pk.obj) pk.x = pk.obj.x + pk.off; }
+  G.pickups = G.pickups.filter(pk => pk.life > 0 && pk.x > -20 && pk.x < W + 20);
+  for (const q of G.particles) { q.t += dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
+  G.particles = G.particles.filter(q => q.t < q.life);
+  for (const f of G.floaters) { f.t += dt; if (!calm) f.y -= 22 * dt; }
+  G.floaters = G.floaters.filter(f => f.t < f.life);
+  if (G.banner) { G.banner.t -= dt; if (G.banner.t <= 0) G.banner = null; }
+  G.shake = Math.max(0, G.shake - dt);
+}
+function heldDir() {
+  for (const d of DIRS) if (held.key[d] || held.pad[d] || held.touch[d]) return d;
+  return null;
+}
+function updateGame(dt) {
+  // the fact card and the level card stop the road and the river until they are read
+  updateWorld(dt, G.phase === 'reveal' || G.phase === 'card');
+  const p = G.p;
+  G.phaseT += dt;
+  if (G.phase === 'reveal') {
+    if (G.phaseT >= (G.demo ? 2.6 : revealHold())) nextQuestion();
+    return;
+  }
+  if (G.phase === 'card') { if (G.phaseT >= MECH.cardAuto) closeCard(); return; }
+  if (G.phase !== 'run') return;
+  if (G.demo) { const a = demoMove(dt); if (a) tryHop(a); }
+  else {
+    // hold to keep hopping
+    const hd = heldDir();
+    if (hd) { G.repeatT += dt; if (G.repeatT >= MECH.holdRepeat && !p.hop) { G.repeatT = 0; tryHop(hd); } } else G.repeatT = 0;
+  }
+  p.inv = Math.max(0, p.inv - dt); p.bump = Math.max(0, p.bump - dt);
+  if (!p.alive) {
+    p.deadT += dt;
+    if (p.deadT >= MECH.dieAnim) { if (G.lives <= 0) endGame(false); else resetPlayer(); }
+    return;
+  }
+  if (p.hop) {
+    p.hop.t += dt / MECH.hopTime;
+    const k = Math.min(1, p.hop.t);
+    p.x = p.hop.fx + (p.hop.tx - p.hop.fx) * k;
+    if (p.hop.t >= 1) {
+      p.row = p.hop.tr; p.x = p.hop.tx; p.hop = null; land();
+      if (G.phase === 'run' && G.buffer) { const b = G.buffer; G.buffer = null; tryHop(b); }
+    }
+    if (G.phase !== 'run') return;
+  }
+  if (!p.hop) {
+    if (isRiver(p.row)) {
+      const o = supportAt(p.row, p.x);
+      if (!o) { die('splash'); return; }
+      p.x += G.laneByRow[p.row].v * dt;
+      if (p.x < 6 || p.x > W - 6) { die('swept'); return; }
+    } else if (isRoad(p.row)) {
+      if (roadHit(p.row, p.x)) hurt();
+    } else if (p.row === MEDIAN_ROW && G.virus && Math.abs(p.x - G.virus.x) < 18) hurt();
+    for (const pk of G.pickups) if (pk.life > 0 && pk.row === p.row && Math.abs(pk.x - p.x) < 20) { collect(pk); pk.life = 0; }
+  }
+  if (!p.alive) return;
+  G.timer -= dt;
+  const sec = Math.ceil(G.timer);
+  if (G.timer <= 6 && sec !== G.lastTickSec && sec > 0) { G.lastTickSec = sec; gsfx('tick'); }
+  if (G.timer <= 0) { G.timer = 0; die('time'); return; }
+  G.nextPickup -= dt;
+  if (G.nextPickup <= 0) { G.nextPickup = rr(MECH.pickupEvery[0], MECH.pickupEvery[1]); if (G.pickups.length < 2) spawnPickup(); }
+}
+function update(dt) {
+  stateT += dt; idleT += dt;
+  if (toastMsg) { toastMsg.t -= dt; if (toastMsg.t <= 0) toastMsg = null; }
+  if (resetArmed > 0) resetArmed -= dt;
+  switch (state) {
+    case 'title':
+      // idle on the title: the attract demo takes over the screen (never by itself with Pause motion or reduced motion)
+      if (demoDue()) { startDemo(); break; }
+      // Pause motion: the road behind the title stands still (left/right still turn the pages)
+      if (calm) { G.time += dt; break; }
+      updateGame(dt);
+      titlePageT += dt;
+      break;
+    case 'demo': updateGame(dt); DEMO.t += dt; if (DEMO.t >= DEMO_LEN) endDemo(false); break;
+    case 'play': updateGame(dt); break;
+    case 'paused': break;
+    case 'results': updateWorld(dt, calm); if (idleT > 90) leaveResults(); break;
+    case 'name': updateWorld(dt, calm); if (idleT > 45) saveName(); break;
+    case 'scores': updateWorld(dt, calm); if (idleT > 30) goTitle(); break;
+  }
+}
+
+/* ---------- flow ---------- */
+function startGame() {
+  Snd.init(); Snd.quiet = false;
+  newGame(false);
+  setState('play');
+  Snd.play('game');
+  sfx('select');
+}
+function goTitle() {
+  newGame(true);
+  setState('title'); titlePage = 0; titlePageT = 0;
+  Snd.tempoMul = 1; Snd.play('title');
+}
+/* ---------- attract demo ----------
+   Idle on the title for 20 s and the game plays itself for about 35 s: the autopilot crosses the road and the
+   river and hops into the gate with the right answer, with the question and the HUD on screen. Any key, click, tap
+   or gamepad button ends it at once and returns to the title; that input does nothing else. ?demo=1 starts it after
+   2 s of title and loops it; &label=0 hides the DEMO label. The demo is silent and saves nothing. */
+const DEMO = { loop: params.get('demo') === '1', label: params.get('label') !== '0', t: 0, swallow: 0 };
+const DEMO_IDLE = 20, DEMO_LOOP = 2, DEMO_LEN = 36;
+const demoDue = () => !HEADLESS && !document.hidden && (DEMO.loop ? idleT >= DEMO_LOOP : !calm && !mq(MOTION_Q) && idleT >= DEMO_IDLE);
+function startDemo() {
+  newGame(true);
+  setState('demo'); DEMO.t = 0;
+  Snd.hush(true);
+}
+function endDemo(byPlayer) {
+  if (state !== 'demo') return;
+  if (byPlayer) DEMO.loop = false; // a player took over: back to the normal 20 s idle
+  Snd.hush(false);
+  goTitle();
+}
+// any key, click or tap ends the demo before the game sees it (gamepad buttons arrive through action())
+function demoInput(e) {
+  if (state !== 'demo') {
+    if (performance.now() < DEMO.swallow && /^(click|keyup|pointerup|mouseup|touchend)$/.test(e.type)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    else if (state === 'title') idleT = 0; // any input on the title restarts the idle timer
+    return;
+  }
+  if (!/^(keydown|pointerdown|mousedown|touchstart)$/.test(e.type)) return;
+  if (!(e.type === 'keydown' && (e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.key)))) e.preventDefault();
+  e.stopImmediatePropagation();
+  DEMO.swallow = performance.now() + 700; ptr = null;
+  endDemo(true);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) endDemo(false); });
+for (const t of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'wheel', 'pointermove'])
+  window.addEventListener(t, demoInput, { capture: true, passive: false });
+function leaveResults() { if (G.quit) goTitle(); else goName(); }
+function goName() {
+  nameBuf = new Array(GAME_CONFIG.maxNameLength).fill(' ');
+  const last = store.get('podhopper.lastName', '');
+  for (let i = 0; i < Math.min(last.length, nameBuf.length); i++) nameBuf[i] = last[i];
+  nameCur = Math.min(last.length, nameBuf.length - 1);
+  setState('name'); sfx('select');
+}
+const NAME_CHARS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.!';
+function nameAction(a) {
+  idleT = 0;
+  if (a === 'up' || a === 'down') {
+    let i = NAME_CHARS.indexOf(nameBuf[nameCur]); if (i < 0) i = 0;
+    i = (i + (a === 'up' ? 1 : NAME_CHARS.length - 1)) % NAME_CHARS.length;
+    nameBuf[nameCur] = NAME_CHARS[i]; sfx('type');
+  } else if (a === 'left') { nameCur = Math.max(0, nameCur - 1); sfx('move'); }
+  else if (a === 'right') { nameCur = Math.min(nameBuf.length - 1, nameCur + 1); sfx('move'); }
+  else if (a === 'confirm' || a === 'pause') {
+    if (nameBuf[nameCur] === ' ' || nameCur === nameBuf.length - 1) saveName();
+    else { nameCur++; sfx('move'); }
+  } else if (a === 'back') { nameBuf[nameCur] = ' '; nameCur = Math.max(0, nameCur - 1); }
+}
+function nameKey(e) {
+  const k = e.key;
+  if (k === 'Enter' || k === 'NumpadEnter') { saveName(); return true; }
+  if (k === 'Backspace') { if (nameBuf[nameCur] === ' ' && nameCur > 0) nameCur--; nameBuf[nameCur] = ' '; sfx('move'); idleT = 0; return true; }
+  if (k === 'Escape') { nameBuf.fill(' '); saveName(); return true; }
+  if (k && k.length === 1 && /[A-Za-z0-9 .!\-]/.test(k)) {
+    nameBuf[nameCur] = k.toUpperCase(); nameCur = Math.min(nameBuf.length - 1, nameCur + 1); sfx('type'); idleT = 0; return true;
+  }
+  const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  if (map[k]) { nameAction(map[k]); return true; }
+  return false;
+}
+function saveName() {
+  if (state !== 'name') return;
+  let name = nameBuf.join('').trim().replace(/\s+/g, ' ');
+  if (name) store.set('podhopper.lastName', name);
+  if (!name) name = 'PLAYER';
+  const entry = { id: 'S' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, score: G.score, mode: G.mode,
+    correct: G.correct, answered: G.answered, level: G.level, bestStreak: G.bestStreak, date: new Date().toISOString(),
+    daily: G.mode === 'daily' ? todayStr() : undefined, device: deviceId(), uploaded: false };
+  const all = loadScores(); all.push(entry);
+  all.sort((a, b) => b.score - a.score);
+  saveScores(all.slice(0, 1000));
+  lastEntryId = entry.id;
+  setState('scores'); sfx('select');
+  Snd.play('title');
+}
+function exportScores() {
+  const all = loadScores();
+  const data = { game: 'pod-hopper', format: 1, exportedAt: new Date().toISOString(), device: deviceId(), scores: all };
+  try {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'pod-hopper-scores-' + todayStr() + '.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast('SAVED ' + all.length + ' SCORES TO A FILE');
+  } catch (e) { toast('EXPORT FAILED'); }
+}
+async function uploadScores() {
+  if (!GAME_CONFIG.uploadUrl) { toast('ONLINE UPLOAD IS NOT AVAILABLE YET - PRESS E TO SAVE A FILE'); return; }
+  if (!navigator.onLine) { toast('OFFLINE - SCORES STAY SAVED ON THIS DEVICE'); return; }
+  const all = loadScores(), pending = all.filter(s => !s.uploaded);
+  if (!pending.length) { toast('ALL SCORES ARE ALREADY UPLOADED'); return; }
+  toast('UPLOADING...');
+  try {
+    const r = await fetch(GAME_CONFIG.uploadUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: 'pod-hopper', format: 1, device: deviceId(), scores: pending }) });
+    if (!r.ok) throw new Error(r.status);
+    pending.forEach(s => s.uploaded = true); saveScores(all);
+    toast('UPLOADED ' + pending.length + ' SCORES');
+  } catch (e) { toast('UPLOAD FAILED - TRY AGAIN LATER'); }
+}
+function toast(t) { toastMsg = { text: t, t: 3 }; }
+
+/* =====================================================================
+   INPUT: keyboard, gamepad, touch and mouse
+   ===================================================================== */
+const held = { key: {}, pad: {}, touch: {} };
+const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+  Enter: 'confirm', NumpadEnter: 'confirm', Space: 'confirm', Escape: 'back', KeyP: 'pause', KeyM: 'music', KeyN: 'sfx', KeyL: 'theme', KeyR: 'motion' };
+function action(a, src) {
+  idleT = 0;
+  if (state === 'demo') { endDemo(true); return; } // a gamepad button ends the demo and does nothing else
+  if (a === 'music') { settings.music = !settings.music; saveSettings(); Snd.apply(); toast('MUSIC ' + (settings.music ? 'ON' : 'OFF')); return; }
+  if (a === 'sfx') { settings.sfx = !settings.sfx; saveSettings(); Snd.apply(); if (settings.sfx) sfx('select'); toast('SOUND EFFECTS ' + (settings.sfx ? 'ON' : 'OFF')); return; }
+  if (a === 'theme') { setLight(!light, true); toast(light ? 'LIGHT MODE' : 'DARK MODE'); return; }
+  if (a === 'motion') { setCalm(!calm, true); toast('PAUSE MOTION ' + (calm ? 'ON' : 'OFF')); return; }
+  switch (state) {
+    case 'title':
+      if (a === 'confirm' || a === 'pause') startGame();
+      else if (a === 'up' || a === 'down') { settings.mode = (settings.mode + (a === 'down' ? 1 : MODES.length - 1)) % MODES.length; saveSettings(); titlePage = 0; titlePageT = 0; sfx('move'); }
+      else if (a === 'left' || a === 'right') { titlePage = (titlePage + (a === 'right' ? 1 : 2)) % 3; titlePageT = 0; sfx('move'); }
+      break;
+    case 'play':
+      if (a === 'pause' || a === 'back') { setState('paused'); sfx('select'); return; }
+      if (DIRS.includes(a) && G.phase === 'run') { if (G.p.hop) G.buffer = a; else tryHop(a); G.repeatT = 0; }
+      if (a === 'confirm' && G.phase === 'reveal' && G.phaseT > revealMin()) nextQuestion();
+      if (a === 'confirm' && G.phase === 'card' && G.phaseT > MECH.cardMin) { closeCard(); sfx('select'); }
+      break;
+    case 'paused':
+      if (a === 'left' || a === 'right' || a === 'help') { pauseHelp = !pauseHelp; sfx('move'); }
+      else if (a === 'pause' || a === 'back' || a === 'confirm') { pauseHelp = false; setState('play'); sfx('select'); }
+      else if (a === 'quit') { pauseHelp = false; if (G.demo) goTitle(); else endGame(false, true); }
+      break;
+    case 'results':
+      if ((a === 'left' || a === 'right') && G.end) { G.resPage = (G.resPage + (a === 'right' ? 1 : resPages() - 1)) % resPages(); sfx('move'); }
+      else if ((a === 'confirm' || a === 'pause') && stateT > 1.2) leaveResults();
+      break;
+    case 'name': nameAction(a); break;
+    case 'scores':
+      if ((a === 'confirm' || a === 'pause') && stateT > 0.6) startGame();
+      else if (a === 'back') goTitle();
+      break;
+  }
+}
+function setLight(v, save) {
+  light = !!v; if (save) { settings.light = light; saveSettings(); }
+  document.documentElement.classList.toggle('light', light);
+  bg = buildBg();
+}
+function setCalm(v, save) { calm = !!v; if (save) { settings.calm = calm; saveSettings(); } if (calm) G.particles = []; }
+// Follow the system settings live until the player picks with L or R.
+function followSystem(q, key, fn) {
+  try { window.matchMedia(q).addEventListener('change', e => { if (!HEADLESS && !params.has(key === 'light' ? 'theme' : 'motion') && typeof settings[key] !== 'boolean') fn(e.matches, false); }); } catch (e) {}
+}
+followSystem(THEME_Q, 'light', setLight);
+followSystem(MOTION_Q, 'calm', setCalm);
+window.addEventListener('keydown', e => {
+  Snd.init();
+  if (state === 'name' && nameKey(e)) { e.preventDefault(); return; }
+  if (state === 'scores') {
+    if (e.code === 'KeyE') { exportScores(); return; }
+    if (e.code === 'KeyU' && GAME_CONFIG.uploadUrl) { uploadScores(); return; }
+    if (e.code === 'Delete' && e.shiftKey) {
+      if (resetArmed > 0) { const keep = loadScores().filter(s => (s.mode || 'arcade') !== curModeOfTable()); saveScores(keep); toast('HALL OF FAME CLEARED'); resetArmed = 0; }
+      else { resetArmed = 3; toast('PRESS SHIFT+DELETE AGAIN TO ERASE THESE SCORES'); }
+      return;
+    }
+  }
+  if (state === 'paused' && e.code === 'KeyQ') { action('quit'); return; }
+  if (state === 'paused' && e.code === 'KeyH') { action('help'); return; }
+  const a = KEYMAP[e.code];
+  if (!a) return;
+  e.preventDefault();
+  if (DIRS.includes(a)) held.key[a] = true;
+  if (!e.repeat) action(a, 'key');
+});
+window.addEventListener('keyup', e => { const a = KEYMAP[e.code]; if (a && DIRS.includes(a)) held.key[a] = false; });
+window.addEventListener('blur', () => { held.key = {}; if (state === 'play') setState('paused'); });
+const curModeOfTable = () => (state === 'scores' && G && !G.demo) ? G.mode : curMode().id;
+
+let gpPrev = {};
+function pollGamepad() {
+  if (!navigator.getGamepads) return;
+  let pads; try { pads = navigator.getGamepads(); } catch (e) { pads = []; } // blocked by a permissions policy (e.g. an embed without allow="gamepad")
+  const st = {};
+  for (const gp of pads) {
+    if (!gp) continue;
+    const b = i => gp.buttons[i] && gp.buttons[i].pressed, ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    st.up = st.up || b(12) || ay < -0.55; st.down = st.down || b(13) || ay > 0.55;
+    st.left = st.left || b(14) || ax < -0.55; st.right = st.right || b(15) || ax > 0.55;
+    st.confirm = st.confirm || b(0); st.back = st.back || b(1); st.pause = st.pause || b(9);
+    st.theme = st.theme || b(8); st.motion = st.motion || b(3); // Select (View/Back): light or dark; Y (triangle): Pause motion
+  }
+  for (const k in st) { if (st[k] && !gpPrev[k]) action(k, 'pad'); if (DIRS.includes(k)) held.pad[k] = !!st[k]; }
+  gpPrev = st;
+}
+// touch buttons
+const touchEl = document.getElementById('touch');
+for (const el of touchEl.querySelectorAll('.tb')) {
+  const a = el.dataset.a;
+  el.addEventListener('pointerdown', e => { e.preventDefault(); Snd.init(); el.classList.add('down'); if (DIRS.includes(a)) held.touch[a] = true; action(a, 'touch'); });
+  const up = () => { el.classList.remove('down'); if (DIRS.includes(a)) held.touch[a] = false; };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
+}
+let ptr = null;
+function canvasXY(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+cv.addEventListener('pointerdown', e => {
+  Snd.init(); cv.focus();
+  if (e.pointerType === 'touch') touchEl.classList.add('on');
+  ptr = { ...canvasXY(e), t: performance.now() };
+});
+cv.addEventListener('pointerup', e => {
+  if (!ptr) return;
+  const q = canvasXY(e), dx = q.x - ptr.x, dy = q.y - ptr.y; ptr = null;
+  if (Math.hypot(dx, dy) > 18) { action(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'), 'swipe'); return; }
+  const hit = hits.find(h => q.x >= h.x && q.x <= h.x + h.w && q.y >= h.y && q.y <= h.y + h.h);
+  if (hit) { action(hit.a, 'tap'); return; }
+  if (q.y < 14 && q.x > 584) { action(q.x < 606 ? 'music' : 'sfx', 'tap'); return; }
+  if (state === 'play') action(G.phase === 'reveal' || G.phase === 'card' ? 'confirm' : 'up', 'tap');
+  else action('confirm', 'tap');
+});
+function resize() {
+  const s = Math.min(window.innerWidth / W, window.innerHeight / H);
+  const st = cv.parentNode.style; st.width = Math.floor(W * s) + 'px'; st.height = Math.floor(H * s) + 'px';
+}
+window.addEventListener('resize', resize);
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+function buildBg() {
+  const c = mkCanvas(W, H), x = c.getContext('2d');
+  const r = makeRng(99);
+  const R = (X, Y, w, h, col) => { x.fillStyle = fill(col); x.fillRect(X, Y, w, h); };
+  R(0, 0, W, HUD, '#0b0f1e'); R(0, HUD - 2, W, 2, '#2b3560');
+  // goal wall
+  const y0 = rowY(0);
+  R(0, y0, W, T, '#262b40');
+  for (let j = 0; j < 4; j++) for (let i = -1; i < W / 16 + 1; i++) R(i * 16 + (j % 2) * 8, y0 + j * 8, 15, 7, j % 2 ? '#323852' : '#2d3349');
+  R(0, y0 + T - 3, W, 3, '#141827');
+  // river
+  for (let rw = 1; rw <= 3; rw++) {
+    const y = rowY(rw);
+    R(0, y, W, T, rw % 2 ? '#1a4796' : '#1c4fa3');
+    for (let k = 0; k < 40; k++) R(Math.floor(r() * W), y + Math.floor(r() * T), rint2(r, 4, 10), 1, '#2458b3');
+  }
+  // median grass
+  const ym = rowY(MEDIAN_ROW);
+  R(0, ym, W, T, '#2f8f3a');
+  for (let k = 0; k < 220; k++) R(Math.floor(r() * W), ym + 3 + Math.floor(r() * (T - 6)), 1, 2, r() < 0.5 ? '#277a31' : '#3aa547');
+  for (let k = 0; k < 26; k++) { const fx = Math.floor(r() * W), fy = ym + 6 + Math.floor(r() * (T - 12)); R(fx, fy, 2, 2, r() < 0.5 ? '#f5d742' : '#ff6fa0'); }
+  R(0, ym, W, 3, '#5b6070'); R(0, ym + T - 3, W, 3, '#5b6070');
+  for (let i = 0; i < W; i += 8) { R(i, ym, 7, 2, '#7a8092'); R(i + 4, ym + T - 3, 7, 2, '#7a8092'); }
+  // road
+  for (let rw = 5; rw <= 8; rw++) {
+    const y = rowY(rw);
+    R(0, y, W, T, '#2a2a33');
+    for (let k = 0; k < 60; k++) R(Math.floor(r() * W), y + Math.floor(r() * T), 1, 1, r() < 0.5 ? '#33333e' : '#24242c');
+    if (rw > 5) for (let i = 0; i < W; i += 32) R(i + 6, y, 18, 2, '#c9c39a');
+  }
+  // start pavement
+  const ys = rowY(START_ROW);
+  R(0, ys, W, T, '#6b6f80');
+  for (let i = 0; i < W; i += 32) { R(i, ys, 1, T, '#5a5e6e'); }
+  R(0, ys + 15, W, 1, '#5a5e6e'); R(0, ys, W, 2, '#8a8fa3');
+  // stage labels: dev -> staging -> prod
+  const lab = (s, X, Y, col) => { x.drawImage(textCanvas(s, light ? '#ffffff99' : '#00000088', 1), X + 1, Y + 1); x.drawImage(textCanvas(s, col, 1), X, Y); };
+  lab('DEV', 6, ys + 20, light ? '#1d2238' : '#c9cde0');
+  lab('STAGING', W - 48, ym + 12, light ? '#0e3d14' : '#bff5c4');
+  lab('PROD', 308, y0 + 12, light ? '#1d2238' : '#8d97c4');
+  return c;
+}
+function rint2(r, a, b) { return a + Math.floor(r() * (b - a + 1)); }
+
+function drawWater(t) {
+  if (calm) t = 0; // Pause motion: the ripples hold still
+  for (let rw = 1; rw <= 3; rw++) {
+    const y = rowY(rw), dir = rw % 2 ? 1 : -1;
+    for (let k = 0; k < 26; k++) {
+      const wx = ((k * 61 + t * 18 * dir + rw * 37) % W + W) % W;
+      rect(wx, y + 6 + (k % 3) * 9, 6, 1, '#4f8fe6');
+      rect(wx + 2, y + 7 + (k % 3) * 9, 3, 1, '#2f69c4');
+    }
+  }
+}
+function drawLog(o, y) {
+  const x = Math.round(o.x), w = o.w;
+  rect(x + 2, y + 25, w - 2, 3, 'rgba(0,0,30,0.35)');
+  rect(x, y + 5, w, 21, '#7a4a22');
+  rect(x, y + 5, w, 3, '#a26a32');
+  rect(x, y + 23, w, 3, '#55311a');
+  for (let i = 10; i < w - 10; i += 14) rect(x + i, y + 10 + (i % 3), 6, 1, '#62391b');
+  rect(x, y + 5, 6, 21, '#c9935a'); rect(x + 2, y + 12, 2, 6, '#8a5a2a');
+  rect(x + w - 6, y + 5, 6, 21, '#c9935a'); rect(x + w - 4, y + 12, 2, 6, '#8a5a2a');
+  ctx.drawImage(textCanvas(o.label, '#3f2210', 1), x + 10, y + 14);
+}
+function drawCrates(o, y, t) {
+  const st = diveState(o, t), n = Math.round(o.w / T);
+  if (st === 'under') { for (let i = 0; i < n; i++) pring(o.x + i * T + 16, y + 16, 6 + Math.sin(t * 6 + i) * 2, '#9fd8ff'); return; }
+  const sink = st === 'sinking' ? Math.floor(((t + o.phase) % MECH.diveCycle - MECH.diveUp) / (MECH.diveSink - MECH.diveUp) * 10) : st === 'rising' ? 10 - Math.floor(((t + o.phase) % MECH.diveCycle - MECH.diveRise) / (MECH.diveCycle - MECH.diveRise) * 10) : 0;
+  const blink = st === 'sinking' && (calm || Math.floor(t * 10) % 2 === 0); // Pause motion: a steady white warning, no flashing
+  for (let i = 0; i < n; i++) {
+    const x = Math.round(o.x + i * T + 1), yy = y + 4 + sink;
+    const col = blink ? '#ffffff' : o.color;
+    rect(x + 1, y + 27, 28, 2, 'rgba(0,0,30,0.35)');
+    rect(x, yy, 30, 24 - sink, '#140c1c');
+    rect(x + 1, yy + 1, 28, 22 - sink, col);
+    if (!blink) for (let k = 4; k < 28; k += 4) rect(x + k, yy + 3, 1, Math.max(0, 18 - sink), 'rgba(0,0,0,0.25)');
+    rect(x + 1, yy + 1, 28, 2, 'rgba(255,255,255,0.35)');
+    if (sink > 0) rect(x - 1, y + 22, 32, 6, '#2458b3');
+  }
+}
+function drawCar(o, y, dir, t) {
+  const x = Math.round(o.x);
+  rect(x + 3, y + 25, 28, 3, 'rgba(0,0,0,0.35)');
+  rect(x + 4, y + 22, 6, 5, '#111'); rect(x + 22, y + 22, 6, 5, '#111');
+  rect(x + 1, y + 8, 30, 16, '#140c1c');
+  rect(x + 2, y + 9, 28, 14, o.car);
+  rect(x + 2, y + 9, 28, 3, 'rgba(255,255,255,0.3)');
+  // envelope on the roof: a data packet
+  rect(x + 9, y + 12, 14, 9, '#f4f4f4'); rect(x + 10, y + 13, 3, 1, '#888'); rect(x + 13, y + 14, 6, 1, '#888'); rect(x + 19, y + 13, 3, 1, '#888');
+  const fx = dir > 0 ? x + 28 : x + 2;
+  rect(fx, y + 11, 2, 3, '#fff36b'); rect(fx, y + 18, 2, 3, '#fff36b');
+}
+function drawTruck(o, y, dir) {
+  const x = Math.round(o.x), w = o.w;
+  rect(x + 3, y + 26, w - 4, 3, 'rgba(0,0,0,0.35)');
+  const cabW = 20, cabX = dir > 0 ? x + w - cabW : x, trX = dir > 0 ? x : x + cabW + 2, trW = w - cabW - 2;
+  rect(trX, y + 4, trW, 22, '#140c1c'); rect(trX + 1, y + 5, trW - 2, 20, '#c62828');
+  rect(trX + 1, y + 5, trW - 2, 2, '#ef5350');
+  ctx.drawImage(textCanvas('OUTAGE', '#ffe0e0', 1), Math.round(trX + trW / 2 - 17), y + 12);
+  rect(cabX, y + 7, cabW, 19, '#140c1c'); rect(cabX + 1, y + 8, cabW - 2, 17, '#8e1c1c');
+  rect(dir > 0 ? cabX + 10 : cabX + 2, y + 10, 8, 7, '#9fd8ff');
+  for (const wx of [x + 6, x + w / 2, x + w - 12]) rect(wx, y + 24, 6, 5, '#111');
+}
+function drawDrone(o, y, t) {
+  const x = Math.round(o.x);
+  rect(x + 6, y + 27, 20, 2, 'rgba(0,0,0,0.35)');
+  const bob = calm ? 0 : Math.round(Math.sin(t * 12 + o.seed * 9) * 1.5);
+  const yy = y + 10 + bob;
+  rect(x + 1, yy, 30, 6, '#140c1c'); rect(x + 2, yy + 1, 28, 4, '#8a91a8');
+  rect(x + 10, yy - 5, 12, 6, '#140c1c'); rect(x + 11, yy - 4, 10, 5, '#ff4d6d');
+  rect(x + 13, yy - 3, 3, 2, '#ffd0d8');
+  const sp = calm ? 1 : Math.floor(t * 20) % 2;
+  rect(x + (sp ? 0 : 4), yy - 2, 8, 1, '#d0d4e0'); rect(x + (sp ? 24 : 20), yy - 2, 8, 1, '#d0d4e0');
+  if (calm || Math.floor(t * 4) % 2) rect(x + 15, yy + 6, 2, 2, '#fff36b');
+}
+function drawGate(g, t) {
+  const x = GATES[g], y = rowY(0), st = G.gate[g];
+  rect(x, y, GATE_W, T, '#140c1c');
+  let c1 = '#0d6e8a', c2 = '#1fd1c1';
+  if (st === 'right') { const on = calm ? 1 : Math.floor(t * 8) % 2; c1 = on ? '#1f8f3a' : '#2fbf55'; c2 = '#7dff8a'; }
+  else if (st === 'wrong') { c1 = '#8a1f1f'; c2 = '#ff5050'; }
+  else if (st === 'closed') { c1 = '#2a2a33'; c2 = '#3a3a46'; }
+  rect(x + 3, y + 2, GATE_W - 6, T - 4, c1);
+  if (st !== 'closed') for (let i = 0; i < 6; i++) { const yy = y + 2 + ((i * 5 + (calm ? 0 : Math.floor(t * 20))) % (T - 4)); rect(x + 3, yy, GATE_W - 6, 1, c2); }
+  rect(x, y, 3, T, '#59607e'); rect(x + GATE_W - 3, y, 3, T, '#59607e'); rect(x, y, GATE_W, 2, '#7a83a8');
+  const lines = gateLines(G.answers[g] || '');
+  const sc = lines.length === 1 && lines[0].length <= 7 ? 2 : 1, lh = 9 * sc;
+  const lw = Math.max(...lines.map(l => textW(l, sc))), th = lines.length * lh - 2 * sc;
+  rect(x + GATE_W / 2 - lw / 2 - 4, y + 16 - th / 2 - 3, lw + 8, th + 6, st === 'closed' ? '#1a1a22' : 'rgba(5,6,20,0.85)');
+  lines.forEach((l, i) => text(l, x + GATE_W / 2, y + 16 - th / 2 + i * lh, st === 'closed' ? '#555a6a' : st === 'right' ? '#b9ffbf' : st === 'wrong' ? '#ffb0b0' : '#ffffff', sc, 'center', null));
+  if (st === 'closed') { for (let i = 0; i < 20; i++) { rect(x + 38 + i, y + 6 + i, 2, 2, '#ff5050'); rect(x + 58 - i, y + 6 + i, 2, 2, '#ff5050'); } }
+}
+// A gate label is one line, or two lines split at a space or after a hyphen, each up to GATE_CHARS.
+const GATE_CHARS = 15;
+function gateLines(label) {
+  if (label.length <= GATE_CHARS) return [label];
+  const cuts = [];
+  for (let i = 1; i < label.length; i++) { if (label[i] === ' ') cuts.push([i, i + 1]); else if (label[i - 1] === '-') cuts.push([i, i]); }
+  let best = null;
+  for (const [a, b] of cuts) { const l1 = label.slice(0, a), l2 = label.slice(b); if (l1.length <= GATE_CHARS && l2.length <= GATE_CHARS && (!best || Math.abs(l1.length - l2.length) < Math.abs(best[0].length - best[1].length))) best = [l1, l2]; }
+  return best || [label];
+}
+function drawPickup(pk, t) {
+  const fading = pk.life < 2;
+  if (fading && !calm && Math.floor(t * 10) % 2) return;
+  if (fading && calm) ctx.globalAlpha = 0.5; // Pause motion: about to vanish shows faded, not flashing
+  try { drawPickupArt(pk, calm ? 0 : pk.t); } finally { ctx.globalAlpha = 1; }
+}
+function drawPickupArt(pk, pt) {
+  const baseY = pk.py != null ? pk.py : rowY(pk.row);
+  const cx = Math.round(pk.x), cy = Math.round(baseY + 16 + Math.sin(pt * 5) * 2);
+  rect(cx - 6, baseY + 26, 12, 2, 'rgba(0,0,0,0.3)');
+  if (pk.type === 'token') {
+    const sq = Math.abs(Math.cos(pt * 4));
+    const w = Math.max(1, Math.round(7 * sq));
+    rect(cx - w, cy - 7, w * 2, 14, '#c7901a'); rect(cx - w + 1, cy - 6, Math.max(1, w * 2 - 2), 12, '#ffd23f');
+    if (w > 3) { rect(cx - 1, cy - 4, 2, 8, '#c7901a'); rect(cx - w + 2, cy - 5, 2, 3, '#fff6c0'); }
+  } else if (pk.type === 'clock') {
+    pcircle(cx, cy, 7, '#1f4fa8'); pcircle(cx, cy, 5, '#f4f4f4');
+    rect(cx, cy - 4, 1, 4, '#140c1c'); rect(cx, cy, 3, 1, '#d13b3b'); rect(cx - 2, cy - 9, 5, 2, '#1f4fa8');
+  } else if (pk.type === 'shield') {
+    for (let j = 0; j < 14; j++) { const hw = j < 8 ? 6 : Math.max(0, 6 - (j - 7)); rect(cx - hw - 1, cy - 7 + j, hw * 2 + 2, 1, '#140c1c'); rect(cx - hw, cy - 7 + j, hw * 2, 1, j < 3 ? '#bff4ff' : '#3fb8e0'); }
+    rect(cx - 1, cy - 4, 2, 8, '#ffffff'); rect(cx - 3, cy - 2, 6, 2, '#ffffff');
+  } else {
+    pcircle(cx, cy, 8, '#140c1c'); pcircle(cx, cy, 7, '#9a5cf0');
+    textFixed('?', cx - 2, cy - 3, '#ffffff', 1, 'left', null);
+  }
+}
+function drawVirus(t) {
+  const v = G.virus, cx = Math.round(v.x), cy = rowY(MEDIAN_ROW) + 16;
+  if (calm) t = 0; // Pause motion: it still roams, but stops pulsing and spinning
+  const r = 7 + Math.round(Math.sin(t * 8));
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + t * 2; rect(cx + Math.cos(a) * (r + 3) - 1, cy + Math.sin(a) * (r + 3) - 1, 3, 3, '#ff3b6b'); }
+  pcircle(cx, cy, r, '#140c1c'); pcircle(cx, cy, r - 1, '#d1204f');
+  rect(cx - 3, cy - 2, 2, 2, '#fff'); rect(cx + 2, cy - 2, 2, 2, '#fff');
+}
+function drawPlayer(t) {
+  const p = G.p;
+  let x = p.x - 16, y = rowY(p.row);
+  if (p.hop) { const k = Math.min(1, p.hop.t); y = rowY(p.hop.fr) + (rowY(p.hop.tr) - rowY(p.hop.fr)) * k - Math.sin(Math.PI * k) * 7; }
+  if (p.bump > 0 && !calm) x += Math.sin(p.bump * 80) * 2;
+  if (!p.alive) {
+    const k = p.deadT / MECH.dieAnim;
+    if (p.death === 'splash' || p.death === 'swept') { for (let i = 0; i < 3; i++) pring(p.x, y + 16, 3 + (k * 22 + i * 6) % 18, '#cfeaff'); }
+    else if (p.death === 'time') { ctx.globalAlpha = Math.max(0, 1 - k); drawSprite(SPR.hero, x, y - k * 24); ctx.globalAlpha = 1; text('TIME!', p.x, y - 8, '#ffd23f', 1, 'center'); }
+    else { ctx.save(); ctx.translate(Math.round(p.x), Math.round(y + 30)); ctx.scale(1.3, 0.35); ctx.drawImage(SPR.hero, -16, -32, 32, 32); ctx.restore();
+      for (let i = 0; i < 5; i++) { const a = (calm ? 0 : t * 6) + i * 1.25; rect(p.x + Math.cos(a) * 12, y + 10 + Math.sin(a) * 4, 2, 2, '#ffd23f'); } }
+    return;
+  }
+  const ghost = p.inv > 0 && G.phase === 'run';
+  if (ghost && !calm && Math.floor(t * 14) % 2) return;
+  if (ghost && calm) ctx.globalAlpha = 0.5; // Pause motion: a see-through hero instead of flicker
+  try { drawHero(p, x, y, t); } finally { ctx.globalAlpha = 1; }
+}
+function drawHero(p, x, y, t) {
+  rect(p.x - 8, rowY(p.hop ? p.hop.tr : p.row) + 28, 16, 2, 'rgba(0,0,0,0.35)');
+  let spr = p.hop ? SPR.heroHop : SPR.hero;
+  if (G.phase === 'reveal' && G.revealOk && !calm) { spr = Math.floor(t * 6) % 2 ? SPR.heroHop : SPR.hero; y -= Math.abs(Math.sin(t * 9)) * 4; }
+  drawSprite(spr, x, y, 2, p.face < 0);
+  if (p.shield > 0) { const n = 10; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (calm ? 0 : t * 3); rect(p.x + Math.cos(a) * 17 - 1, y + 16 + Math.sin(a) * 17 - 1, 3, 3, i % 2 ? '#7fe0ff' : '#ffffff'); } }
+}
+function drawWorld(showPlayer) {
+  const t = G.time;
+  ctx.drawImage(bg, 0, 0);
+  drawWater(t);
+  for (const l of G.lanes) {
+    const y = rowY(l.row);
+    for (const o of l.objs) {
+      if (o.x > W + 4 || o.x + o.w < -4) continue;
+      if (l.kind === 'log') drawLog(o, y);
+      else if (l.kind === 'crate') drawCrates(o, y, t);
+      else if (l.kind === 'car') drawCar(o, y, l.dir, t);
+      else if (l.kind === 'truck') drawTruck(o, y, l.dir);
+      else if (l.kind === 'drone') drawDrone(o, y, t);
+      else if (l.kind === 'bug') { rect(o.x + 4, y + 25, 24, 2, 'rgba(0,0,0,0.35)'); drawSprite(!calm && Math.floor(t * 8 + o.seed * 4) % 2 ? SPR.bug : SPR.bug2, o.x, y + 5, 2, l.dir < 0); }
+    }
+  }
+  for (let g = 0; g < 4; g++) drawGate(g, t);
+  for (const pk of G.pickups) drawPickup(pk, t);
+  if (G.virus) drawVirus(t);
+  if (showPlayer) drawPlayer(t);
+  for (const q of G.particles) rect(q.x, q.y, q.s, q.s, q.c);
+  for (const f of G.floaters) text(f.txt, f.x, f.y, f.c, f.scale, 'center');
+}
+function drawAudioIcons() {
+  // music note
+  const mx = 588, sx = 610, y = 3;
+  text('`', mx, y + 1, settings.music ? '#7fe0ff' : '#555a6a', 1, 'left', null);
+  if (!settings.music) for (let i = 0; i < 9; i++) rect(mx - 1 + i, y + 8 - i, 1, 1, '#ff5050');
+  // speaker
+  const c = settings.sfx ? '#7fe0ff' : '#555a6a';
+  rect(sx, y + 3, 2, 3, c); rect(sx + 2, y + 2, 1, 5, c); rect(sx + 3, y + 1, 1, 7, c);
+  if (settings.sfx) { rect(sx + 5, y + 3, 1, 3, c); rect(sx + 7, y + 2, 1, 5, c); }
+  else for (let i = 0; i < 9; i++) rect(sx - 1 + i, y + 8 - i, 1, 1, '#ff5050');
+  text('M', mx + 7, y + 1, '#59607e', 1, 'left', null); text('N', sx + 10, y + 1, '#59607e', 1, 'left', null);
+  hudLog.add('music-icon'); hudLog.add('sfx-icon');
+}
+function drawHUD() {
+  const y = 4;
+  text('SCORE', 6, y, '#7f8bbd'); text(String(G.score).padStart(6, '0'), 40, y, '#ffffff'); hudLog.add('score');
+  const hi = Math.max(G.score, (topScores(G.mode, 1)[0] || { score: 0 }).score);
+  text('HI', 86, y, '#7f8bbd'); text(String(hi).padStart(6, '0'), 100, y, '#ffd23f'); hudLog.add('hi');
+  text('LV', 146, y, '#7f8bbd'); text(String(G.level), 162, y, '#7fe0ff'); hudLog.add('level');
+  const qtxt = G.total === Infinity ? 'Q' + (G.qi + 1) : 'Q' + Math.min(G.qi + 1, G.total) + '/' + G.total;
+  text(qtxt, 176, y, '#ffffff'); hudLog.add('progress');
+  text((G.q.back ? 'SECOND TRY ' : '') + G.q.k.toUpperCase(), 216, y, G.q.back ? '#ffd23f' : '#e48cff'); hudLog.add('kind');
+  if (G.mode === 'survival') text('MISSES ' + G.misses + '/' + MECH.survivalMisses, 340, y, '#ff9f43');
+  else if (G.streak >= 2) text('STREAK X' + G.streak, 340, y, '#ff9f43');
+  if (G.p.shield) text('SHIELD', 402, y, '#7fe0ff');
+  for (let i = 0; i < Math.max(0, G.lives); i++) text('~', 450 + i * 9, y, '#ff4d6d'); hudLog.add('lives');
+  if (G.mode !== 'arcade') text(G.mode === 'daily' ? 'DAILY' : 'SURVIVAL', 540, y, '#9aa3c9');
+  drawAudioIcons();
+  // question or fact
+  // the question stays up while its fact card shows, so the two can be read together
+  let body = G.phase === 'card' ? 'Level ' + G.card + ': ' + LEVELS[G.card].name : G.q.q, color = '#ffffff';
+  if (state === 'results' || state === 'name' || state === 'scores') { body = "Thanks for playing! It's all real tech to try."; color = '#7fe0ff'; }
+  let lines = wrapWords(body, 52), sc = 2;
+  if (lines.length > 2) { lines = wrapWords(body, 104); sc = 1; }
+  if (sc === 2) lines.forEach((l, i) => text(l, 8, 15 + i * 17, color, 2));
+  else lines.slice(0, 4).forEach((l, i) => text(l, 8, 16 + i * 9, color, 1));
+  hudLog.add('question');
+  // timer bar
+  const frac = Math.max(0, Math.min(1, G.timer / MECH.crossTime));
+  rect(6, 50, W - 12, 4, '#1c2240');
+  const tc = frac > 0.5 ? '#3be070' : frac > 0.2 ? '#ffd23f' : (calm || Math.floor(G.time * 8) % 2 ? '#ff4040' : '#ff9090');
+  rect(6, 50, (W - 12) * Math.min(1, frac), 4, tc);
+  hudLog.add('timer');
+}
+// The attract demo's label, bottom right: a red DEMO plate (the same in both themes) and how to take over.
+function drawDemoTag() {
+  if (!DEMO.label) return;
+  const msg = matchMedia('(hover: none) and (pointer: coarse)').matches ? 'TAP TO PLAY' : 'PRESS ANY KEY';
+  const w = textW('DEMO', 2) + textW(msg) + 30, x = W - w - 6, y = H - 30;
+  panel(x, y, w, 24, '#ffd23f');
+  rect(x + 5, y + 4, textW('DEMO', 2) + 8, 16, '#b00000');
+  textFixed('DEMO', x + 9, y + 5, '#ffffff', 2, 'left', null);
+  text(msg, x + textW('DEMO', 2) + 20, y + 9, '#ffd23f', 1);
+  hudLog.add('demo-label');
+}
+// Blinking prompts and flashes: with Pause motion they hold steady on their first colour.
+const blinkOn = (t, hz) => calm || Math.floor(t * hz) % 2 === 0;
+function drawCenterBanner(title, sub, c) {
+  const y = rowY(MEDIAN_ROW) - 18;
+  panel(120, y, 400, sub ? 64 : 44, c);
+  text(title, 320, y + 10, c, 3, 'center');
+  if (sub) wrapWords(sub, 62).slice(0, 2).forEach((l, i) => text(l, 320, y + 38 + i * 10, '#ffffff', 1, 'center'));
+}
+// Lines of text at scale 2 if they fit in maxLines, else at scale 1. Returns the y after the block.
+function para(str, x, y, color, chars2, maxLines, align = 'left') {
+  let ls = wrapWords(str, chars2), sc = 2;
+  if (ls.length > maxLines) { ls = wrapWords(str, chars2 * 2); sc = 1; }
+  ls.forEach((l, i) => text(l, x, y + i * (sc === 2 ? 18 : 10), color, sc, align));
+  return y + ls.length * (sc === 2 ? 18 : 10);
+}
+// The fact card: big, centred, and it holds with play stopped (Enter moves on once it has been up a moment).
+function drawRevealBanner() {
+  if (G.phase !== 'reveal') return;
+  const last = G.log[G.log.length - 1], ok = G.revealOk, x = 36, w = W - 72, cx = W / 2;
+  rect(0, HUD, W, H - HUD, 'rgba(5,6,13,0.55)');
+  panel(x, HUD + 8, w, H - HUD - 16, ok ? '#7dff8a' : '#ff7070');
+  let y = HUD + 20;
+  if (ok) text((last.back ? 'SECOND TRY: RIGHT!' : 'RIGHT!') + '  +' + G.revealPts, cx, y, '#7dff8a', 3, 'center');
+  else text('NOT QUITE' + (G.revealPts ? '  -' + G.revealPts : ''), cx, y, '#ff7070', 3, 'center');
+  y += 32;
+  if (!ok) {
+    text('YOU PICKED: ' + last.picked, x + 16, y, '#ffb0b0', 2); y += 18;
+    if (GLOSS[last.picked]) { text('= ' + GLOSS[last.picked], x + 16, y, '#ffd0d0', 1); y += 14; }
+  }
+  text('ANSWER: ' + last.a, x + 16, y, '#b9ffbf', 2); y += 22;
+  y = para(last.f, x + 16, y, '#ffffff', 43, 4) + 6;
+  text('GO DEEPER: ' + last.u, x + 16, y, '#7fe0ff', 1); y += 14;
+  if (!ok) text(G.comesBack ? 'THIS QUESTION COMES BACK LATER FOR A SECOND TRY.' : 'IT GOES ON YOUR REVIEW LIST AT THE END.', x + 16, y, '#ffd23f', 1);
+  hudLog.add('fact-card');
+  const ready = G.phaseT > revealMin();
+  text(ready ? 'ENTER / OK / TAP: NEXT QUESTION' : ' ', cx, H - 24, blinkOn(G.time, 2.5) ? '#ffffff' : '#ffd23f', 1, 'center');
+}
+// The opening card of a level: what you'll learn in it.
+function drawLevelCard() {
+  if (G.phase !== 'card' || !G.card) return;
+  const L = LEVELS[G.card], x = 50, w = W - 100, cx = W / 2;
+  rect(0, HUD, W, H - HUD, 'rgba(5,6,13,0.6)');
+  panel(x, HUD + 14, w, H - HUD - 28, '#7fe0ff');
+  let y = HUD + 28;
+  text('LEVEL ' + G.card + ' OF 4', cx, y, '#7fe0ff', 1, 'center'); y += 14;
+  text(L.name, cx, y, '#ffd23f', 3, 'center'); y += 34;
+  text("IN THIS LEVEL YOU'LL LEARN TO:", x + 20, y, '#c9cde0', 1); y += 14;
+  for (const l of L.learn) y = para('- ' + l, x + 20, y, '#ffffff', 41, 2) + 6;
+  const kinds = [...new Set(QUESTIONS.filter(q => q.l === G.card).map(q => q.k))].join(', ');
+  text('QUESTIONS: ' + kinds, x + 20, y + 4, '#e48cff', 1); y += 18;
+  if (G.level > 1) text('THE TRAFFIC IS FASTER NOW.', x + 20, y, '#ff9f43', 1);
+  hudLog.add('level-card');
+  if (G.phaseT > MECH.cardMin) text('ENTER / OK / TAP: GO', cx, H - 30, blinkOn(G.time, 2.5) ? '#ffffff' : '#ffd23f', 2, 'center');
+}
+function drawTitle(t) {
+  rect(0, 0, W, H, titlePage === 0 ? 'rgba(5,6,13,0.62)' : 'rgba(5,6,13,0.55)');
+  if (titlePage === 0) {
+    gradText('POD HOPPER', 320, 52, 6, ['#ffffff', '#ff5a5a', '#ee0000'], '#151515');
+    const hop = calm ? 0 : Math.abs(Math.sin(t * 4)) * 8;
+    drawSprite(!calm && Math.floor(t * 4) % 2 ? SPR.heroHop : SPR.hero, 64, 58 - hop, 3);
+    drawSprite(SPR.bug, 528, 66, 3, true);
+    text('AN OPEN SOURCE CROSSING QUIZ', 320, 106, '#7fe0ff', 2, 'center');
+    // what you'll learn (the same lines as the README's "What you'll learn")
+    rect(112, 120, 416, 42, 'rgba(5,6,13,0.8)');
+    LEARN.forEach((l, i) => text(l, 320, 124 + i * 10, i ? '#ffffff' : '#ffd23f', 1, 'center')); hudLog.add('learn');
+    // mode select
+    const m = curMode();
+    panel(170, 170, 300, 42, '#ee0000');
+    text('^', 320, 164, '#ffd23f', 1, 'center', null);
+    text(m.name, 320, 176, '#ffd23f', 2, 'center');
+    text(m.desc(), 320, 197, '#ffffff', 1, 'center');
+    text('|', 320, 214, '#ffd23f', 1, 'center', null);
+    text('PRESS ENTER OR TAP TO START', 320, 226, blinkOn(t, 2.5) ? '#ffffff' : '#ffd23f', 2, 'center');
+    text('ARROWS / WASD / D-PAD / SWIPE TO HOP INTO THE RIGHT GATE    UP / DOWN: MODE    P: PAUSE', 320, 243, '#c9cde0', 1, 'center');
+    toggleRow(256);
+    const best = topScores(m.id, 1)[0];
+    text(best ? 'TOP SCORE ' + String(best.score).padStart(6, '0') + '  ' + best.name : 'NO HIGH SCORES YET - BE THE FIRST!', 320, 272, '#ffd23f', 1, 'center');
+    brandLockup(320, 294, 2);
+    text('LEARN RED HAT AND OPEN SOURCE TECH IN 5 MINUTES  -  WORKS OFFLINE', 320, 356, '#c9cde0', 1, 'center');
+  } else if (titlePage === 1) {
+    drawScoresTable(curMode().id, null, 40);
+  } else drawHowTo(t);
+  text('{ }  MORE', 632, 366, '#59607e', 1, 'right', null);
+}
+// The settings toggles: M music, N sound effects, L light mode, R Pause motion. Each is a button you can click or tap.
+const TOGGLES = [['M: MUSIC', 'music', () => settings.music], ['N: SOUND FX', 'sfx', () => settings.sfx],
+  ['L: LIGHT MODE', 'theme', () => light], ['R: PAUSE MOTION', 'motion', () => calm]];
+let hits = [];
+function toggleRow(y, perRow = 4) {
+  const ws = TOGGLES.map(([l]) => textW(l + ' OFF') + 12), gap = 8;
+  for (let r = 0; r * perRow < TOGGLES.length; r++) {
+    const idx = TOGGLES.map((_, i) => i).slice(r * perRow, (r + 1) * perRow);
+    const total = idx.reduce((s, i) => s + ws[i], 0) + gap * (idx.length - 1);
+    let x = Math.round(320 - total / 2);
+    const yy = y + r * 18;
+    for (const i of idx) {
+      const [label, a, get] = TOGGLES[i], on = get();
+      rect(x, yy, ws[i], 13, 'rgba(8,10,26,0.92)');
+      const b = edge(on ? '#7dff8a' : '#59607e');
+      rect(x, yy, ws[i], 1, b); rect(x, yy + 12, ws[i], 1, b); rect(x, yy, 1, 13, b); rect(x + ws[i] - 1, yy, 1, 13, b);
+      text(label + (on ? ' ON' : ' OFF'), x + ws[i] / 2, yy + 3, on ? '#7dff8a' : '#ffffff', 1, 'center', null);
+      hits.push({ x: x - 2, y: yy - 3, w: ws[i] + 4, h: 19, a });
+      hudLog.add('toggle-' + a);
+      x += ws[i] + gap;
+    }
+  }
+}
+function brandLockup(cx, y, sc) {
+  // Official Red Hat logo (unaltered SVG), shown as an image over the canvas; the canvas only draws its backing panel.
+  const lh = 16 * sc, lw = Math.round(lh * 613 / 145), pad = 10 * sc; // clear space around the logo
+  rect(cx - lw / 2 - pad, y - pad / 2, lw + 2 * pad, lh + pad + 2 * sc, 'rgba(10,10,14,0.88)');
+  rect(cx - lw / 2 - pad, y + lh + pad / 2 + sc, lw + 2 * pad, sc, '#ee0000');
+  logoWant = { x: cx - lw / 2, y: y + sc, w: lw };
+}
+let logoWant = null;
+const logoEl = document.getElementById('rhlogo');
+function placeLogo() {
+  if (!logoWant) { logoEl.style.display = 'none'; return; }
+  logoEl.style.left = (logoWant.x / W * 100) + '%'; logoEl.style.top = (logoWant.y / H * 100) + '%';
+  logoEl.style.width = (logoWant.w / W * 100) + '%'; logoEl.style.display = 'block';
+}
+function drawScoresTable(mode, highlight, y) {
+  const list = topScores(mode, 10);
+  panel(96, y, 448, 290, '#ee0000');
+  text('HALL OF FAME', 320, y + 12, '#ffd23f', 3, 'center');
+  text((MODES.find(m => m.id === mode) || MODES[0]).name + (mode === 'daily' ? '  ' + todayStr() : ''), 320, y + 38, '#7fe0ff', 1, 'center');
+  const cols = [120, 160, 300, 380, 470];
+  ['RANK', 'NAME', 'SCORE', 'RIGHT', 'DATE'].forEach((h, i) => text(h, cols[i], y + 56, '#7f8bbd'));
+  if (!list.length) text('NO SCORES YET - BE THE FIRST!', 320, y + 120, '#ffffff', 2, 'center');
+  const medal = ['#ffd23f', '#d6dbe8', '#e0945a'];
+  list.forEach((s, i) => {
+    const yy = y + 72 + i * 19, hl = s.id === highlight;
+    if (hl) rect(104, yy - 4, 432, 15, calm || Math.floor(G.time * 4) % 2 ? '#2b3560' : '#3a4a8a');
+    const c = hl ? '#ffffff' : medal[i] || '#c9cde0';
+    const ord = ['1ST', '2ND', '3RD'][i] || (i + 1) + 'TH';
+    text(ord, cols[0], yy, c); text(s.name, cols[1], yy, c, 1);
+    text(String(s.score).padStart(6, '0'), cols[2], yy, c);
+    text(s.correct + '/' + (s.answered || s.correct), cols[3], yy, c);
+    text((s.date || '').slice(5, 10).replace('-', '/'), cols[4], yy, c);
+  });
+  return list;
+}
+function drawHowTo(t) {
+  panel(60, 30, 520, 262, '#7fe0ff');
+  text('HOW TO PLAY', 320, 42, '#7fe0ff', 3, 'center');
+  let y = 76;
+  const line = (s, c = '#ffffff') => { text(s, 196, y, c, 1); y += 13; };
+  // gate icon
+  rect(84, y - 4, 96, 22, '#0d6e8a'); rect(84, y - 4, 3, 22, '#59607e'); rect(177, y - 4, 3, 22, '#59607e'); textFixed('Ansible', 132, y + 3, '#fff', 1, 'center', null);
+  line('1. READ THE QUESTION AT THE TOP.'); line('2. HOP INTO THE GATE WITH THE RIGHT ANSWER!', '#7dff8a'); y += 10;
+  drawSprite(SPR.bug, 84, y - 6, 2); drawCar({ x: 120, car: '#20c0b0' }, y - 12, 1, t);
+  line('DODGE BUGS, DATA PACKETS, OUTAGES AND DRONES.'); line('THE VIRUS ROAMS THE GRASS FROM LEVEL 3.'); y += 10;
+  drawLog({ x: 84, w: 96, label: '[INFO]' }, y - 12);
+  line('RIDE LOGS AND CONTAINERS. THE WATER IS DEADLY.'); line('BLINKING CONTAINERS ARE ABOUT TO SINK!', '#ffd23f'); y += 12;
+  const icons = [['token', 'TOKEN +50'], ['clock', 'CLOCK +10 SEC'], ['shield', 'SHIELD: BLOCKS ONE HIT'], ['hint', 'HINT: CLOSES 1 WRONG GATE']];
+  icons.forEach(([k, s], i) => { const ix = 96 + (i % 2) * 230, iy = y + Math.floor(i / 2) * 26; drawPickup({ type: k, x: ix, row: 0, py: iy - 13, t: t, life: 9 }, t); });
+  icons.forEach(([k, s], i) => { const ix = 96 + (i % 2) * 230, iy = y + Math.floor(i / 2) * 26; text(s, ix + 18, iy, '#ffffff'); });
+  y += 50;
+  text('+250 PER RIGHT ANSWER, PLUS TIME LEFT AND STREAKS.', 320, y, '#ffd23f', 1, 'center'); y += 11;
+  text('A WRONG GATE COSTS 100 POINTS: READ WHY, AND IT COMES BACK LATER.', 320, y, '#ffd23f', 1, 'center'); y += 11;
+  text('A CRASH, A SPLASH OR THE TIMER COSTS A LIFE.', 320, y, '#ff9090', 1, 'center'); y += 11;
+  text('M: MUSIC   N: SOUND FX   L: LIGHT MODE   R: PAUSE MOTION   P: PAUSE', 320, y, '#7fe0ff', 1, 'center');
+}
+function drawResults(t) {
+  rect(0, 0, W, H, 'rgba(5,6,13,0.6)');
+  const E = G.end, pages = resPages(), x = 50, w = 540;
+  panel(x, 28, w, 320, G.cleared ? '#7dff8a' : '#ff7070');
+  if (G.resPage > 0) { drawReview(G.resPage, pages); }
+  else {
+    const title = G.quit ? 'RUN ENDED' : G.cleared ? 'ALL CLEAR!' : 'GAME OVER';
+    gradText(title, 320, 36, 3, G.cleared ? ['#e0ffe0', '#7dff8a', '#1f8f3a'] : ['#ffe0e0', '#ff7070', '#a01f1f'], '#140c1c');
+    text('SCORE ' + String(G.score).padStart(6, '0'), 320, 66, '#ffd23f', 2, 'center');
+    let y = 88;
+    const row = (a, b, c = '#ffffff', xx = 70) => { text(a, xx, y, '#c9cde0'); text(b, xx + 230, y, c, 1, 'right'); };
+    row('RIGHT FIRST TIME', G.correct + ' / ' + E.firsts + '  (' + E.pct + '%)');
+    text('RATING', 330, y, '#c9cde0'); text(E.rating, 570, y, E.passed ? '#7dff8a' : '#ffd23f', 1, 'right'); y += 12;
+    row('SECOND TRIES RIGHT', String(G.recovered), G.recovered ? '#7dff8a' : '#ffffff');
+    text('BEST STREAK  ' + G.bestStreak + '    LEVEL ' + G.level, 570, y, '#c9cde0', 1, 'right'); y += 12;
+    if (G.bonus) { row('CLEAR BONUS', '+' + G.bonus, '#7dff8a'); y += 12; }
+    y += 6;
+    text('YOU CAN NOW:', 66, y, '#7dff8a'); y += 12;
+    for (const l of E.canNow) { wrapWords('- ' + l, 84).slice(0, 2).forEach((ln, i) => { text((i ? '  ' : '') + ln, 66, y, '#ffffff'); y += 10; }); y += 2; }
+    hudLog.add('end-cannow');
+    y += 6;
+    text('NEXT STEP:', 66, y, '#7fe0ff'); y += 12;
+    for (const l of E.next) { text('- ' + l, 66, y, '#c9cde0'); y += 11; }
+    hudLog.add('end-next');
+    y += 6;
+    const n = E.review.length;
+    text(n ? '{ } REVIEW YOUR ' + n + (n === 1 ? ' MISS' : ' MISSES') + ': THE QUESTION, YOUR PICK, THE ANSWER AND WHY' : 'NO MISSES TO REVIEW - A PERFECT RUN!', 320, y, n ? '#ffd23f' : '#7dff8a', 1, 'center');
+  }
+  if (pages > 1) text('PAGE ' + (G.resPage + 1) + ' OF ' + pages + '   { } TURN', 320, 322, '#8d97c4', 1, 'center');
+  if (stateT > 1.2 && blinkOn(t, 2.5)) text(G.quit ? 'PRESS ENTER FOR THE TITLE SCREEN' : 'PRESS ENTER TO SIGN THE HALL OF FAME', 320, 334, '#ffffff', 1, 'center');
+}
+// One page of the end review: two misses, each with the question, your pick, the answer, the fact and the docs.
+function drawReview(page, pages) {
+  const items = G.end.review.slice((page - 1) * 2, page * 2);
+  text('REVIEW', 320, 38, '#ffd23f', 2, 'center');
+  let y = 60;
+  items.forEach((r, j) => {
+    const n = (page - 1) * 2 + j + 1;
+    wrapWords(n + '. ' + r.q, 84).slice(0, 2).forEach((l, i) => { text((i ? '   ' : '') + l, 66, y, '#ffffff'); y += 10; });
+    y += 2;
+    if (r.unanswered) { text('YOU WERE ON THIS ONE WHEN THE RUN ENDED.', 66, y, '#ffd0a0'); y += 11; }
+    else { wrapWords('YOU PICKED: ' + r.picked + (GLOSS[r.picked] ? ' = ' + GLOSS[r.picked] : ''), 84).slice(0, 2).forEach(l => { text(l, 66, y, '#ffb0b0'); y += 10; }); y += 1; }
+    text('ANSWER: ' + r.a, 66, y, '#b9ffbf'); y += 11;
+    wrapWords('WHY: ' + r.f, 84).slice(0, 3).forEach(l => { text(l, 66, y, '#c9cde0'); y += 10; });
+    text('DOCS: ' + r.u, 66, y, '#7fe0ff'); y += 11;
+    if (!r.unanswered) { text('SECOND TRY: ' + r.again.toUpperCase(), 66, y, r.again === 'right' ? '#7dff8a' : '#ffd23f'); y += 11; }
+    y += 10;
+  });
+  hudLog.add('end-review');
+}
+function drawName(t) {
+  rect(0, 0, W, H, 'rgba(5,6,13,0.65)');
+  panel(110, 60, 420, 250, '#ffd23f');
+  text('ENTER YOUR NAME', 320, 76, '#ffd23f', 3, 'center');
+  text('SCORE ' + String(G.score).padStart(6, '0'), 320, 106, '#ffffff', 2, 'center');
+  const list = topScores(G.mode, 10);
+  const rank = loadScores().filter(s => (s.mode || 'arcade') === G.mode && s.score > G.score).length + 1;
+  text(rank <= 10 ? 'YOU PLACE #' + rank + ' IN THE HALL OF FAME!' : 'KEEP PLAYING TO REACH THE TOP 10!', 320, 128, rank <= 10 ? '#7dff8a' : '#c9cde0', 1, 'center');
+  const n = nameBuf.length, slotW = 34, x0 = 320 - n * slotW / 2;
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * slotW, cur = i === nameCur;
+    if (cur && blinkOn(t, 4)) rect(x + 2, 150, slotW - 4, 32, '#2b3560');
+    rect(x + 4, 184, slotW - 8, 3, edge(cur ? '#ffd23f' : '#59607e'));
+    text(nameBuf[i], x + slotW / 2, 156, cur ? '#ffd23f' : '#ffffff', 3, 'center');
+  }
+  text('TYPE YOUR NAME, OR PICK LETTERS WITH ^ | AND MOVE WITH { }', 320, 208, '#c9cde0', 1, 'center');
+  text('ENTER SAVES   -   GAMEPAD / TOUCH: OK ON A BLANK SPACE SAVES', 320, 222, '#c9cde0', 1, 'center');
+  text('SCORES ARE SAVED ON THIS DEVICE AND CAN BE SAVED TO A FILE.', 320, 246, '#7fe0ff', 1, 'center');
+  brandLockup(320, 272, 1);
+  void list;
+}
+function drawScoresScreen(t) {
+  rect(0, 0, W, H, 'rgba(5,6,13,0.6)');
+  drawScoresTable(G.mode, lastEntryId, 24);
+  const all = loadScores();
+  rect(0, 318, W, 32, 'rgba(8,10,26,0.92)');
+  text('ENTER: PLAY AGAIN    ESC: TITLE    E: SAVE ALL SCORES TO A FILE' + (GAME_CONFIG.uploadUrl ? '    U: UPLOAD' : ''), 320, 326, '#ffffff', 1, 'center');
+  const pend = all.filter(s => !s.uploaded).length;
+  text(all.length + (all.length === 1 ? ' SCORE' : ' SCORES') + ' SAVED ON THIS DEVICE' + (GAME_CONFIG.uploadUrl ? ' - ' + pend + ' NOT UPLOADED YET' : ''), 320, 340, '#8d97c4', 1, 'center');
+}
+function drawPaused() {
+  rect(0, 0, W, H, 'rgba(5,6,13,0.6)');
+  if (pauseHelp) { drawHowTo(G.time); text('H OR { }: BACK   P OR ENTER: RESUME', 320, 300, '#ffd23f', 1, 'center'); hudLog.add('pause-help'); return; }
+  panel(170, 110, 300, 160, '#7fe0ff');
+  text('PAUSED', 320, 128, '#7fe0ff', 4, 'center');
+  text('P OR ENTER: RESUME', 320, 170, '#ffffff', 1, 'center');
+  text('H OR { }: HOW TO PLAY', 320, 184, '#ffffff', 1, 'center');
+  text('Q: END THE RUN AND SEE YOUR REVIEW', 320, 198, '#ffffff', 1, 'center');
+  toggleRow(214, 2);
+}
+function render() {
+  hudLog.clear();
+  hits = [];
+  logoWant = null;
+  const t = G.time;
+  ctx.save();
+  if (G.shake > 0 && state === 'play' && !calm) ctx.translate(Math.round((rnd() - 0.5) * 4), Math.round((rnd() - 0.5) * 4));
+  drawWorld(state === 'play' || state === 'paused' || state === 'title' || state === 'demo');
+  ctx.restore();
+  drawHUD();
+  if (state === 'demo') { drawRevealBanner(); if (G.banner && G.phase === 'run') drawCenterBanner(G.banner.text, G.banner.sub, G.banner.c); drawDemoTag(); }
+  else if (state === 'play' || state === 'paused') {
+    drawRevealBanner();
+    drawLevelCard();
+    if (G.banner && G.phase === 'run') drawCenterBanner(G.banner.text, G.banner.sub, G.banner.c);
+    if (state === 'paused') drawPaused();
+  } else if (state === 'title') drawTitle(stateT);
+  else if (state === 'results') drawResults(stateT);
+  else if (state === 'name') drawName(stateT);
+  else if (state === 'scores') drawScoresScreen(stateT);
+  if (toastMsg) { const w = textW(toastMsg.text) + 16; panel(320 - w / 2, H - 30, w, 20, '#ffd23f'); text(toastMsg.text, 320, H - 23, '#ffd23f', 1, 'center'); }
+  if (lastError && !HEADLESS) text('ERROR: ' + lastError, 4, H - 10, '#ff5050', 1);
+  placeLogo();
+}
+
+/* =====================================================================
+   MAIN LOOP
+   ===================================================================== */
+window.addEventListener('error', e => { lastError = String(e.message || e).slice(0, 100); });
+let lastT = performance.now(), frames = 0;
+function frame() {
+  const now = performance.now();
+  const dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000));
+  lastT = now;
+  try { pollGamepad(); update(dt); render(); } catch (e) { lastError = String(e && e.message || e).slice(0, 100); console.error(e); }
+  frames++;
+  if (MODE_SHOT) { if (frames === 120) document.title = 'SHOT_READY'; setTimeout(frame, 16); }
+  else requestAnimationFrame(frame);
+}
+
+/* =====================================================================
+   SELF-TEST: plays the game with scripted input and reports
+   ===================================================================== */
+function simulate(sec, auto) {
+  const n = Math.round(sec * 60);
+  for (let i = 0; i < n; i++) {
+    if (auto && state === 'play' && G.phase === 'run') { const a = autopilot(); if (a) action(a, 'auto'); }
+    if (auto && state === 'play' && (G.phase === 'card' || (G.phase === 'reveal' && G.phaseT > revealMin() + 0.05))) action('confirm', 'auto');
+    update(1 / 60);
+  }
+}
+/* ---------- learning-standard checks (S7) ---------- */
+const words = str => (String(str).toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => w.length >= 3);
+// What a player could pick from the screen alone, knowing nothing about the subject.
+const SURFACE = {
+  'first gate': ans => 0,
+  'last gate': ans => 3,
+  'longest label': ans => ans.reduce((b, a, i) => a.length > ans[b].length ? i : b, 0),
+  'shortest label': ans => ans.reduce((b, a, i) => a.length < ans[b].length ? i : b, 0),
+  'shares a word with the question': (ans, q) => { const qw = new Set(words(q)); const i = ans.findIndex(a => words(a).some(w => qw.has(w))); return i < 0 ? 0 : i; },
+};
+function learningSteps(add) {
+  const fresh = mode => { newGame(false, mode); setState('play'); simulate(MECH.cardMin + 0.1); action('confirm', 'key'); simulate(0.05); };
+  let refill = 0; // lives the test hands back so a slow bot can finish; crashes are not what is being tested
+  const runUntil = (cond, maxSec, aimFn) => {
+    let t = 0;
+    while (t < (maxSec || 300) && !cond()) {
+      if (state === 'play' && G.lives < 2 && G.p.alive) { refill += 3 - G.lives; G.lives = 3; }
+      if (state === 'play' && G.phase === 'run') G.aim = aimFn ? aimFn() : null;
+      simulate(0.25, true); t += 0.25;
+    }
+    G.aim = null;
+    return cond();
+  };
+  const wrongGate = () => [0, 1, 2, 3].find(i => i !== G.correctGate && G.gate[i] === 'open');
+
+  // BANK: every question is complete, fits its gates, has a gloss for every label, and doesn't hand out its answer
+  const bad = [], per = [0, 0, 0, 0, 0];
+  for (const q of QUESTIONS) {
+    const labels = [q.a, ...q.w];
+    if (!(q.l >= 1 && q.l <= 4) || !q.k || !q.q || !q.f || !q.u || q.w.length !== 3) bad.push('incomplete: ' + q.q);
+    if (new Set(labels).size !== 4) bad.push('repeated label: ' + q.q);
+    for (const lb of labels) {
+      const ls = gateLines(lb);
+      if (ls.length > 2 || ls.some(l => l.length > GATE_CHARS)) bad.push('label too long: ' + lb);
+      if (!GLOSS[lb]) bad.push('no gloss: ' + lb);
+    }
+    const qw = new Set(words(q.q));
+    if (words(q.a).some(w => qw.has(w))) bad.push('answer word in the question: ' + q.q);
+    if (/TODO|VERIFY/i.test(q.f + q.u)) bad.push('unverified: ' + q.q);
+    per[q.l]++;
+  }
+  const applied = QUESTIONS.filter(q => APPLIED_KINDS.includes(q.k)).length;
+  const levelsOk = per.slice(1).every(n => n >= 12) && LEVELS.slice(1).every(L => L.learn.length >= 2 && L.learn.length <= 3);
+  add('bank', !bad.length && levelsOk && applied / QUESTIONS.length >= 0.45,
+    QUESTIONS.length + ' questions, per level ' + per.slice(1).join('/') + ', applied kinds ' + applied + ' (' + Math.round(applied / QUESTIONS.length * 100) + '%)' + (bad.length ? '; problems: ' + bad.slice(0, 5).join(' | ') : '; every label fits and has a gloss, no answer word in its question'));
+
+  // SURFACE: following what the screen shows (positions, lengths, matching words) never earns a passing rating
+  const r = makeRng(7), acc = {};
+  for (const name in SURFACE) {
+    let right = 0, n = 0;
+    for (let rep = 0; rep < 40; rep++) for (const q of QUESTIONS) { const ans = shuffle([q.a, ...q.w], r); if (ans[SURFACE[name](ans, q.q)] === q.a) right++; n++; }
+    acc[name] = Math.round(right / n * 100);
+  }
+  const bankOk = Object.values(acc).every(p => p < 50);
+  fresh('arcade');
+  const played = runUntil(() => state === 'results', 3000, () => SURFACE['shares a word with the question'](G.answers, G.q.q));
+  const E = G.end || {};
+  add('surface', bankOk && played && !E.passed && E.rating !== 'PRO' && E.rating !== 'EXPERT',
+    'accuracy by surface cue over the bank: ' + Object.entries(acc).map(([k, v]) => k + ' ' + v + '%').join(', ') + '; a full Arcade run picking gates by matching words ended ' + (played ? 'with ' + E.pct + '% right first time, rating ' + E.rating + ', passed ' + !!E.passed : 'without finishing (state ' + state + ', phase ' + G.phase + ', answered ' + G.answered + '/' + G.total + ', deaths ' + G.deaths + ', row ' + G.p.row + ')'));
+
+  // CARD: each level opens with its objectives and play waits; How to play is reachable from pause
+  newGame(false, 'arcade'); setState('play');
+  const t0 = G.timer, hopped = (simulate(0.2), tryHop('up'));
+  simulate(3);
+  render();
+  const cardHeld = G.phase === 'card' && G.timer === t0 && !hopped && hudLog.has('level-card');
+  action('confirm', 'key');
+  action('pause', 'key'); action('right', 'key'); render();
+  const help = state === 'paused' && pauseHelp && hudLog.has('pause-help');
+  action('left', 'key'); action('pause', 'key');
+  runUntil(() => G.phase === 'card' && G.card === 2, 400);
+  render();
+  const card2 = G.phase === 'card' && G.card === 2 && hudLog.has('level-card');
+  add('card', cardHeld && help && card2, 'level 1 card holds play (timer ' + t0 + ' -> ' + G.timer.toFixed(1) + ', hop blocked ' + !hopped + '), Enter closes it; pause -> How to play ' + help + '; level 2 opens with its own card: ' + card2);
+
+  // COMEBACK + HOLD: a wrong gate costs points, not a life; the fact card holds with play stopped; the question returns
+  fresh('arcade');
+  refill = 0;
+  const lives0 = G.lives;
+  runUntil(() => G.phase === 'reveal', 600, wrongGate);
+  const livesNow = G.lives, crashLives = G.deaths - refill;
+  const missQ = G.q.q, missAt = G.qi, last = G.log[G.log.length - 1];
+  const lane = G.laneByRow[6], lx = lane.objs[0].x;
+  simulate(5.5);
+  render();
+  const held = G.phase === 'reveal' && lane.objs[0].x === lx && hudLog.has('fact-card');
+  const costOk = last && !last.ok && livesNow === lives0 - crashLives && G.qs[missAt + 1 + MECH.comebackGap] && G.qs[missAt + 1 + MECH.comebackGap].q === missQ;
+  action('confirm', 'key');
+  const back = runUntil(() => G.q.back && G.q.q === missQ && G.phase === 'run', 400);
+  const backAt = G.qi;
+  runUntil(() => G.log.some(l => l.back && l.q === missQ), 120);
+  const fixed = G.log.find(l => l.back && l.q === missQ);
+  add('comeback', held && costOk && back && fixed && fixed.ok && G.recovered === 1,
+    'wrong gate: lives ' + lives0 + ' -> ' + livesNow + ' (' + crashLives + ' lost to crashes on the way, none to the answer), -' + (last ? MECH.pts.wrong : 0) + ' points max; fact card still up after 5.5 s with the road stopped: ' + held + '; the miss (question ' + (missAt + 1) + ') came back as question ' + (backAt + 1) + ' and was answered ' + (fixed && fixed.ok ? 'right' : 'wrong'));
+
+  // END AFTER A LOSS: lose every life in level 1 without answering; the end screen still teaches
+  fresh('arcade');
+  let guard = 0;
+  while (state === 'play' && guard++ < 20) {
+    const tk = G.laneByRow[6].objs.find(o => o.x > 40 && o.x + o.w < W - 40) || G.laneByRow[6].objs[0];
+    G.p.row = 6; G.p.x = tk.x + tk.w / 2; G.p.inv = 0; G.p.shield = 0;
+    simulate(1 / 60); simulate(MECH.dieAnim + 0.1);
+  }
+  const L = G.end;
+  render();
+  const page0 = hudLog.has('end-cannow') && hudLog.has('end-next');
+  action('right', 'key'); render();
+  const page1 = G.resPage === 1 && hudLog.has('end-review');
+  add('endloss', state === 'results' && !G.cleared && L && L.review.length >= 1 && L.review[0].unanswered && L.review[0].a && L.review[0].u && L.canNow.length >= 2 && L.next.length >= 2 && page0 && page1,
+    'lost every life before answering: results shows ' + (L ? L.canNow.length + ' "you can now" lines, ' + L.next.length + ' next steps, and the open question with its answer (' + (L.review[0] || {}).a + ') and docs' : 'nothing') + '; review page drawn: ' + page1);
+
+  // QUIT: ending the run from pause also shows the teaching end screen, then goes to the title
+  fresh('daily');
+  runUntil(() => G.phase === 'reveal', 600, wrongGate);
+  action('confirm', 'key'); simulate(0.1);
+  action('pause', 'key'); action('quit', 'key');
+  const Q = G.end, quitOk = state === 'results' && G.quit && Q && Q.review.some(x => !x.unanswered && x.picked) && Q.canNow.length >= 2;
+  simulate(1.5); action('confirm', 'key');
+  add('quit', quitOk && state === 'title', 'Q from pause -> results with ' + (Q ? Q.review.length : 0) + ' review cards (the miss with your pick, and the open question) -> Enter -> ' + state);
+
+  // SURVIVAL: wrong answers cost no lives; the run ends after the third miss
+  fresh('survival');
+  refill = 0;
+  const sl = G.lives;
+  runUntil(() => state === 'results', 1200, wrongGate);
+  const lostToAnswers = sl - G.deaths + refill - G.lives;
+  add('survival', state === 'results' && G.misses === MECH.survivalMisses && lostToAnswers === 0 && G.end.review.length >= MECH.survivalMisses,
+    'Survival with every answer wrong ended after ' + G.misses + ' misses; lives lost to wrong answers: ' + lostToAnswers + ' (crashes: ' + G.deaths + '); ' + (G.end ? G.end.review.length : 0) + ' review cards');
+  goTitle();
+}
+function runSelfTest() {
+  const steps = [];
+  const add = (step, passed, detail) => steps.push({ step, passed: !!passed, detail });
+  try { localStorage.removeItem('podhopper.scores'); } catch (e) {}
+  try {
+    simulate(1);
+    add('title', state === 'title' && G.demo, 'title screen with attract demo; demo hops so far: ' + G.hops);
+    action('confirm', 'key'); simulate(0.1);
+    const cardFirst = G.phase === 'card' && G.card === 1;
+    simulate(1); action('confirm', 'key'); simulate(0.1);
+    add('start', cardFirst && G.phase === 'run' && state === 'play' && !G.demo && G.p.row === START_ROW, 'pressed Enter: state=' + state + ', level 1 card first: ' + cardFirst + ', Enter closed it; question 1/' + G.total + ': "' + G.q.q + '"');
+    // MOVE: hop left, right, then up when the first lane is clear
+    const x0 = G.p.x;
+    action('left', 'key'); simulate(0.25);
+    const dxL = G.p.x - x0;
+    action('right', 'key'); simulate(0.25);
+    const dxR = G.p.x - (x0 + dxL);
+    let waited = 0;
+    while (waited < 10 && !spotSafe(8, G.p.x, MECH.hopTime * 0.5, MECH.hopTime + 0.45)) { simulate(1 / 60); waited += 1 / 60; }
+    const r0 = G.p.row;
+    action('up', 'key'); simulate(0.2);
+    const upOk = G.p.row === r0 - 1 && G.p.alive;
+    add('move', Math.abs(dxL + T) < 0.5 && Math.abs(dxR - T) < 0.5 && upOk, 'left hop ' + dxL.toFixed(1) + ' px, right hop ' + dxR.toFixed(1) + ' px, up hop row ' + r0 + ' -> ' + G.p.row + ' (one tile = ' + T + ' px)');
+    // ACT: cross the lanes with scripted input and hop into the right answer's gate
+    const score0 = G.score, t0 = G.time, deaths0 = G.deaths;
+    let simT = 0, refills = 0;
+    while (simT < 180 && G.answered < 1) {
+      if (G.lives < 2 && G.p.alive) { G.lives = 3; refills++; }
+      simulate(0.5, true); simT += 0.5;
+    }
+    const last = G.log[0];
+    add('act', G.correct >= 1 && G.score > score0, last ? 'crossed river and road in ' + (G.time - t0).toFixed(1) + ' s, hopped into gate "' + last.picked + '" (' + (last.ok ? 'correct' : 'wrong') + '), score ' + score0 + ' -> ' + G.score + ', crashes/splashes on the way: ' + (G.deaths - deaths0) : 'never reached a gate in ' + simT + ' s');
+    // finish the fact card and start question 2
+    simulate(MECH.revealOk + 0.5);
+    // HAZARD: road and water cost a life
+    const lives1 = G.lives;
+    const truckLane = G.laneByRow[6], tk = truckLane.objs.find(o => o.x > 40 && o.x + o.w < W - 40) || truckLane.objs[0];
+    G.p.row = 6; G.p.x = tk.x + tk.w / 2; G.p.inv = 0; G.p.shield = 0;
+    simulate(1 / 60);
+    const crashOk = !G.p.alive && G.p.death === 'crash' && G.lives === lives1 - 1;
+    simulate(1.5);
+    const lives2 = G.lives;
+    let gapX = 24; for (let x = 40; x < W - 40; x += 4) if (!supportAt(2, x)) { gapX = x; break; }
+    G.p.row = 2; G.p.x = gapX; G.p.inv = 0;
+    simulate(1 / 60);
+    const splashOk = !G.p.alive && G.p.death === 'splash' && G.lives === lives2 - 1;
+    add('hazard', crashOk && splashOk, 'truck collision -> ' + (crashOk ? 'crash, life lost' : 'no crash') + '; water gap -> ' + (splashOk ? 'splash, life lost' : 'no splash'));
+    G.lives = 3; simulate(1.5);
+    // PICKUP
+    const s1 = G.score;
+    G.pickups.push({ type: 'token', row: G.p.row, x: G.p.x, life: 5, t: 0 });
+    simulate(0.1);
+    add('pickup', G.score === s1 + MECH.pts.token, 'token collected: score ' + s1 + ' -> ' + G.score);
+    // HUD
+    render();
+    const need = ['score', 'hi', 'level', 'progress', 'question', 'lives', 'timer', 'music-icon', 'sfx-icon'];
+    const missing = need.filter(n => !hudLog.has(n));
+    const px = ctx.getImageData(0, 0, W, HUD).data, cols = new Set();
+    for (let i = 0; i < px.length; i += 4 * 7) cols.add(px[i] << 16 | px[i + 1] << 8 | px[i + 2]);
+    add('hud', !missing.length && cols.size > 5, 'drawn: ' + need.filter(n => hudLog.has(n)).join(', ') + (missing.length ? '; missing: ' + missing.join(', ') : '') + '; ' + cols.size + ' colours in the top bar');
+    // AUDIO: music and sound effects switch separately
+    const m0 = settings.music, f0 = settings.sfx;
+    action('music', 'key');
+    const a1 = settings.music === !m0 && settings.sfx === f0 && Snd.musTarget === 0 && Snd.fxTarget > 0;
+    action('music', 'key'); action('sfx', 'key');
+    const a2 = settings.music === m0 && settings.sfx === !f0 && Snd.musTarget > 0 && Snd.fxTarget === 0;
+    action('sfx', 'key');
+    add('audio', a1 && a2 && SONGS.game.len === 128 && SONGS.title.len === 64, 'M turns only music off (music ' + (a1 ? 'off, effects on' : 'wrong') + '), N turns only effects off (' + (a2 ? 'music on, effects off' : 'wrong') + '); audio engine ' + (Snd.ctx ? 'running: ' + Snd.ctx.state : 'not started (no audio device)'));
+    // DIFFICULTY: the fastest level is still crossable
+    G.level = 4; applyLevel(); G.lives = 3;
+    const ans0 = G.answered, d0 = G.deaths; let st = 0;
+    while (st < 120 && G.answered < ans0 + 2) { if (G.lives < 2 && G.p.alive) G.lives = 3; simulate(0.5, true); st += 0.5; if (G.phase === 'reveal') simulate(4); }
+    add('level4', G.answered >= ans0 + 2, 'at level 4 (speed x' + speedMult(4).toFixed(2) + ', virus on) the autopilot answered ' + (G.answered - ans0) + ' questions in ' + st.toFixed(1) + ' s with ' + (G.deaths - d0) + ' crashes/splashes');
+    G.lives = 3; G.level = 1; applyLevel();
+    // END + NAME + HIGH SCORES (close any open fact card or level card first)
+    for (let i = 0; i < 4 && G.phase !== 'run'; i++) { if (G.phase === 'reveal') nextQuestion(); else closeCard(); }
+    G.lives = 1; G.p.row = 2; G.p.x = gapX; G.p.inv = 0;
+    for (let x = 40; x < W - 40; x += 4) if (!supportAt(2, x)) { G.p.x = x; break; }
+    simulate(2);
+    const overOk = state === 'results';
+    const finalScore = G.score;
+    simulate(1.5); action('confirm', 'key');
+    const nameOk = state === 'name';
+    nameBuf.fill(' '); nameCur = 0;
+    for (const ch of 'TESTER') nameKey({ key: ch });
+    nameKey({ key: 'Enter' });
+    const saved = loadScores().find(s => s.name === 'TESTER' && s.score === finalScore);
+    render();
+    add('scores', overOk && nameOk && saved && state === 'scores' && topScores(G.mode, 10).some(s => s.id === saved.id), 'game over -> results (score ' + finalScore + ') -> typed name TESTER -> saved; hall of fame shows it: ' + !!saved);
+    saveScores(loadScores().filter(s => s.name !== 'TESTER'));
+    learningSteps(add);
+  } catch (e) {
+    add('error', false, String(e && e.stack || e));
+  }
+  const out = { version: 1, steps };
+  document.getElementById('selftest-result').textContent = JSON.stringify(out);
+  document.title = 'SELFTEST_DONE';
+  return out;
+}
+
+/* ---------- boot ---------- */
+bg = buildBg();
+resize();
+newGame(true);
+Snd.quiet = false;
+Snd.play('title');
+if (MODE_SELFTEST) { Snd.init(); runSelfTest(); }
+else {
+  const shot = params.get('shot');
+  if (shot === 'play') { state = 'play'; }
+  else if (shot === 'card') { newGame(false); state = 'play'; G.phaseT = 2; }
+  else if (shot === 'fact' || shot === 'factok') {
+    newGame(false); state = 'play'; closeCard();
+    G.q = QUESTIONS.find(q => q.a === 'Skopeo'); G.answers = ['Buildah', 'Skopeo', 'Podman', 'Quay']; G.correctGate = 1;
+    G.p.row = 0; G.p.x = GATES[shot === 'fact' ? 0 : 1] + GATE_W / 2; G.score = 900;
+    answer(shot === 'fact' ? 0 : 1); G.phaseT = 2;
+  }
+  else if (shot === 'help') { state = 'paused'; pauseHelp = true; }
+  else if (shot === 'fame' || shot === 'howto') titlePage = shot === 'fame' ? 1 : 2;
+  else if (shot === 'results' || shot === 'name' || shot === 'scores') {
+    newGame(false); G.score = 4280; G.correct = 9; G.answered = 12; G.bestStreak = 5; G.level = 4;
+    G.log = [0, 1, 2, 16, 17, 18, 32, 33, 34, 48, 49, 50].map(j => QUESTIONS[j]).map((q, i) => ({ q: q.q, a: q.a, picked: i % 4 ? q.a : q.w[0], ok: i % 4 !== 0, f: q.f, u: q.u, k: q.k, l: q.l, back: false }));
+    G.q = QUESTIONS[50]; G.misses = 3; G.phase = 'reveal';
+    endGame(true);
+    if (shot !== 'results') { goName(); for (const ch of 'ALEX') nameKey({ key: ch }); }
+    if (shot === 'scores') saveName();
+  } else if (shot === 'review') {
+    newGame(false); G.score = 2150; G.correct = 3; G.answered = 7; G.bestStreak = 3; G.level = 4; G.recovered = 1;
+    G.log = [0, 17, 34, 52, 3, 40].map(j => QUESTIONS[j]).map((q, i) => ({ q: q.q, a: q.a, picked: i < 3 ? q.w[i] : q.a, ok: i >= 3, f: q.f, u: q.u, k: q.k, l: q.l, back: false }));
+    G.log.push({ ...G.log[0], picked: G.log[0].a, ok: true, back: true });
+    G.q = QUESTIONS[60]; G.phase = 'run';
+    endGame(false); G.resPage = Number(params.get('page') || 1);
+  }
+  lastT = performance.now(); frame();
+}
+// unlock audio on first touch or click anywhere
+window.addEventListener('pointerdown', () => Snd.init(), { once: false });
+// Read-only view of the game state, used by the browser tests.
+window.PodHopper = { selfTest: runSelfTest, inspect: () => ({ state, phase: G.phase, demo: G.demo, row: G.p.row, x: G.p.x, alive: G.p.alive, hop: !!G.p.hop,
+  score: G.score, lives: G.lives, answered: G.answered, mode: settings.mode, titlePage, music: settings.music, sfx: settings.sfx, light, calm, shake: G.shake, particles: G.particles.length, hits: hits.map(h => ({ ...h })),
+  demoOn: state === 'demo', demoT: DEMO.t, hushed: !!Snd.hushed, hops: G.hops, label: DEMO.label, deaths: G.deaths, correct: G.correct, log: G.log.map(l => l.ok),
+  card: G.card, q: G.q && G.q.q, back: !!(G.q && G.q.back), resPage: G.resPage, pauseHelp, drawn: [...hudLog], end: G.end }) };
+})();
+</script>
+</body>
+</html>
